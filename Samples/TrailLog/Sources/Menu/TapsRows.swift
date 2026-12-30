@@ -1,0 +1,104 @@
+// Rows that only the tap tests ask for, by a launch argument, to try what Trail Log itself has no use for. An
+// app that adds Shadowfax writes none of this.
+#if TRAIL_LOG_MENU
+    import Shadowfax
+    import SwiftData
+    import SwiftUI
+
+    /// An extension of the app's own. Without one of its launch arguments it shows nothing.
+    struct TapsRows: DebugExtension {
+        var rows: some View {
+            if TapsSetup.hasData {
+                TapsDataRow()
+            }
+            if TapsSetup.countsLeftovers {
+                TapsHeldRow()
+            }
+        }
+    }
+
+    /// Something to keep, for `-TrailLogData YES`.
+    @Model
+    final class TapsNote {
+        var made = Date.now
+
+        init() {}
+    }
+
+    /// Reads and writes the app's SwiftData store from inside the menu, as any view of the app's does.
+    private struct TapsDataRow: View {
+        @Query private var notes: [TapsNote]
+        @Environment(\.modelContext) private var context
+
+        var body: some View {
+            Button("Notes kept: \(notes.count)") { context.insert(TapsNote()) }
+                .accessibilityIdentifier("menu.keepNote")
+        }
+    }
+
+    /// What `-TrailLogLeft YES` watches: each is held weakly, so it is counted only while something else holds it.
+    @MainActor
+    enum TapsLeftovers {
+        private static let objects = NSHashTable<AnyObject>.weakObjects()
+
+        static var count: Int {
+            objects.allObjects.count
+        }
+
+        static func watch(_ object: AnyObject) {
+            objects.add(object)
+        }
+    }
+
+    /// Hands four things to be watched: its own state, a view of its own, and the sheet and the window it is in.
+    private struct TapsHeldRow: View {
+        @State private var state = NSObject()
+        @State private var held = 0
+
+        var body: some View {
+            Text("Held by this row: \(held)")
+                .accessibilityIdentifier("menu.held")
+                .background {
+                    TapsProbe(state: state) { held = $0 }
+                }
+        }
+    }
+
+    private struct TapsProbe: UIViewRepresentable {
+        let state: NSObject
+        let report: (Int) -> Void
+
+        func makeUIView(context _: Context) -> TapsProbeView {
+            TapsProbeView(state: state, report: report)
+        }
+
+        func updateUIView(_: TapsProbeView, context _: Context) {}
+    }
+
+    private final class TapsProbeView: UIView {
+        private let state: NSObject
+        private let report: (Int) -> Void
+
+        init(state: NSObject, report: @escaping (Int) -> Void) {
+            self.state = state
+            self.report = report
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        required init?(coder _: NSCoder) {
+            fatalError("TapsProbeView is made in code")
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard let window, let sheet = window.rootViewController?.presentedViewController else { return }
+            for object in [state, self, sheet, window] {
+                TapsLeftovers.watch(object)
+            }
+            let count = TapsLeftovers.count
+            // Not while the view tree is still being put together.
+            DispatchQueue.main.async { [report] in report(count) }
+        }
+    }
+#endif

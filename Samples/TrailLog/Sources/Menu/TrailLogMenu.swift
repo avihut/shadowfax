@@ -31,6 +31,7 @@
                         }
                     }
                 }
+                TapsRows() // the app's own extension, empty unless a tap test asks
             })
         }
 

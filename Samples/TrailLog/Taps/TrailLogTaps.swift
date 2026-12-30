@@ -112,6 +112,70 @@ final class TrailLogTaps: XCTestCase {
     }
 
     @MainActor
+    func testAShakeWhileATextFieldIsBeingEditedLosesNoText() {
+        let app = launched("-TrailLogField", "YES")
+        let field = app.textFields["trips.field"]
+        field.tap()
+        field.typeText("abc")
+
+        shake()
+
+        // iOS may ask to undo the typing, the menu may open, or both. The results say which it was.
+        let close = app.buttons["menu.close"]
+        let opened = close.waitForExistence(timeout: 10)
+        let asked = app.alerts.firstMatch.exists
+        let question = asked ? app.alerts.firstMatch.label : "none"
+        note("shake-while-typing", "menu opened: \(opened), system question: \(question)")
+        picture("shake-while-typing")
+        XCTAssertTrue(opened || asked)
+
+        if opened {
+            close.tap()
+            XCTAssertTrue(close.waitForNonExistence(timeout: 10))
+        }
+        if app.alerts.firstMatch.waitForExistence(timeout: 2) {
+            note("shake-while-typing-after", "a system question was up after the menu: \(app.alerts.firstMatch.label)")
+            app.alerts.buttons["Cancel"].tap()
+        }
+        XCTAssertEqual(field.value as? String, "abc")
+    }
+
+    @MainActor
+    func testARowReadsAndWritesTheAppsSwiftDataStore() {
+        let app = launched("-TrailLogData", "YES")
+        openByShake(app)
+
+        let keep = app.buttons["menu.keepNote"]
+        XCTAssertTrue(says(keep, "0"))
+        keep.tap()
+        XCTAssertTrue(says(keep, "1"))
+
+        app.buttons["menu.close"].tap()
+        XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
+        openByShake(app)
+        XCTAssertTrue(says(keep, "1"))
+    }
+
+    @MainActor
+    func testNothingOfTheSheetAndItsRowsIsLeftAfterClose() {
+        let app = launched("-TrailLogLeft", "YES")
+        openByShake(app)
+        // The row's state and view, the sheet and the menu's window: all counted while they are there.
+        XCTAssertTrue(says(app.staticTexts["menu.held"], "4"))
+
+        app.buttons["menu.close"].tap()
+        XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
+
+        // UIKit lets go of them in its own time, so ask a few times.
+        let count = app.buttons["trips.countLeft"]
+        for _ in 1 ... 5 where !count.label.hasSuffix(" 0") {
+            pause()
+            count.tap()
+        }
+        XCTAssertTrue(says(count, "Left: 0"), count.label)
+    }
+
+    @MainActor
     func testPicturesInLightAndThenDarkWhileTheMenuIsOpen() {
         addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
         XCUIDevice.shared.appearance = .light
@@ -181,6 +245,16 @@ final class TrailLogTaps: XCTestCase {
         shake()
         XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10))
         pause() // for the sheet to come to rest
+    }
+
+    /// Keeps a line with the test's results: something seen that the test doesn't hold the app to.
+    @MainActor
+    private func note(_ name: String, _ text: String) {
+        let attachment = XCTAttachment(string: text)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        print("NOTE \(name): \(text)")
     }
 
     /// Keeps a picture of the screen with the test's results, to be looked at.
