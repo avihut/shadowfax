@@ -136,7 +136,6 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.1, `mise.toml`: `sim` doesn't uninstall Trail Log first, as `AGENTS.md` asks before a run. `taps` does.
 - V1.1, `.swiftlint.yml`: `tools` isn't in the list, so the Swift of `tools/read-report` (V2.1) would not be linted.
 - V1.1, `tools/secrets.sh`: after a finding it reads the files one by one to name the right one, which took 26 to 73 seconds. A clean run takes 1 to 2.
-- V1.9: a pull request that was green against an older master may still go in, so two green ones can break master together. Only the run on master shows it.
 
 ## Found while building
 
