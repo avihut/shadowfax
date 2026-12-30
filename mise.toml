@@ -96,6 +96,7 @@ set -euo pipefail
 udid=$(sh tools/simulator.sh "$usage_sim")
 # The result bundle and the pictures the tests attached stay in .build/taps/ until the next run.
 rm -rf .build/taps
+mkdir -p .build/taps
 after() {
   [ ! -d .build/taps/result.xcresult ] ||
     xcrun xcresulttool export attachments --path .build/taps/result.xcresult --output-path .build/taps/pictures \\

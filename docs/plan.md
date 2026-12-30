@@ -10,7 +10,7 @@ What gets built for Shadowfax, in what order, and what is done. The design is th
 - Every task lands as "How a change lands" in [`AGENTS.md`](../AGENTS.md) says: a pull request, checked on GitHub and reviewed before it is merged. A task marked **full** decides if the package is in a store build, what leaves the phone, or what the gate lets through: its tests are part of the task, and its reviewer reads every file it touches whole.
 - Versions 1 and 2 are cut into tasks. The lead cuts each later version from its unlocks before the last task of the one before it lands, so the builders never wait.
 - A builder may edit its own task's line (tick it, move it to "Done" with its pull request's number) and add its own lines to "Found while building" and "Back-fix". Nothing else in this file.
-- The lead changes this plan by sending the coordinator the new text. The coordinator commits it, so `master` has one writer.
+- The lead changes this plan by sending the coordinator the new text. It goes in by a pull request, like everything else.
 
 ## What you can do after each version
 
@@ -136,6 +136,7 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.1, `mise.toml`: `sim` doesn't uninstall Trail Log first, as `AGENTS.md` asks before a run. `taps` does.
 - V1.1, `.swiftlint.yml`: `tools` isn't in the list, so the Swift of `tools/read-report` (V2.1) would not be linted.
 - V1.1, `tools/secrets.sh`: after a finding it reads the files one by one to name the right one, which took 26 to 73 seconds. A clean run takes 1 to 2.
+- V1.9: a pull request that was green against an older master may still go in, so two green ones can break master together. Only the run on master shows it.
 
 ## Found while building
 
@@ -144,7 +145,7 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.1: a new worktree trusts the mise configuration of whatever branch it holds. That is fine while every branch is ours and its gate files are read before landing. Look at it again before a stranger's branch is opened with daft.
 - V1.1: the gate before a merge is a tripwire and not a sandbox. `build` and `test` run the branch's own code, which could also rewrite the note the last job compares with. Merging a commit id taken before the gate would close that.
 - V1.1: Trail Log has one dark green for light and dark. V1.2 looks at it in the dark, once the menu uses it.
-- V1.9: a pull request is checked by its own copy of the workflow and of the gate's files, so those are read by a person before every push.
+- V1.9: a pull request is checked by its own copy of the workflow and of the gate's files, so the coordinator reads those before every push.
 - V1.9: a passing tap test throws its pictures away unless it attaches them with `lifetime = .keepAlways`. Without that, the run on GitHub has none to show.
 - V1.9: macOS's bash exits 0 when `set -u` stops a script that has an `EXIT` trap. `tools/secrets.sh` and `tools/ids.sh` have one; neither reads an unset variable today.
 - V1.9: the comment at the top of `daft.yml`, which stayed as it was, still says the coordinator lands a task with `daft merge`. That is now only the way back.

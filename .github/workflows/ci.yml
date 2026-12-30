@@ -32,6 +32,9 @@ jobs:
         run: echo "DEVELOPER_DIR=/Applications/Xcode_$(cat .xcode-version).app/Contents/Developer" >> "$GITHUB_ENV"
       - &mise
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          # shortcut: the same mise on every run, but Dependabot doesn't move it: raise it by hand.
+          version: 2026.12.16
       - run: mise run check
 
   build:
@@ -68,6 +71,7 @@ jobs:
           name: taps-${{ github.run_attempt }}
           path: .build/taps
           include-hidden-files: true # or nothing under .build is taken
+          if-no-files-found: error # a tap run that left no result can't pass
           retention-days: 7
 
   # V1.3 adds `absent` here, as a job like those above, and to the list below.
