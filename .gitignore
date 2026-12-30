@@ -10,14 +10,17 @@ xcuserdata/
 DerivedData/
 .swiftpm/xcode/
 
+# Written by XcodeGen from project.yml
+Samples/*/*.xcodeproj/
+
 # Swift Package Manager
 .build/
 Packages/
 
 # Machine-local overrides
-daft.local.yml
-mise.local.toml
-.mise.local.toml
+/daft.local.yml
+/mise.local.toml
+/.mise.local.toml
 .env
 
 # Signing and identity: the repo carries no certificate and no account id.

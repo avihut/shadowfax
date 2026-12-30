@@ -1,0 +1,11 @@
+# `mise run format` applies it, `mise run lint` checks it.
+--swiftversion 6.2
+--exclude .build,**/*.xcodeproj
+--indent 4
+--maxwidth 120
+--wraparguments before-first
+--wrapcollections before-first
+--commas always
+--self remove
+--stripunusedargs closure-only
+--disable wrapMultilineStatementBraces

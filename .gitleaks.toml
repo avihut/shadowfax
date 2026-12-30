@@ -1,0 +1,34 @@
+# `mise run secrets`, part of `mise run check`. The repo is public and carries no certificate, profile, key or
+# account id: the team and the bundle id prefix live only in the ignored Config/Local.xcconfig.
+# tools/secrets.sh hands the files over as streams, so no path is exempt, the default list of skipped paths included.
+
+title = "Shadowfax"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "apple-development-team"
+description = "An Apple Developer team id, in a build setting, a project file, a plist or an entitlement"
+regex = '''(?i:DEVELOPMENT_TEAM|DevelopmentTeam|team_?ID|TeamIdentifier|team-identifier|AppIdentifierPrefix|application-identifier)(?:\[[^\]\n]*\])*(?:</key>\s*(?:<array>\s*)?<string>|["']?[ \t]*[=:][ \t]*["']?)[A-Z0-9]{10}\b'''
+keywords = ["development_team", "developmentteam", "teamid", "team_id", "teamidentifier", "team-identifier", "appidentifierprefix", "application-identifier"]
+
+[[rules]]
+id = "apple-bundle-id-prefix"
+description = "A real bundle id prefix; the projects use $(BUNDLE_ID_PREFIX)"
+regex = '''(?i)(?:BUNDLE_ID_PREFIX[ \t]*[=:][ \t]*["']?[a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+|\b[a-z][a-z0-9-]*\.[a-z0-9-]+\.traillog\b)'''
+keywords = ["bundle_id_prefix", "traillog"]
+[rules.allowlist]
+regexes = ['''(?i)com\.example(?:\.traillog)?$''']
+
+[[rules]]
+id = "apple-provisioning-profile"
+description = "A provisioning profile named in a build setting"
+regex = '''(?i)PROVISIONING_PROFILE(?:_SPECIFIER)?(?:\[[^\]\n]*\])*[ \t]*[=:][ \t]*["']?[a-z0-9][^\n]*'''
+keywords = ["provisioning_profile"]
+
+[[rules]]
+id = "apple-signing-identity"
+description = "A signing identity that carries a person's name or a team id"
+regex = '''(?i)(?:(?:Apple (?:Development|Distribution)|iPhone (?:Developer|Distribution)|Mac Developer|Developer ID (?:Application|Installer)|3rd Party Mac Developer (?:Application|Installer)): *[^\n]+|CODE_SIGN_IDENTITY[^\n]*\([A-Z0-9]{10}\)[^\n]*)'''
+keywords = ["apple development", "apple distribution", "iphone developer", "iphone distribution", "mac developer", "developer id", "code_sign_identity"]

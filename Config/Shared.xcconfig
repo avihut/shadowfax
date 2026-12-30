@@ -1,0 +1,9 @@
+// Shared build settings, committed. These are placeholders that build the sample app for a simulator with no
+// account. The ignored Config/Local.xcconfig, included last, overrides them on a developer's Mac: see
+// Local.example.xcconfig. Nothing that identifies anyone is ever committed here.
+
+BUNDLE_ID_PREFIX = com.example
+DEVELOPMENT_TEAM =
+CODE_SIGN_STYLE = Automatic
+
+#include? "Local.xcconfig"

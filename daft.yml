@@ -1,9 +1,91 @@
 # daft configuration for Shadowfax. Tracked, so every worktree gets it.
 # One task from docs/plan.md is one branch in its own worktree. The coordinator lands it with
 #   daft merge --squash <branch> --into master -m "<task id> <what and why>"
-#
-# Task V1.1 adds the hooks: `mise trust` and
-# `mise install` after a worktree is created, the copy of the ignored
-# Config/Local.xcconfig into new worktrees, and the gate before a merge.
 
 layout: contained
+
+# A branch lands only when it holds the target's tip and nothing uncommitted: what was checked is what lands.
+merge:
+  ff: only
+  source_worktree: clean
+
+# A new worktree gets the ignored signing config from the one it branches from. While there is no such file,
+# daft skips the entry.
+copy:
+  - Config/Local.xcconfig
+
+hooks:
+  worktree-post-create:
+    piped: true
+    jobs:
+      - name: mise-trust
+        run: mise trust --quiet
+      - name: mise-install
+        run: mise install --quiet
+
+  # The merge gate runs in the source worktree before anything lands on master, one job at a time, and stops at
+  # the first that fails. `mise run taps` is not in it: the coordinator runs it on master.
+  pre-merge:
+    piped: true
+    jobs:
+      # The jobs below run on the files in the branch's worktree, so those must be what lands: nothing uncommitted,
+      # no ignored file that mise would read, and no local daft file in either worktree (daft reads these hooks
+      # from the target's).
+      - name: clean-worktree
+        run: >-
+          set -eu;
+          left=$(git status --porcelain --untracked-files=all;
+          git ls-files --others --ignored --exclude-standard -- . ':!.cache' ':!.build' |
+          grep -iE '(^|/)([.]?mise[^/]*[.]toml|[.]tool-versions)$|(^|/)([.]?mise|[.]?mise-tasks|conf[.]d)/' || true);
+          for dir in "{merge_source_path}" "{merge_target_path}"; do
+          for file in "$dir"/daft[.-]local.y*ml "$dir"/.daft[.-]local.y*ml "$dir"/.config/daft[.-]local.y*ml; do
+          [ ! -e "$file" ] || left="$left $file"; done; done;
+          [ -z "$left" ] || { echo "commit or remove these before merging: $left"; exit 1; }
+        root: "{merge_source_path}"
+      # daft's `ff: only` above asks the same; this one is tested. It also notes both tips for the last job.
+      - name: holds-the-target
+        run: >-
+          set -eu;
+          target=$(git -C "{merge_target_path}" rev-parse --verify HEAD);
+          git merge-base --is-ancestor "$target" HEAD ||
+          { echo "the branch lacks the target's tip: merge the target into the branch first"; exit 1; };
+          mkdir -p .cache; echo "$(git rev-parse --verify HEAD) $target" > .cache/gate-tips
+        root: "{merge_source_path}"
+      # The gate's own files are reviewed, not trusted: a branch that changes them stops the merge until the
+      # coordinator has read the diff and merges with GATE_FILES_OK=1.
+      - name: gate-files-changed
+        run: >-
+          set -eu;
+          target=$(git -C "{merge_target_path}" rev-parse --verify HEAD);
+          base=$(git merge-base "$target" HEAD);
+          changed=$(git --icase-pathspecs diff --name-only "$base" HEAD --
+          ':(glob)**/AGENTS*.md' ':(glob)**/CLAUDE*.md' ':(glob)**/.claude' ':(glob)**/.claude/**' ':(glob)**/.codex'
+          ':(glob)**/.codex/**' ':(glob)**/.agents' ':(glob)**/.agents/**' ':(glob)**/.mcp.json'
+          daft.yml daft.local.yml ':(glob)**/mise*.toml' ':(glob)**/.mise*.toml' .tool-versions .config .mise mise
+          mise-tasks .mise-tasks ':(glob)**/conf.d' ':(glob)**/conf.d/**' .xcode-version tools Config
+          ':(glob)**/.gitignore' .gitleaks.toml .gitleaksignore ':(glob)**/.swiftlint.yml' ':(glob)**/.swiftformat'
+          ':(glob)**/Package.swift' ':(glob)**/Package@swift-*.swift' ':(glob)**/Package.resolved'
+          ':(glob)**/project.yml');
+          if [ -n "$changed" ] && [ "${GATE_FILES_OK:-}" != "1" ]; then
+          echo "gate files changed on this branch: $changed"; echo "review them, then merge with GATE_FILES_OK=1";
+          exit 1; fi
+        root: "{merge_source_path}"
+      - name: check
+        run: mise run check
+        root: "{merge_source_path}"
+      # A build on a loaded Mac can take longer than daft's 5 minutes.
+      - name: build
+        timeout: 20m
+        run: mise run build
+        root: "{merge_source_path}"
+      - name: test
+        timeout: 20m
+        run: mise run test
+        root: "{merge_source_path}"
+      - name: nothing-moved
+        run: >-
+          set -eu;
+          now="$(git rev-parse --verify HEAD) $(git -C "{merge_target_path}" rev-parse --verify HEAD)";
+          [ "$now" = "$(cat .cache/gate-tips)" ] && [ -z "$(git status --porcelain --untracked-files=all)" ] ||
+          { echo "a side or a file changed while the gate ran: merge again"; exit 1; }
+        root: "{merge_source_path}"
