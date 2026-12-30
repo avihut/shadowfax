@@ -29,11 +29,17 @@ public struct ReportDraft: Sendable {
     }
 
     /// Offers named values. `make` runs when the reporter asks for them, and may throw.
+    ///
+    /// `make` runs on the main actor. Slow work belongs in an `async` function that runs off it, such as a
+    /// `@concurrent` one, which `make` awaits.
     public mutating func offer(_ title: String, _ make: @escaping @MainActor () async throws -> ReportValues) {
         parts.append(ReportPart(title: title, isOffered: true) { try await .values(make()) })
     }
 
     /// Offers text. `make` runs when the reporter asks for it, and may throw.
+    ///
+    /// `make` runs on the main actor. Slow work belongs in an `async` function that runs off it, such as a
+    /// `@concurrent` one, which `make` awaits.
     public mutating func offer(_ title: String, _ make: @escaping @MainActor () async throws -> String) {
         parts.append(ReportPart(title: title, isOffered: true) { try await .text(make()) })
     }
@@ -42,6 +48,9 @@ public struct ReportDraft: Sendable {
     ///
     /// The package sends a copy of the file that `make` returns, and deletes only its own copy. A file that `make`
     /// writes for this is yours to delete.
+    ///
+    /// `make` runs on the main actor. Slow work belongs in an `async` function that runs off it, such as a
+    /// `@concurrent` one, which `make` awaits.
     public mutating func offer(_ title: String, _ make: @escaping @MainActor () async throws -> URL) {
         parts.append(ReportPart(title: title, isOffered: true) { try await .file(make()) })
     }

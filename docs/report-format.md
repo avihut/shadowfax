@@ -34,7 +34,7 @@ One JSON object, in UTF-8.
 | Field | Type | May be missing | What it is |
 | --- | --- | --- | --- |
 | `format` | number | No | The format's number. This page is `1` |
-| `created` | string | No | When the report was made: ISO 8601, in UTC, such as `2026-12-31T09:41:05Z` |
+| `created` | string | No | When the report was made, in UTC, as exactly `YYYY-MM-DDThh:mm:ssZ`, such as `2026-12-31T09:41:05Z`: no fraction of a second, and `Z`, never an offset |
 | `message` | string | No | The reporter's words. Empty when they wrote none |
 | `kind` | string | Yes | `issue` or `feedback` |
 | `cause` | string | Yes | What set the report off, such as `shake` |
@@ -93,7 +93,7 @@ A `value` is a string, a number or a Boolean. A date is a string in the form of 
 
 ## summary.txt
 
-Plain text in UTF-8: the reporter's words, when the report was made, on what, and one line for each part. It is for a person. Its wording is not part of the format and may change, so read `report.json` instead of it.
+Always there, also in a report with no words and no parts. Plain text in UTF-8: the reporter's words, when the report was made, on what, and one line for each part. It is for a person. Its wording is not part of the format and may change, so read `report.json` instead of it.
 
 ## What is never in a report
 

@@ -133,8 +133,11 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.1, `daft.yml`: the list of gate files misses daft's per-hook files, such as `worktree-post-create.yml`, which replace the hook in `daft.yml` for a new worktree. It also misses `.github/`, for when there is a workflow, and `.gitmodules`.
 - V1.1, `daft.yml`: a submodule entry that ignores its changes, and a file marked `assume-unchanged` or `skip-worktree`, can differ from the commit unseen. Use `--ignore-submodules=none`, and fail when `git ls-files -v` shows such a mark.
 - V1.1, `mise.toml`: `sim` doesn't uninstall Trail Log first, as `AGENTS.md` asks before a run. `taps` does.
-- V1.1, `.swiftlint.yml`: `tools` isn't in the list, so the Swift of `tools/read-report` (V2.1) would not be linted.
 - V1.1, `tools/secrets.sh`: after a finding it reads the files one by one to name the right one, which took 26 to 73 seconds. A clean run takes 1 to 2.
+- V2.1, `ReportArchiveTests.swift`: the search for names and ids looks only at an archive made on a Mac, so it would miss an id that code for iOS alone reads, or extended attributes that the iPhone's zipper keeps. Run the same search on an archive made in the simulator once V2.2 can make one.
+- V2.1, `ReportArchiveTests.swift` and `Support.swift`: `files(under:)` lists files only, so an empty folder left behind by packing would pass. No test makes the zipping itself fail (only copying a part), and none cancels the task while it packs.
+- V2.1, `tools/read-report`: each values file is limited in size but all of them together aren't, so a small made-up zip with many of them prints many megabytes. One limit for the whole report is enough.
+- V2.1, `tools/read-report`: a file that is in the zip and not in the list isn't mentioned. One line saying what else is in the archive would show it.
 
 ## Found while building
 
@@ -156,6 +159,11 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V2.1: a part that couldn't be made is left out of the archive, and nothing in the archive says so. The composer (V2.2) has to show it.
 - V2.1: a report that the app is ended in the middle of stays in the temporary folder until iOS empties it. The outbox's task can sweep it.
 - V2.1: `ShadowfaxReports` is not a product yet, so GitHub's build compiles it for macOS only until V2.2 adds the product.
+- V2.1, for V2.2: the folder and the zip are named by the second. Two calls of `archive()` on one report within a second share a folder, and the second deletes it under the first, which then fails or zips with parts missing. A folder of its own for each packing closes this.
+- V2.1, for V2.2: a part removed while the report is being packed either makes the packing fail or, if it was copied already, still goes, and a zip already packed keeps a part removed after it. The composer has to close Remove while it sends, and pack again after a removal.
+- V2.1, for V2.2: an offered part that is still being made when Send is tapped is left out of the archive without a word. The composer has to wait for it, or say that it won't go.
+- V2.1, for V2.2: packing never checks whether its task was cancelled. It leaves nothing behind, but a large zip goes on after the composer closed, though work has to stop then.
+- V2.1, for V2.2: an offered part that is removed while it is made, and asked for again, is made twice at once. If the first run fails, the part says it failed and the good result of the second is thrown away.
 
 ## Done
 

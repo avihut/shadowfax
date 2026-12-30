@@ -3,7 +3,8 @@ import Foundation
 /// Named values of the app's own, for a report: `["smoothing": 4.5, "raw points": true]`.
 ///
 /// The order is the order you write them in. Each value is read when this is made. Numbers and Booleans stay what
-/// they are, a date is written in UTC, and anything else is written as its `description`.
+/// they are, an `NSNumber` too, a date is written in UTC, and anything else is written as its `description`: a
+/// `Decimal` among them, which so keeps all its digits.
 public struct ReportValues: ExpressibleByDictionaryLiteral, Sendable {
     package let entries: [ReportEntry]
 
@@ -36,6 +37,8 @@ package enum ReportValue: Encodable, Sendable, Equatable {
 
     init(_ value: any CustomStringConvertible) {
         self = switch value {
+        // Asked by the value's own type: a Swift number passes for an `NSNumber` too, and an `NSNumber` 1 for `true`.
+        case let number as NSNumber where type(of: value) is NSNumber.Type: Self(number)
         case let flag as Bool: .flag(flag)
         case let date as Date: .text(date.formatted(.iso8601))
         // A whole number too large for `Int`, and a number JSON has no word for (NaN, infinity), stay text.
@@ -44,6 +47,21 @@ package enum ReportValue: Encodable, Sendable, Equatable {
         case is any BinaryFloatingPoint:
             Double(value.description).flatMap { $0.isFinite ? .number($0) : nil } ?? .text(value.description)
         default: .text(value.description)
+        }
+    }
+
+    /// What an app reads from its saved settings, among others.
+    private init(_ number: NSNumber) {
+        let written = number.stringValue
+        if CFGetTypeID(number) == CFBooleanGetTypeID() {
+            self = .flag(number.boolValue)
+        } else if let whole = Int(written) {
+            self = .whole(whole)
+        } else if written.contains(where: { $0 == "." || $0 == "e" }), let other = Double(written), other.isFinite {
+            self = .number(other)
+        } else {
+            // With no point and no exponent: a whole number too large for `Int`, NaN or infinity.
+            self = .text(written)
         }
     }
 

@@ -45,6 +45,22 @@ struct ReportDraftTests {
         #expect(ReportValues([(String, Int)]()).entries.isEmpty)
     }
 
+    @Test func `an NSNumber stays the number or the Boolean it is`() {
+        // What saved settings give back.
+        let saved: [(String, NSNumber)] = [
+            ("one", 1), ("zero", 0), ("fourteen", 14), ("yes", true), ("no", false), ("half", 0.5),
+            ("float", NSNumber(value: Float(0.1))), ("huge", 1e300), ("too large", NSNumber(value: UInt64.max)),
+            ("not a number", NSNumber(value: Double.nan)), ("endless", NSNumber(value: Double.infinity)),
+        ]
+        let swift: ReportValues = ["one": 1, "yes": true]
+
+        #expect(ReportValues(saved).entries.map(\.value) == [
+            .whole(1), .whole(0), .whole(14), .flag(true), .flag(false), .number(0.5),
+            .number(0.1), .number(1e300), .text("18446744073709551615"), .text("nan"), .text("inf"),
+        ])
+        #expect(swift.entries.map(\.value) == [.whole(1), .flag(true)])
+    }
+
     @Test func `what is offered is not made until it is asked for`() async throws {
         var made = 0
         var draft = ReportDraft()
