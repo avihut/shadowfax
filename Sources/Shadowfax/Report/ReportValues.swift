@@ -9,7 +9,15 @@ public struct ReportValues: ExpressibleByDictionaryLiteral, Sendable {
 
     /// Makes the values from a dictionary literal. A name written twice is kept twice.
     public init(dictionaryLiteral elements: (String, any CustomStringConvertible)...) {
-        entries = elements.map { ReportEntry(name: $0.0, value: ReportValue($0.1)) }
+        self.init(elements)
+    }
+
+    /// Makes the values from pairs of a name and a value, for names, or a number of values, that are known only
+    /// while the app runs: `ReportValues(kinds.map { ($0.name, $0.count) })`.
+    ///
+    /// The order is the sequence's, so sort a `Dictionary` first. A name that comes twice is kept twice.
+    public init(_ pairs: some Sequence<(String, any CustomStringConvertible)>) {
+        entries = pairs.map { ReportEntry(name: $0.0, value: ReportValue($0.1)) }
     }
 }
 

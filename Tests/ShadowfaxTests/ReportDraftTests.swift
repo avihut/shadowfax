@@ -34,6 +34,17 @@ struct ReportDraftTests {
         ])
     }
 
+    @Test func `values known only at run time keep their order, and a name that comes twice`() {
+        // A stored array of one type of value, which is what an app that counts things has.
+        let counts: [(String, Int)] = [("walks", 3), ("rides", 0), ("walks", 5)]
+
+        let values = ReportValues(counts)
+
+        #expect(values.entries.map(\.name) == ["walks", "rides", "walks"])
+        #expect(values.entries.map(\.value) == [.whole(3), .whole(0), .whole(5)])
+        #expect(ReportValues([(String, Int)]()).entries.isEmpty)
+    }
+
     @Test func `what is offered is not made until it is asked for`() async throws {
         var made = 0
         var draft = ReportDraft()
