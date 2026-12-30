@@ -1,3 +1,4 @@
+import notify
 import XCTest
 
 final class TrailLogTaps: XCTestCase {
@@ -105,8 +106,42 @@ final class TrailLogTaps: XCTestCase {
         shake()
 
         XCTAssertTrue(app.staticTexts["No rows yet"].waitForExistence(timeout: 10))
+        picture("menu-no-rows")
         app.buttons["menu.close"].tap()
         XCTAssertTrue(app.staticTexts["No rows yet"].waitForNonExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testPicturesInLightAndThenDarkWhileTheMenuIsOpen() {
+        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
+        XCUIDevice.shared.appearance = .light
+        let app = launched()
+        openByShake(app)
+        picture("menu-light")
+
+        XCUIDevice.shared.appearance = .dark
+        pause()
+        picture("menu-dark")
+    }
+
+    @MainActor
+    func testPictureAtTheLargestTextSize() {
+        let app = launched("-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL")
+        openByShake(app)
+
+        XCTAssertTrue(app.buttons["menu.close"].isHittable)
+        XCTAssertTrue(app.buttons["menu.loadSampleTrips"].isHittable)
+        picture("menu-largest-text")
+    }
+
+    @MainActor
+    func testPictureRightToLeft() {
+        let app = launched("-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES")
+        openByShake(app)
+
+        // The close button is at the end of the bar, which is the left here.
+        XCTAssertLessThan(app.buttons["menu.close"].frame.midX, app.frame.midX)
+        picture("menu-right-to-left")
     }
 
     @MainActor
@@ -139,6 +174,22 @@ final class TrailLogTaps: XCTestCase {
         XCTAssertTrue(under.exists)
         under.tap()
         XCTAssertTrue(under.waitForNonExistence(timeout: 10))
+    }
+
+    @MainActor
+    private func openByShake(_ app: XCUIApplication) {
+        shake()
+        XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10))
+        pause() // for the sheet to come to rest
+    }
+
+    /// Keeps a picture of the screen with the test's results, to be looked at.
+    @MainActor
+    private func picture(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     /// A shake as the Simulator's menu sends it. The test runner is inside the simulator, so this reaches the
