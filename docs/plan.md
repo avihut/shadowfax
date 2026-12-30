@@ -7,9 +7,9 @@ What gets built for Shadowfax, in what order, and what is done. The design is th
 - A task is one line: an id, a box, what it delivers, where its design is, **You see:** what is new when it lands, and **Proof:** what the builder shows before it lands.
 - **Every task ends in something you can run.** The sample app, Trail Log, is where each part first shows. A task that adds nothing you can see or do says why.
 - A task is a few hours to a day of work for one builder. It is built on one branch named after its id, in its own daft worktree, and lands on `master` as one squash commit whose subject starts with the id.
-- A task marked **full** takes the full lane in [`AGENTS.md`](../AGENTS.md): its tests and one review round come before it lands. Every other task takes the default lane: the gate passes, the sample app launches, and the review comes after.
+- Every task lands as "How a change lands" in [`AGENTS.md`](../AGENTS.md) says: a pull request, checked on GitHub and reviewed before it is merged. A task marked **full** decides if the package is in a store build, what leaves the phone, or what the gate lets through: its tests are part of the task, and its reviewer reads every file it touches whole.
 - Versions 1 and 2 are cut into tasks. The lead cuts each later version from its unlocks before the last task of the one before it lands, so the builders never wait.
-- Builders never edit this file. A builder puts its gaps and questions in its report, worded as lines for "Found while building". The coordinator adds them, ticks the box and moves the line to "Done" when the task lands.
+- A builder may edit its own task's line (tick it, move it to "Done" with its pull request's number) and add its own lines to "Found while building" and "Back-fix". Nothing else in this file.
 - The lead changes this plan by sending the coordinator the new text. The coordinator commits it, so `master` has one writer.
 
 ## What you can do after each version
@@ -65,6 +65,7 @@ The tangible things you get, in order. Tasks hang under them.
 What has to land before a task can start.
 
 - V1.2 after V1.1
+- V1.9 after V1.1, beside V1.2
 - V1.3 after V1.2
 - V1.4 after V1.3: it turns the check on the second lock
 - V1.5 after V1.2, beside V1.3 and V1.4. It edits only `Sources/Shadowfax/Rows/` and the sample app's `Menu/` folder
@@ -83,8 +84,8 @@ Accepted by the owner on 30 December 2026 ("It stands").
 
 - The lead (the session the owner talks to) keeps the design, cuts the versions and answers for the owner when the owner is away.
 - The coordinator starts builders, watches them, lands their branches and builds nothing itself. It runs on Opus.
-- Builders are Claude on Sonnet, one per worktree. V1.1, V1.2 and V1.3 are built one at a time: they set the package's shape. After that at most two builders at once, because the Mac they run on is shared with other projects' builds.
-- The reviewer is a fresh Claude session on Opus that wrote none of the change and only reads.
+- Builders are Claude on Sonnet, one per worktree. V1.1, V1.2 and V1.3 are built one at a time: they set the package's shape. After that at most three at once. GitHub runs the checks, so the shared Mac only carries what a builder runs while it works.
+- The reviewer is a fresh Claude session on Opus that wrote none of the change and only reads. Its verdict is a comment on the pull request.
 - Each task gets one Herdr space nested under "Shadowfax". The builder and the reviewer are tabs in it.
 - Moving the owner's two apps onto Shadowfax starts when V1.7 has landed. Their own builders do it, when their own leads schedule it. Nobody from this project works in their repositories. What they stumble over comes back as Back-fix lines, before anything new.
 
@@ -99,7 +100,7 @@ Accepted by the owner on 30 December 2026 ("It stands").
 - [ ] V1.8: **Parity: long actions.** An action that asks first, shows its progress, can be stopped, and can end in a file for the share sheet. It has three endings: done, done with a list of what is missing, and failed. For each error the app decides the words and what follows, such as closing the menu and rebuilding the screens. An ending is said even when the menu is gone. When iOS ends the app in the middle, the row says so the next time the menu opens. The share sheet also comes up from outside the menu and while no scene is active, and the app is told when there is nothing to show it from. A file that is finished after Stop is removed, and so is a shared one once its sheet closes. **You see:** Trail Log exports its trips with a progress bar, and one export misses a trip on purpose. **Proof:** a line in `docs/parity.md` for each, with its test or tap, and the app ended in the middle of a run.
 - [ ] V1.7: **Simple to adopt.** The README's quick start: add the package by its address, write one file, add one line, choose how to keep it out. For Xcode and for XcodeGen. Nothing else is asked of the app: no script, no build plugin, no line in its Info.plist, no build setting beyond the way that keeps it out. A second page, `docs/moving-from-your-own-menu.md`: what replaces what. **You see:** the quick start, short enough for one screen. **Proof:** a fresh agent that has seen nothing but the README adds Shadowfax to an empty app, and another replaces a hand-made menu in a sample app. Each place where either stopped or guessed is listed and fixed, and `absent` passes on both apps.
 
-**Version 1 ends** when V1.1 to V1.8 have landed, V1.7 last. The coordinator then writes "Version 1 is ready to play", with the command and three things to try. The lead tags it 0.1.0 and tells the two apps' leads to adopt it.
+**Version 1 ends** when V1.1 to V1.9 have landed, V1.7 last. The coordinator then writes "Version 1 is ready to play", with the command and three things to try. The lead tags it 0.1.0 and tells the two apps' leads to adopt it.
 
 ## Version 2: a report from the phone
 
@@ -123,7 +124,7 @@ Cut by the lead from unlocks 19 to 21, with the leads of the two apps.
 ## Decisions for the owner
 
 - D1: **The repository on GitHub.** Settled on 30 December 2026: created, and public from the start.
-- D2: **A key inside a build.** Before the GitHub destination: which rights such a key may have, the branch rule that keeps `master` closed to it, and that no automated build starts from a branch it pushes.
+- D2: **A key inside a build.** Before the GitHub destination: which rights such a key may have, the branch rule that keeps `master` closed to it, and that no automated build starts from a branch it pushes. Since V1.9 every pull request starts a build. A branch that a key inside a build can push must not start one.
 - D3: **A real iPhone.** Shake, dictation and the voice note are only half proven in a simulator. Version 1's end needs the sample app on the owner's phone, which needs the owner's local signing file.
 
 ## Back-fix
@@ -132,19 +133,23 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 
 - V1.1, `daft.yml`: the list of gate files misses daft's per-hook files, such as `worktree-post-create.yml`, which replace the hook in `daft.yml` for a new worktree. It also misses `.github/`, for when there is a workflow, and `.gitmodules`.
 - V1.1, `daft.yml`: a submodule entry that ignores its changes, and a file marked `assume-unchanged` or `skip-worktree`, can differ from the commit unseen. Use `--ignore-submodules=none`, and fail when `git ls-files -v` shows such a mark.
-- V1.1, `tools/simulator.sh`: when the list of simulators can't be read, it makes a second one of the same name. It should stop instead.
 - V1.1, `mise.toml`: `sim` doesn't uninstall Trail Log first, as `AGENTS.md` asks before a run. `taps` does.
 - V1.1, `.swiftlint.yml`: `tools` isn't in the list, so the Swift of `tools/read-report` (V2.1) would not be linted.
 - V1.1, `tools/secrets.sh`: after a finding it reads the files one by one to name the right one, which took 26 to 73 seconds. A clean run takes 1 to 2.
 
 ## Found while building
 
-Gaps and questions builders met. The coordinator adds them from the builders' reports.
+Gaps and questions builders met. Each builder adds its own lines, in its pull request.
 
 - V1.1: a new worktree trusts the mise configuration of whatever branch it holds. That is fine while every branch is ours and its gate files are read before landing. Look at it again before a stranger's branch is opened with daft.
 - V1.1: the gate before a merge is a tripwire and not a sandbox. `build` and `test` run the branch's own code, which could also rewrite the note the last job compares with. Merging a commit id taken before the gate would close that.
 - V1.1: Trail Log has one dark green for light and dark. V1.2 looks at it in the dark, once the menu uses it.
+- V1.9: a pull request is checked by its own copy of the workflow and of the gate's files, so those are read by a person before every push.
+- V1.9: a passing tap test throws its pictures away unless it attaches them with `lifetime = .keepAlways`. Without that, the run on GitHub has none to show.
+- V1.9: macOS's bash exits 0 when `set -u` stops a script that has an `EXIT` trap. `tools/secrets.sh` and `tools/ids.sh` have one; neither reads an unset variable today.
+- V1.9: the comment at the top of `daft.yml`, which stayed as it was, still says the coordinator lands a task with `daft merge`. That is now only the way back.
 
 ## Done
 
 - [x] `9c1f47f`, 30 December 2026. V1.1: **Project and shell** (full: it creates every gate file). `Package.swift` with the product `Shadowfax` and its test target, for iOS 26 and for macOS so that logic tests need no simulator. `mise.toml` with `check` (format, lint and the secrets scan), `build`, `test`, `sim`, `taps` (UI tests that press the sample app's controls in a simulator) and `secrets`. `daft.yml` with the hooks and the gate before a merge, modelled on the local repo `machine.md` names. The sample app Trail Log under `Samples/TrailLog`, written by XcodeGen, with a few screens of sample trips and nothing of Shadowfax in it yet. `Config/Local.example.xcconfig` as the template for the ignored local file. **You see:** `mise run sim` opens Trail Log in a simulator named for this project. **Proof:** the three gate commands with their results, and a screenshot the builder looked at.
+- [x] #1, 30 December 2026. V1.9: **Every change by a pull request, checked on GitHub** (full: it is the gate). `.github/workflows/ci.yml` runs on every pull request and on `master`, one job for each command of the gate: `check`, `build`, `test` and `taps`, on GitHub's own Mac with the Xcode `.xcode-version` names. A last job, `ci-gate`, is the only one the rules on `master` ask for: it is green when all the others ran and are green, and red when one failed, was cancelled or was skipped. The tap run leaves its pictures and its result behind for a week. A stranger's pull request gets a read-only token and no secret, and there is none to get. The local merge gate in `daft.yml` stays as it is, as the way back. The rules are kept as files in `.github/rulesets/`. **You see:** a pull request with its checks, and `master` refusing a push. **Proof:** the first pull request with every job green, and one opened with a broken test on purpose that can't be merged.

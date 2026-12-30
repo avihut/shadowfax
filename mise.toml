@@ -94,11 +94,23 @@ usage = 'flag "--sim <name>" help="The simulator, by name" default="Shadowfax"'
 run = """
 set -euo pipefail
 udid=$(sh tools/simulator.sh "$usage_sim")
-# Every task shares the simulator: start without the last run's Trail Log, and leave it shut down.
-trap 'xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true' EXIT
+# The result bundle and the pictures the tests attached stay in .build/taps/ until the next run.
+rm -rf .build/taps
+after() {
+  [ ! -d .build/taps/result.xcresult ] ||
+    xcrun xcresulttool export attachments --path .build/taps/result.xcresult --output-path .build/taps/pictures \\
+      >/dev/null || echo "taps: could not take the pictures out of the result" >&2
+  # Every task shares the simulator: leave it shut down.
+  xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
+}
+# macOS's bash exits 0 when `set -u` stops a script that has an EXIT trap: what is read after it is read here.
+: "$SIM_BUILD"
+trap after EXIT
 xcrun simctl bootstatus "$udid" -b >/dev/null
+# Start without the last run's Trail Log.
 xcrun simctl uninstall "$udid" com.example.traillog
 # No parallel testing: it would run the taps in clones of the simulator.
 xcodebuild test -project Samples/TrailLog/TrailLog.xcodeproj -scheme TrailLog -destination "id=$udid" \\
-  -parallel-testing-enabled NO -derivedDataPath .build/DerivedData $SIM_BUILD | xcbeautify --quiet
+  -parallel-testing-enabled NO -derivedDataPath .build/DerivedData -resultBundlePath .build/taps/result.xcresult \\
+  $SIM_BUILD | xcbeautify --quiet
 """

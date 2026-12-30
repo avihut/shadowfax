@@ -6,7 +6,7 @@ The design came first and is the spec. Build what it says. Where it is silent, t
 
 ## Read first
 
-- [`docs/plan.md`](docs/plan.md): what gets built, in what order, and what is done. Work on one task from it at a time. Only the coordinator edits it.
+- [`docs/plan.md`](docs/plan.md): what gets built, in what order, and what is done. Work on one task from it at a time. "Rules" says who edits what in it.
 - [`docs/design/README.md`](docs/design/README.md): the spec, the ground rules, the screens and how to look at one.
 
 ## The stack
@@ -21,18 +21,21 @@ The design came first and is the spec. Build what it says. Where it is silent, t
 
 ## Git and worktrees
 
-- Never `git checkout`, `git switch` or `git worktree add`. `daft start <branch>` starts a task, `daft merge --squash` lands it on `master`, `daft remove` cleans up.
+- Never `git checkout`, `git switch` or `git worktree add`. `daft start <branch>` starts a task, a pull request lands it, `daft remove` cleans up.
 - One agent per worktree. One task from the plan is one branch, named after its id (`v1-3-out-of-the-store-build`), and lands on `master` as one squash commit whose subject starts with the task id.
-- A builder never pushes and never lands: the coordinator does both. Only `master` goes to GitHub.
+- **Nothing is pushed to `master`.** Every change, a document too, is a pull request, and GitHub lets it in when `ci-gate` is green. The coordinator pushes the branches, opens the pull requests and merges them. A builder never pushes. Everything on a branch is public the moment it is pushed, each commit and its message included.
 - Commits are signed, with the GitHub no-reply address this repo is set to. If signing fails, stop and say so. Never switch it off.
 - All tasks share one simulator, named "Shadowfax", one after another, since a new one is slow for its first half hour. Address it by its own id, never `booted`, and never use anyone else's. Before a run, uninstall Trail Log from it, so nothing is left of the task before. After a run, shut it down. A builder never erases or deletes it. A task that needs another size or a fresh install of iOS makes its own, named "Shadowfax <task id>", and deletes that one when done.
 - The Mac is shared and often fully busy. Every build, test run and simulator launch goes through the command `../master/.cache/machine.md` names, and never two simulators of this project at once.
 
-## Two lanes
+## How a change lands
 
-**The default lane** is for most tasks. Before a builder says "ready to land" it merges `master` in, runs `mise run check`, `mise run build` and `mise run test`, and launches Trail Log once in a simulator. Every control the task adds or changes is pressed once by a real tap in `mise run taps`, and its result checked. The coordinator then lands it. The review comes after landing: one round, and its findings become lines under "Back-fix" in the plan. Only breakage is fixed at once.
+1. The builder merges `master` in, runs `mise run check`, and reports. Every control the task adds or changes is pressed once by a real tap in the taps target, and its result checked.
+2. The coordinator opens the pull request. GitHub runs check, build, test and taps, and from V1.3 `absent`. Meanwhile one review by a fresh session that wrote none of the change; its verdict is a comment on the pull request.
+3. What blocks is fixed, and the same reviewer checks that the fix holds. There is no third round. Everything else becomes a line under "Back-fix" in the plan, in the same pull request.
+4. With `ci-gate` green on the last commit and the review approving, the coordinator merges it.
 
-**The full lane** is for the tasks the plan marks **full**: whatever decides if the package is in a store build (the three setups, the check, the second lock), the report's format and archive, anything that leaves the phone or holds a key, anything that reads a log or a crash record, the blacked-out picture, and the gate's own files. These get their tests and one review round by a fresh session that wrote none of the change, before landing. What blocks is fixed, the same reviewer checks that the fixes hold, and there is no third round.
+A task the plan marks **full** decides if the package is in a store build, what leaves the phone, or what the gate lets through: the three setups, the check, the second lock, the report's format and archive, anything that leaves the phone or holds a key, anything that reads a log or a crash record, the blacked-out picture, and the gate's own files. Its tests are part of the task, and its reviewer reads every file it touches whole.
 
 ## Rules
 
@@ -52,5 +55,6 @@ The design came first and is the spec. Build what it says. Where it is silent, t
 - **Nothing private goes in.** The repository is public. No name, text, picture or code from the owner's other apps is written here: not in code, sample data, comments, documents or commit messages.
 - **A shortcut is marked where it is taken:** `// shortcut: <what was skipped, and what the real thing is>`.
 - **Report results as they are.** A failing test is reported as failing, with its output. A skipped step is reported as skipped. What was not tried on a real iPhone is said to be untried.
-- **Found a gap or a question?** Put it in your report, worded as a line for the plan's "Found while building". Don't widen your task, and don't edit `docs/plan.md`.
+- **Found a gap or a question?** Put it in your report, worded as a line for the plan's "Found while building". Don't widen your task.
+- **A builder edits little of `docs/plan.md`:** its own task's line (tick it, move it to "Done" with its pull request's number), and its own lines under "Found while building" and "Back-fix". Nothing else.
 - **End every turn with one status line:** `STATUS: working: …`, `STATUS: needs-decision: …`, `STATUS: stuck: …` or `STATUS: done: …`.

@@ -1,0 +1,9 @@
+# The actions the workflows pin, and nothing else. A version is offered once it is a week old.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
