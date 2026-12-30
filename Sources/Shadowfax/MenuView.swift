@@ -8,7 +8,10 @@ struct MenuView: View {
     var body: some View {
         NavigationStack {
             Group(sections: rows) { sections in
-                if sections.isEmpty {
+                // TEMPORARY: the same rows straight in a list, for a picture of what wraps how.
+                if Self.temporaryRows == "straight" {
+                    List { rows }
+                } else if sections.isEmpty {
                     ContentUnavailableView {
                         Label {
                             Text(Words.noRows)
@@ -35,6 +38,10 @@ struct MenuView: View {
         }
     }
 
+    private static var temporaryRows: String? {
+        UserDefaults.standard.string(forKey: "ShadowfaxTemporaryRows")
+    }
+
     private var rows: some View {
         ForEach(menu.extensions.indices, id: \.self) { index in
             rows(of: menu.extensions[index])
@@ -52,7 +59,11 @@ struct MenuView: View {
         return List {
             ForEach(sections) { section in
                 Section {
-                    section.content
+                    if Self.temporaryRows == "inner" {
+                        section.content.multilineTextAlignment(.leading)
+                    } else {
+                        section.content
+                    }
                 } header: {
                     if section.id == loose {
                         Text(verbatim: Self.appName)

@@ -25,16 +25,26 @@ public extension View {
     }
 }
 
+extension View {
+    /// Hands `take` the whole environment at this point, and again after every change of it.
+    ///
+    /// SwiftUI runs a view again only for the keys it has read, so a copy kept from `@Environment(\.self)` or from a
+    /// representable's context is never brought up to date. A transform of the whole environment is run again.
+    func handingOverEnvironment(to take: @escaping (EnvironmentValues) -> Void) -> some View {
+        transformEnvironment(\.self) { take($0) }
+    }
+}
+
 #if canImport(UIKit)
-    /// Reads the environment where `.debugMenu` is written. Because it reads all of it, SwiftUI runs it again on
-    /// every change there, and so an open menu hears of each.
     private struct DebugMenuModifier: ViewModifier {
         let menu: Shadowfax
-        @Environment(\.self) private var environment
+        @State private var kept = KeptEnvironment()
 
         func body(content: Content) -> some View {
+            let _: Void = TemporaryTrace.note("DebugMenuModifier.body")
             content.background {
-                MenuAnchor(menu: menu, environment: environment)
+                MenuAnchor(menu: menu, kept: kept)
+                    .handingOverEnvironment { kept.take($0, for: menu) }
             }
         }
     }

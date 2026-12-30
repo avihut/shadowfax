@@ -2,36 +2,55 @@
     import SwiftUI
     import UIKit
 
-    /// An empty view in the app's tree, which gives the menu a window to open over and keeps the environment the
-    /// rows are to see.
+    /// The environment the rows are to see, as the app's tree last handed it over.
+    @MainActor
+    final class KeptEnvironment {
+        var environment: EnvironmentValues?
+
+        func take(_ environment: EnvironmentValues, for menu: Shadowfax) {
+            TemporaryTrace.note("environment handed over")
+            self.environment = environment
+            guard let window = menu.presented as? MenuWindow else { return }
+            // The menu is a view tree of its own: it is told after this tree's update, not in the middle of it.
+            Task { [environment] in
+                TemporaryTrace.note("Task hands the menu the environment")
+                window.model.environment = environment
+            }
+        }
+    }
+
+    /// An empty view in the app's tree, which gives the menu a window to open over.
     struct MenuAnchor: UIViewRepresentable {
         let menu: Shadowfax
-        let environment: EnvironmentValues
+        let kept: KeptEnvironment
 
         func makeUIView(context _: Context) -> MenuAnchorView {
             MenuAnchorView()
         }
 
-        func updateUIView(_ view: MenuAnchorView, context _: Context) {
+        func updateUIView(_ view: MenuAnchorView, context: Context) {
             view.menu = menu
-            view.environment = environment
-            if let window = menu.presented as? MenuWindow {
-                // The menu is a view tree of its own: it is told after this tree's update, not in the middle of it.
-                Task { [environment] in window.model.environment = environment }
-            }
+            view.kept = kept
+            // In case the menu is opened before the first hand-over.
+            kept.environment = kept.environment ?? context.environment
+            TemporaryTrace.note("updateUIView, presented: \(menu.presented.map { "\(type(of: $0))" } ?? "nil")")
             view.connect()
         }
     }
 
     final class MenuAnchorView: UIView {
         var menu: Shadowfax?
-        var environment = EnvironmentValues()
+        var kept: KeptEnvironment?
 
         /// It is there to be in the tree, and takes no part in touches or in what VoiceOver reads.
         override init(frame: CGRect) {
             super.init(frame: frame)
             isUserInteractionEnabled = false
             accessibilityElementsHidden = true
+            // UIKit's own word on whether the app's window turned dark or light.
+            registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: MenuAnchorView, _) in
+                TemporaryTrace.note("anchor's traits: style \(view.traitCollection.userInterfaceStyle.rawValue)")
+            }
         }
 
         @available(*, unavailable)
@@ -49,7 +68,7 @@
             // shortcut: an app with several scenes opens the menu in the one attached or updated last. The real
             // thing picks the scene in front.
             menu.present = { [weak self] menu in
-                guard let self, let window else { return nil }
+                guard let self, let window, let environment = kept?.environment else { return nil }
                 return MenuWindow(menu: menu, environment: environment, over: window)
             }
             menu.attach()
@@ -117,6 +136,7 @@
         @State private var isShown = false
 
         var body: some View {
+            let _: Void = TemporaryTrace.note("MenuHost.body")
             Color.clear
                 .ignoresSafeArea()
                 .onAppear { isShown = true }
@@ -137,8 +157,12 @@
         let close: () -> Void
 
         var body: some View {
+            let _: Void = TemporaryTrace.note("MenuSheet.body, scheme it pins: \(model.environment.colorScheme)")
             MenuView(menu: menu, close: close)
-                .preferredColorScheme(model.environment.colorScheme)
+                // TEMPORARY: a launch argument leaves the scheme unpinned, to see whether the pin holds the app light.
+                .preferredColorScheme(
+                    UserDefaults.standard.bool(forKey: "ShadowfaxTemporaryNoPin") ? nil : model.environment.colorScheme,
+                )
         }
     }
 #endif
