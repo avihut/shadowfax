@@ -2,19 +2,23 @@
     import SwiftUI
     import UIKit
 
-    /// An empty view in the app's tree. It gives the menu the two things it needs from there: the environment the
-    /// rows are to see, and a window to open over.
+    /// An empty view in the app's tree, which gives the menu a window to open over and keeps the environment the
+    /// rows are to see.
     struct MenuAnchor: UIViewRepresentable {
         let menu: Shadowfax
+        let environment: EnvironmentValues
 
         func makeUIView(context _: Context) -> MenuAnchorView {
             MenuAnchorView()
         }
 
-        func updateUIView(_ view: MenuAnchorView, context: Context) {
+        func updateUIView(_ view: MenuAnchorView, context _: Context) {
             view.menu = menu
-            view.environment = context.environment
-            (menu.presented as? MenuWindow)?.model.environment = context.environment
+            view.environment = environment
+            if let window = menu.presented as? MenuWindow {
+                // The menu is a view tree of its own: it is told after this tree's update, not in the middle of it.
+                Task { [environment] in window.model.environment = environment }
+            }
             view.connect()
         }
     }
@@ -72,7 +76,7 @@
             below?.endEditing(true)
             windowLevel = .alert + 1
             tintColor = appWindow.tintColor
-            accessibilityViewIsModal = TemporaryWay.isModal
+            accessibilityViewIsModal = true
             let host = UIHostingController(rootView: MenuHost(menu: menu, model: model) { [weak self, weak menu] in
                 self?.remove()
                 menu?.closed()
@@ -121,10 +125,9 @@
                     // The task that lets the app pick the sheet's heights settles it.
                     MenuSheet(menu: menu, model: model) { isShown = false }
                 }
-                // The app's environment, its own objects too. It is set here, outside `.sheet`: the sheet inherits
-                // it and then sets what belongs to its own tree. Set inside the sheet, it would replace that too,
-                // and the sheet's content was then missing from what VoiceOver and UI tests read.
-                .modifier(TemporaryEnvironment(environment: TemporaryWay.isOutside ? model.environment : nil))
+                // The app's environment, its own objects too. It is set here, outside `.sheet`, so that the sheet and
+                // what is in it set what belongs to their own trees over it.
+                .environment(\.self, model.environment)
         }
     }
 
@@ -135,45 +138,7 @@
 
         var body: some View {
             MenuView(menu: menu, close: close)
-                .modifier(TemporaryEnvironment(environment: TemporaryWay.isInside ? model.environment : nil))
                 .preferredColorScheme(model.environment.colorScheme)
-        }
-    }
-
-    /// TEMPORARY, to find which of two things kept the sheet's content out of the element list. Everything named
-    /// `Temporary…` goes before this is merged, and leaves the way that is the default here.
-    @MainActor
-    enum TemporaryWay {
-        private static var name: String {
-            UserDefaults.standard.string(forKey: "ShadowfaxTemporaryWay") ?? ""
-        }
-
-        static var isOutside: Bool {
-            name.isEmpty || name.hasPrefix("outside")
-        }
-
-        static var isInside: Bool {
-            name.hasPrefix("inside")
-        }
-
-        static var wrapsAnchor: Bool {
-            name.contains("wrapped")
-        }
-
-        static var isModal: Bool {
-            !name.contains("not-modal")
-        }
-    }
-
-    private struct TemporaryEnvironment: ViewModifier {
-        let environment: EnvironmentValues?
-
-        func body(content: Content) -> some View {
-            if let environment {
-                content.environment(\.self, environment)
-            } else {
-                content
-            }
         }
     }
 #endif

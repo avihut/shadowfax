@@ -29,7 +29,6 @@
         @State private var isSheet = false
         @State private var isCover = false
         @State private var isAlert = false
-        @State private var isList = false
         @State private var text = ""
         @State private var left = -1
 
@@ -40,13 +39,6 @@
                     isSheet = over == "sheet"
                     isCover = over == "cover"
                     isAlert = over == "alert"
-                    isList = over == "list"
-                }
-                // TEMPORARY: how the system itself wraps a long button title in a list of the app's own.
-                .sheet(isPresented: $isList) {
-                    List {
-                        Button("Load sample trips") {}
-                    }
                 }
                 .sheet(isPresented: $isSheet) {
                     under("A sheet") { isSheet = false }

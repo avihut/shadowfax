@@ -182,10 +182,12 @@ final class TrailLogTaps: XCTestCase {
         let app = launched()
         openByShake(app)
         picture("menu-light")
+        XCTAssertGreaterThan(brightnessUnderTheRows(), 0.8)
 
         XCUIDevice.shared.appearance = .dark
         pause()
         picture("menu-dark")
+        XCTAssertLessThan(brightnessUnderTheRows(), 0.3)
     }
 
     @MainActor
@@ -239,12 +241,41 @@ final class TrailLogTaps: XCTestCase {
         under.tap()
         XCTAssertTrue(under.waitForNonExistence(timeout: 10))
     }
+}
 
+/// What the tests share.
+extension TrailLogTaps {
     @MainActor
     private func openByShake(_ app: XCUIApplication) {
         shake()
         XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10))
         pause() // for the sheet to come to rest
+    }
+
+    /// How light the screen is near its foot, under the rows, where the menu shows only its background: from 0,
+    /// black, to 1, white.
+    @MainActor
+    private func brightnessUnderTheRows() -> Double {
+        guard let screen = XCUIScreen.main.screenshot().image.cgImage,
+              let spot = screen.cropping(to: CGRect(
+                  x: screen.width / 2,
+                  y: screen.height * 9 / 10,
+                  width: 1,
+                  height: 1,
+              ))
+        else {
+            XCTFail("no picture of the screen")
+            return -1
+        }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        pixel.withUnsafeMutableBytes { bytes in
+            let context = CGContext(
+                data: bytes.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue,
+            )
+            context?.draw(spot, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        }
+        return pixel.prefix(3).reduce(0) { $0 + Double($1) } / 765
     }
 
     /// Keeps a line with the test's results: something seen that the test doesn't hold the app to.

@@ -18,19 +18,24 @@ public extension View {
     /// On macOS, where the package builds for its logic tests, this does nothing.
     func debugMenu(_ menu: Shadowfax) -> some View {
         #if canImport(UIKit)
-            background {
-                // The anchor is made inert in UIKit. A SwiftUI modifier around it would be part of the
-                // environment it reads, and that environment is handed to the menu.
-                if TemporaryWay.wrapsAnchor {
-                    MenuAnchor(menu: menu)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                } else {
-                    MenuAnchor(menu: menu)
-                }
-            }
+            modifier(DebugMenuModifier(menu: menu))
         #else
             self
         #endif
     }
 }
+
+#if canImport(UIKit)
+    /// Reads the environment where `.debugMenu` is written. Because it reads all of it, SwiftUI runs it again on
+    /// every change there, and so an open menu hears of each.
+    private struct DebugMenuModifier: ViewModifier {
+        let menu: Shadowfax
+        @Environment(\.self) private var environment
+
+        func body(content: Content) -> some View {
+            content.background {
+                MenuAnchor(menu: menu, environment: environment)
+            }
+        }
+    }
+#endif

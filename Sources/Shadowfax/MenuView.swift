@@ -64,6 +64,9 @@ struct MenuView: View {
                 }
             }
         }
+        // A wrapped row reads from its leading edge, as in a list of the app's own. The copied environment
+        // centred it.
+        .multilineTextAlignment(.leading)
     }
 
     private static var appName: String {

@@ -153,6 +153,8 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.2: the keyboard does not come back after the menu closes.
 - V1.2: with several scenes, as on an iPad, the menu opens in the scene attached or updated last, not the one in front.
 - V1.2: `mise run build` does not compile the tap tests, so a mistake in them shows first in the tap run. `xcodebuild build-for-testing` finds it without a simulator.
+- V1.2: a shake while a text field is being edited opens the menu and brings up iOS's "Undo Typing" question too. The question is still there after the menu closes, and the typed text stays. The package leaves shake-to-undo alone, since turning it off would change the app.
+- V1.2: the menu's rows get the app's environment by a copy of all of it, which Apple does not describe as a supported use. It has shown faults (rows centred, the sheet missing from what VoiceOver reads, changes not arriving), so it is the first place to look after a new iOS.
 
 ## Done
 
