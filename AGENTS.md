@@ -25,7 +25,7 @@ The design came first and is the spec. Build what it says. Where it is silent, t
 - One agent per worktree. One task from the plan is one branch, named after its id (`v1-3-out-of-the-store-build`), and lands on `master` as one squash commit whose subject starts with the task id.
 - A builder never pushes and never lands: the coordinator does both. Only `master` goes to GitHub.
 - Commits are signed, with the GitHub no-reply address this repo is set to. If signing fails, stop and say so. Never switch it off.
-- A builder that needs a simulator makes its own, named after its task ("Shadowfax v1-2"), and deletes it when done. Never `booted`, and never anyone else's simulator.
+- All tasks share one simulator, named "Shadowfax", one after another, since a new one is slow for its first half hour. Address it by its own id, never `booted`, and never use anyone else's. Before a run, uninstall Trail Log from it, so nothing is left of the task before. After a run, shut it down. A builder never erases or deletes it. A task that needs another size or a fresh install of iOS makes its own, named "Shadowfax <task id>", and deletes that one when done.
 - The Mac is shared and often fully busy. Every build, test run and simulator launch goes through the command `../master/.cache/machine.md` names, and never two simulators of this project at once.
 
 ## Two lanes
