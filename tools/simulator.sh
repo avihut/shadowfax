@@ -1,7 +1,8 @@
 #!/bin/sh
-# Prints the id of the simulator named $1 on the newest installed iOS that the selected Xcode's SDK can run,
-# making an iPhone 17 of that name when there is none. Says on stderr which iOS it took. Used by `mise run sim`
-# and `mise run taps`.
+# Prints the id of the simulator named $1 on the newest installed iOS that the selected Xcode's SDK can run and an
+# iPhone 17 can have. Says on stderr which iOS it took. Used by `mise run sim` and `mise run taps`.
+# It makes one, an iPhone 17, only for this project's names, Shadowfax and "Shadowfax ...". Any other name has to be
+# there already: making it would hide a wrong choice of iOS.
 set -eu
 die() {
     echo "simulator: $*" >&2
@@ -13,14 +14,24 @@ devices=$(xcrun simctl list devices available -j) || die "can't read the list of
 # Else a list that came back empty or broken would read as "no such simulator", and a second one would be made.
 printf '%s' "$devices" | jq -e '.devices | objects' >/dev/null || die "can't read the list of simulators"
 
-# Versions are compared by major.minor, as numbers.
-runtime=$(printf '%s' "$runtimes" | jq -er --arg sdk "$sdk" '
+# Versions are compared by major.minor, as numbers. An iOS may be for some other iPhone only (there is such a 27.2).
+# Of two with the same version, the one that already has the simulator wins.
+runtime=$(printf '%s' "$runtimes" | jq -er --arg sdk "$sdk" --arg name "$1" --argjson devices "$devices" '
     def number: split(".")[:2] | map(tonumber);
-    [.runtimes[] | select(.identifier | contains(".SimRuntime.iOS-")) | select((.version | number) <= ($sdk | number))]
-    | max_by(.version | number) | .identifier') || die "found no installed iOS that SDK $sdk can run"
-echo "simulator: iOS $(echo "${runtime##*.iOS-}" | tr - .)" >&2
+    [.runtimes[]
+        | select(.identifier | contains(".SimRuntime.iOS-"))
+        | select((.version | number) <= ($sdk | number))
+        | select(any(.supportedDeviceTypes[]; .identifier == "com.apple.CoreSimulator.SimDeviceType.iPhone-17"))]
+    | max_by([(.version | number), any($devices.devices[.identifier][]?; .name == $name)])
+    | .identifier') || die "found no installed iOS for an iPhone 17 that SDK $sdk can run"
+echo "simulator: ${runtime##*.}" >&2
 
 udid=$(printf '%s' "$devices" |
     jq -r --arg runtime "$runtime" --arg name "$1" 'first(.devices[$runtime][]? | select(.name == $name) | .udid) // empty')
-[ -n "$udid" ] || udid=$(xcrun simctl create "$1" "iPhone 17" "$runtime")
+if [ -z "$udid" ]; then
+    case $1 in
+    Shadowfax | "Shadowfax "*) udid=$(xcrun simctl create "$1" "iPhone 17" "$runtime") ;;
+    *) die "there is no \"$1\" on ${runtime##*.}, and only a Shadowfax one is made" ;;
+    esac
+fi
 echo "$udid"

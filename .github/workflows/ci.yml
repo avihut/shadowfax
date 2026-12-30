@@ -59,7 +59,7 @@ jobs:
       - *checkout
       - *xcode
       - *mise
-      # The image's own iPhone 17. Any other name would be a simulator made anew on each run, and slow at first.
+      # The image's own iPhone 17: a "Shadowfax" would be made anew on each run, and a new simulator is slow at first.
       - run: mise run taps --sim "iPhone 17"
       # The result bundle and the pictures taken out of it, after a failed run too.
       - if: always()
