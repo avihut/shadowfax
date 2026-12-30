@@ -71,6 +71,12 @@ xcodebuild build -project Samples/TrailLog/TrailLog.xcodeproj -scheme TrailLog \
 description = "The package's tests, on macOS, no simulator"
 run = "swift test"
 
+[tasks.read-report]
+description = "Print what a report's archive holds"
+usage = 'arg "<archive>" help="The report, a .zip"'
+dir = "{{cwd}}" # so that a relative path means what was typed
+run = '"{{config_root}}/tools/read-report" "$usage_archive"'
+
 [tasks.sim]
 description = "Build Trail Log and open it in the simulator --sim names (only a Shadowfax one is made if missing)"
 depends = ["xcode:gen"]
