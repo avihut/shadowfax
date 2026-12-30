@@ -23,6 +23,18 @@
         var menu: Shadowfax?
         var environment = EnvironmentValues()
 
+        /// It is there to be in the tree, and takes no part in touches or in what VoiceOver reads.
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+            accessibilityElementsHidden = true
+        }
+
+        @available(*, unavailable)
+        required init?(coder _: NSCoder) {
+            fatalError("MenuAnchorView is made in code")
+        }
+
         override func didMoveToWindow() {
             super.didMoveToWindow()
             connect()
@@ -60,7 +72,7 @@
             below?.endEditing(true)
             windowLevel = .alert + 1
             tintColor = appWindow.tintColor
-            accessibilityViewIsModal = true
+            accessibilityViewIsModal = TemporaryWay.isModal
             let host = UIHostingController(rootView: MenuHost(menu: menu, model: model) { [weak self, weak menu] in
                 self?.remove()
                 menu?.closed()
@@ -109,6 +121,10 @@
                     // The task that lets the app pick the sheet's heights settles it.
                     MenuSheet(menu: menu, model: model) { isShown = false }
                 }
+                // The app's environment, its own objects too. It is set here, outside `.sheet`: the sheet inherits
+                // it and then sets what belongs to its own tree. Set inside the sheet, it would replace that too,
+                // and the sheet's content was then missing from what VoiceOver and UI tests read.
+                .modifier(TemporaryEnvironment(environment: TemporaryWay.isOutside ? model.environment : nil))
         }
     }
 
@@ -119,9 +135,45 @@
 
         var body: some View {
             MenuView(menu: menu, close: close)
-                // The sheet is a tree of its own: it gets all of the app's environment, the app's own objects too.
-                .environment(\.self, model.environment)
+                .modifier(TemporaryEnvironment(environment: TemporaryWay.isInside ? model.environment : nil))
                 .preferredColorScheme(model.environment.colorScheme)
+        }
+    }
+
+    /// TEMPORARY, to find which of two things kept the sheet's content out of the element list. Everything named
+    /// `Temporary…` goes before this is merged, and leaves the way that is the default here.
+    @MainActor
+    enum TemporaryWay {
+        private static var name: String {
+            UserDefaults.standard.string(forKey: "ShadowfaxTemporaryWay") ?? ""
+        }
+
+        static var isOutside: Bool {
+            name.isEmpty || name.hasPrefix("outside")
+        }
+
+        static var isInside: Bool {
+            name.hasPrefix("inside")
+        }
+
+        static var wrapsAnchor: Bool {
+            name.contains("wrapped")
+        }
+
+        static var isModal: Bool {
+            !name.contains("not-modal")
+        }
+    }
+
+    private struct TemporaryEnvironment: ViewModifier {
+        let environment: EnvironmentValues?
+
+        func body(content: Content) -> some View {
+            if let environment {
+                content.environment(\.self, environment)
+            } else {
+                content
+            }
         }
     }
 #endif

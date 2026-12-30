@@ -19,9 +19,15 @@ public extension View {
     func debugMenu(_ menu: Shadowfax) -> some View {
         #if canImport(UIKit)
             background {
-                MenuAnchor(menu: menu)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                // The anchor is made inert in UIKit. A SwiftUI modifier around it would be part of the
+                // environment it reads, and that environment is handed to the menu.
+                if TemporaryWay.wrapsAnchor {
+                    MenuAnchor(menu: menu)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                } else {
+                    MenuAnchor(menu: menu)
+                }
             }
         #else
             self
