@@ -2,9 +2,15 @@ import SwiftUI
 
 @main
 struct TrailLogApp: App {
+    @State private var store = TripStore()
+
     var body: some Scene {
         WindowGroup {
             TripsView()
+            #if TRAIL_LOG_MENU
+                .trailLogMenu(store) // Before `.environment`: the menu's rows see what is set after it.
+            #endif
+                .environment(store)
         }
     }
 }

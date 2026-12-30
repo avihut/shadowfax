@@ -1,9 +1,11 @@
 import SwiftUI
 
 struct TripsView: View {
+    @Environment(TripStore.self) private var store
+
     var body: some View {
         NavigationStack {
-            List(Trip.samples) { trip in
+            List(store.trips) { trip in
                 NavigationLink(value: trip) {
                     LabeledContent {
                         Text(trip.distance, format: .measurement(width: .abbreviated, usage: .road))
@@ -13,6 +15,11 @@ struct TripsView: View {
                     }
                 }
                 .accessibilityIdentifier("trips.row.\(trip.id)")
+            }
+            .overlay {
+                if store.trips.isEmpty {
+                    ContentUnavailableView("No trips", systemImage: "map")
+                }
             }
             .navigationTitle("Trips")
             .navigationDestination(for: Trip.self) { TripView(trip: $0) }

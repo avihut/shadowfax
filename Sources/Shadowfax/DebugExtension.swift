@@ -1,0 +1,72 @@
+import SwiftUI
+
+/// Anything a menu is made of. The package's own triggers and rows are built on this and nothing else, so an
+/// app's extension can do all that they do.
+///
+/// Both parts are optional: an extension that only opens the menu writes ``attach(to:)``, and one that only
+/// shows rows writes ``rows``.
+@MainActor
+public protocol DebugExtension {
+    /// The type of ``rows``. Swift works it out from them.
+    associatedtype RowsContent: View = EmptyView
+
+    /// What the extension shows in the menu: any SwiftUI rows and sections. They are asked for only while the
+    /// menu is open.
+    @ViewBuilder var rows: RowsContent { get }
+
+    /// Called once, when the app attaches the menu to a view. An extension that opens the menu when something
+    /// happens starts watching here, and calls ``Shadowfax/open()`` then. It holds the menu weakly.
+    func attach(to menu: Shadowfax)
+}
+
+public extension DebugExtension {
+    /// Watches for nothing.
+    func attach(to _: Shadowfax) {}
+}
+
+public extension DebugExtension where RowsContent == EmptyView {
+    /// Shows nothing.
+    var rows: EmptyView {
+        EmptyView()
+    }
+}
+
+/// Collects the extensions written in `Shadowfax { … }`, in order.
+@resultBuilder
+@MainActor
+public enum DebugExtensionBuilder {
+    /// One extension.
+    public static func buildExpression(_ one: some DebugExtension) -> [any DebugExtension] {
+        [one]
+    }
+
+    /// The lines of the list, one after another.
+    public static func buildBlock(_ parts: [any DebugExtension]...) -> [any DebugExtension] {
+        parts.flatMap(\.self)
+    }
+
+    /// An `if` without an `else`.
+    public static func buildOptional(_ part: [any DebugExtension]?) -> [any DebugExtension] {
+        part ?? []
+    }
+
+    /// The first branch of an `if` or a `switch`.
+    public static func buildEither(first part: [any DebugExtension]) -> [any DebugExtension] {
+        part
+    }
+
+    /// The other branch.
+    public static func buildEither(second part: [any DebugExtension]) -> [any DebugExtension] {
+        part
+    }
+
+    /// A `for` loop.
+    public static func buildArray(_ parts: [[any DebugExtension]]) -> [any DebugExtension] {
+        parts.flatMap(\.self)
+    }
+
+    /// An `if #available`.
+    public static func buildLimitedAvailability(_ part: [any DebugExtension]) -> [any DebugExtension] {
+        part
+    }
+}

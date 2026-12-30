@@ -1,16 +1,49 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "A cover" : {
+
+    },
+    "A sheet" : {
+
+    },
+    "An alert" : {
+
+    },
     "Climb" : {
 
     },
     "Date" : {
 
     },
+    "Debug menu" : {
+
+    },
     "Distance" : {
 
     },
+    "Done" : {
+
+    },
+    "Load sample trips" : {
+
+    },
+    "No trips" : {
+
+    },
     "Notes" : {
+
+    },
+    "OK" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove all trips" : {
+
+    },
+    "Remove all trips?" : {
 
     },
     "Trips" : {
