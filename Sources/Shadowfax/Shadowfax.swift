@@ -15,7 +15,8 @@ import SwiftUI
 /// ```
 ///
 /// With no trigger listed, only ``open()`` opens it. Where the app has a type of its own called `Shake` or
-/// `Rows`, it names the package's one `Shadowfax::Shake` (Swift 6.3 and later).
+/// `Rows`, it names the package's one `Shadowfax::Shake` (Swift 6.3 and later). On an older Xcode the app
+/// renames its own type.
 @MainActor
 public final class Shadowfax {
     let title: LocalizedStringResource

@@ -16,6 +16,8 @@ public protocol DebugExtension {
 
     /// Called once, when the app attaches the menu to a view. An extension that opens the menu when something
     /// happens starts watching here, and calls ``Shadowfax/open()`` then. It holds the menu weakly.
+    ///
+    /// Nothing that runs while the menu is closed may start here, unless the extension is the trigger itself.
     func attach(to menu: Shadowfax)
 }
 
