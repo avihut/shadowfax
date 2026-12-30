@@ -32,7 +32,7 @@ The design came first and is the spec. Build what it says. Where it is silent, t
 
 **The default lane** is for most tasks. Before a builder says "ready to land" it merges `master` in, runs `mise run check`, `mise run build` and `mise run test`, and launches Trail Log once in a simulator. Every control the task adds or changes is pressed once by a real tap in `mise run taps`, and its result checked. The coordinator then lands it. The review comes after landing: one round, and its findings become lines under "Back-fix" in the plan. Only breakage is fixed at once.
 
-**The full lane** is for the tasks the plan marks **full**: whatever decides if the package is in a store build (the three setups, the check, the second lock), the report's format and archive, anything that leaves the phone or holds a key, anything that reads a log or a crash record, the blacked-out picture, and the gate's own files. These get their tests and one review round by the other vendor before landing. What blocks is fixed, the same reviewer checks that the fixes hold, and there is no third round.
+**The full lane** is for the tasks the plan marks **full**: whatever decides if the package is in a store build (the three setups, the check, the second lock), the report's format and archive, anything that leaves the phone or holds a key, anything that reads a log or a crash record, the blacked-out picture, and the gate's own files. These get their tests and one review round by a fresh session that wrote none of the change, before landing. What blocks is fixed, the same reviewer checks that the fixes hold, and there is no third round.
 
 ## Rules
 
