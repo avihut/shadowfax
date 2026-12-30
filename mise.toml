@@ -72,7 +72,7 @@ description = "The package's tests, on macOS, no simulator"
 run = "swift test"
 
 [tasks.sim]
-description = "Build Trail Log and open it in the simulator --sim names (made there if missing)"
+description = "Build Trail Log and open it in the simulator --sim names (only a Shadowfax one is made if missing)"
 depends = ["xcode:gen"]
 usage = 'flag "--sim <name>" help="The simulator, by name" default="Shadowfax"'
 run = """
