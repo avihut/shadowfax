@@ -1,0 +1,27 @@
+# macOS
+.DS_Store
+
+# Agents' working files: briefs, notes, review files
+.cache/
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
+.swiftpm/xcode/
+
+# Swift Package Manager
+.build/
+Packages/
+
+# Machine-local overrides
+daft.local.yml
+mise.local.toml
+.mise.local.toml
+.env
+
+# Signing and identity: the repo carries no certificate and no account id.
+# The team and the bundle id prefix live in Config/Local.xcconfig, which is
+# never committed. Config/Local.example.xcconfig is the template (task V1.1).
+Config/Local.xcconfig
+*.local.xcconfig

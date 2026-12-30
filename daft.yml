@@ -1,0 +1,9 @@
+# daft configuration for Shadowfax. Tracked, so every worktree gets it.
+# One task from docs/plan.md is one branch in its own worktree. The coordinator lands it with
+#   daft merge --squash <branch> --into master -m "<task id> <what and why>"
+#
+# Task V1.1 adds the hooks: `mise trust` and
+# `mise install` after a worktree is created, the copy of the ignored
+# Config/Local.xcconfig into new worktrees, and the gate before a merge.
+
+layout: contained

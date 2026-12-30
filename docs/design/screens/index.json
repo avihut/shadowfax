@@ -1,0 +1,230 @@
+[
+ {
+  "name": "Main",
+  "title": "The menu as most apps will have it",
+  "height": 844,
+  "row": 0
+ },
+ {
+  "name": "Menu-one-row",
+  "title": "The smallest menu: one row the app added",
+  "height": 844,
+  "row": 0
+ },
+ {
+  "name": "Menu-no-rows",
+  "title": "An app that added a trigger and no rows",
+  "height": 844,
+  "row": 0
+ },
+ {
+  "name": "Menu-large-text",
+  "title": "The same menu at a large text size",
+  "height": 844,
+  "row": 0
+ },
+ {
+  "name": "Menu-worst",
+  "title": "Worst case: long names, long values, many of the app’s own",
+  "height": 844,
+  "row": 0
+ },
+ {
+  "name": "Action-running",
+  "title": "An action that takes a while: progress, and a way to stop",
+  "height": 844,
+  "row": 0
+ },
+ {
+  "name": "Action-done",
+  "title": "The action ended in a file, ready to share",
+  "height": 844,
+  "row": 0
+ },
+ {
+  "name": "Action-failed",
+  "title": "The action failed, and says why",
+  "height": 844,
+  "row": 0
+ },
+ {
+  "name": "Logs",
+  "title": "A ready-made diagnostic: the app’s own log, read when opened",
+  "height": 844,
+  "row": 0
+ },
+ {
+  "name": "Logs-none",
+  "title": "Nothing: no lines since this launch",
+  "height": 844,
+  "row": 0
+ },
+ {
+  "name": "Logs-no-match",
+  "title": "Nothing: lines exist, none match",
+  "height": 844,
+  "row": 0
+ },
+ {
+  "name": "Report",
+  "title": "The composer: the report itself, with everything that goes in it",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Report-whole",
+  "title": "The same report at its whole length, as the reporter scrolls it",
+  "height": 1210,
+  "row": 1344
+ },
+ {
+  "name": "Report-new",
+  "title": "Just opened: what the app puts in from the start",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Dictate",
+  "title": "Dictating: speech becomes the words of the report, on the phone",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Voice",
+  "title": "Recording a voice note for the report",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Add",
+  "title": "What the app offers: added with a tap, never by itself",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Capture",
+  "title": "Another screenshot on the spot: the report steps aside",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Report-many",
+  "title": "Worst case: many parts, long names, too large for where it goes",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Report-nothing",
+  "title": "Nothing to send: no words and nothing in the report",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Picture",
+  "title": "Opening the picture: mark the fault, cover what is private",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Picture-plain",
+  "title": "The picture as captured, before any mark",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Item-log",
+  "title": "Every part opens in full: here the log, as it will be sent",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Item-build",
+  "title": "Build and device: no name, no id of the phone or the person",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Send-to",
+  "title": "Where it goes: what the app listed, the share sheet always",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Send-to-no-key",
+  "title": "A destination that isn’t set up says so, and how to fix it",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Key",
+  "title": "Only when the app has testers enter the key: empty",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Key-refused",
+  "title": "The key was refused, and the screen says by whom",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Sending",
+  "title": "Sending: what, where, and a way to stop",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Sent",
+  "title": "Sent, with where it went",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Not-sent",
+  "title": "Couldn’t send: kept on the phone, never lost",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Unsent",
+  "title": "Reports that wait: sent again only when the reporter says so",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Unsent-none",
+  "title": "Nothing: the last waiting report was sent",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Unsent-worst",
+  "title": "Worst case: many, old, long, and one too large for its destination",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "Email-no-account",
+  "title": "Email on a phone with no mail account: the share sheet takes over",
+  "height": 844,
+  "row": 1344
+ },
+ {
+  "name": "After-screenshot",
+  "title": "After a screenshot: a quiet offer that goes away by itself",
+  "height": 844,
+  "row": 3054
+ },
+ {
+  "name": "After-crash",
+  "title": "At the launch after a crash",
+  "height": 844,
+  "row": 3054
+ },
+ {
+  "name": "Raised",
+  "title": "When the app’s own code finds something off",
+  "height": 844,
+  "row": 3054
+ }
+]

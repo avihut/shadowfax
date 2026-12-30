@@ -1,0 +1,55 @@
+# Working in this repo
+
+Shadowfax is a Swift package an iPhone app adds to its test builds. It opens a menu the way the app chooses, shows what the app and its extensions put there, and lets a tester send a report with a picture, state and logs to wherever the developer wants it. A store build holds none of it. It is open source under the MIT licence.
+
+The design came first and is the spec. Build what it says. Where it is silent, take the plain option, mark it as a shortcut, and say so in your report.
+
+## Read first
+
+- [`docs/plan.md`](docs/plan.md): what gets built, in what order, and what is done. Work on one task from it at a time. Only the coordinator edits it.
+- [`docs/design/README.md`](docs/design/README.md): the spec, the ground rules, the screens and how to look at one.
+
+## The stack
+
+- Swift 6 with strict concurrency, SwiftUI, iOS 26. No third-party dependency goes in without the lead's word.
+- One Swift package with a product per part, so an app carries only what it uses: `Shadowfax` (the menu, triggers, rows), `ShadowfaxReports`, `ShadowfaxDiagnostics`, and one small product for each outside system. The core depends on Apple's frameworks only. Reports and Diagnostics depend on the core and not on each other.
+- Logic that is not a screen builds and is tested on macOS, with no simulator.
+- The sample app, Trail Log, lives in `Samples/TrailLog`. An XcodeGen `project.yml` writes its Xcode project.
+- Everything runs through mise, and `mise tasks` lists the tasks: `check`, `build`, `test`, `sim`, `secrets`, and from task V1.3 `absent`.
+- A daft repo in the contained layout.
+- On the Mac this is built on, `../master/.cache/machine.md` says which local repos are models for the stack and how heavy runs queue. Read it when it exists. It is never committed.
+
+## Git and worktrees
+
+- Never `git checkout`, `git switch` or `git worktree add`. `daft start <branch>` starts a task, `daft merge --squash` lands it on `master`, `daft remove` cleans up.
+- One agent per worktree. One task from the plan is one branch, named after its id (`v1-3-out-of-the-store-build`), and lands on `master` as one squash commit whose subject starts with the task id.
+- A builder never pushes and never lands: the coordinator does both. Only `master` goes to GitHub.
+- Commits are signed, with the GitHub no-reply address this repo is set to. If signing fails, stop and say so. Never switch it off.
+- A builder that needs a simulator makes its own, named after its task ("Shadowfax v1-2"), and deletes it when done. Never `booted`, and never anyone else's simulator.
+- The Mac is shared and often fully busy. Every build, test run and simulator launch goes through the command `../master/.cache/machine.md` names, and never two simulators of this project at once.
+
+## Two lanes
+
+**The default lane** is for most tasks. Before a builder says "ready to land" it merges `master` in, runs `mise run check`, `mise run build` and `mise run test`, and launches Trail Log once in a simulator. Every control the task adds or changes is pressed once by a real tap, and its result checked. The coordinator then lands it. The review comes after landing: one round, and its findings become lines under "Back-fix" in the plan. Only breakage is fixed at once.
+
+**The full lane** is for the tasks the plan marks **full**: whatever decides if the package is in a store build (the three setups, the check, the second lock), the report's format and archive, anything that leaves the phone or holds a key, anything that reads a log or a crash record, the blacked-out picture, and the gate's own files. These get their tests and one review round by the other vendor before landing. What blocks is fixed, the same reviewer checks that the fixes hold, and there is no third round.
+
+## Rules
+
+- **A store build holds none of it.** From task V1.3, `mise run absent` is part of the gate, and no change may turn it red.
+- **Linked but not started, it does nothing.** No code runs when the package loads: no `+load`, no static value with an effect, no method swapping. It needs nothing in the app's Info.plist to be linked.
+- **Nothing runs while the menu is closed.** No timer, observer, display link or polling. Work starts when the menu or the composer opens and stops when it closes. Every part that could break this has a test that shows it doesn't.
+- **Everything is an extension.** A trigger, a row, a diagnostic, a part of a report and a destination all go through the same public interface an app's own extension uses. The ready-made ones get no private door.
+- **No architecture is forced on the app.** The app creates one value and attaches it. Nothing to inherit from, no app delegate to adopt, no global the app must feed.
+- **Nothing leaves the phone unseen.** Every part of a report is shown in the composer before Send, can be opened in full and can be removed. No silent send, no background upload, no usage tracking, and no server of the package's own.
+- **A report carries no id.** The iPhone model and the iOS version go. The device's name, its identifiers and the person's name don't.
+- **No secret has to be compiled in.** A destination's key is typed once on the phone and kept in the keychain, or provided by the app, or absent from the phone. The package never logs a key and never puts one in a report.
+- **It looks and reads like the app.** System controls, the app's tint, every text size up to the largest, right to left, light and dark. Every string is in the String Catalog and the app can replace it. No literal colour or font size in a view.
+- **Every control has a stable identifier**, written `<screen>.<control>` in lower camel case: `menu.close`, `composer.send`, `composer.part.2.remove`.
+- **The public interface is the design page's.** A public name follows its sketches. Adding or changing one is said in the report, since apps will write against it. Every public declaration has a documentation comment.
+- **The repo carries no ids.** Never commit a certificate, a provisioning profile, a private key, an API key, a team id, an account id or a device id, in any file, docs included. The team and the bundle id prefix come from `Config/Local.xcconfig`, which is ignored. Never open, print or create one: only the owner puts it in place.
+- **Nothing private goes in.** The repository is public. No name, text, picture or code from the owner's other apps is written here: not in code, sample data, comments, documents or commit messages.
+- **A shortcut is marked where it is taken:** `// shortcut: <what was skipped, and what the real thing is>`.
+- **Report results as they are.** A failing test is reported as failing, with its output. A skipped step is reported as skipped. What was not tried on a real iPhone is said to be untried.
+- **Found a gap or a question?** Put it in your report, worded as a line for the plan's "Found while building". Don't widen your task, and don't edit `docs/plan.md`.
+- **End every turn with one status line:** `STATUS: working: …`, `STATUS: needs-decision: …`, `STATUS: stuck: …` or `STATUS: done: …`.
