@@ -1,0 +1,121 @@
+#!/usr/bin/env -S python3 -I
+"""Prints what a Shadowfax report holds: what is in it, the summary and the values.
+
+Usage: tools/read-report <report.zip>
+
+The archive is read as a stranger's file: nothing is unpacked to disk, nothing in it is run, and a part is only
+read from the report's own parts folder. docs/report-format.md describes the form.
+"""
+
+import json
+import re
+import stat
+import sys
+import unicodedata
+import zipfile
+
+FORMAT = 1
+# The most that is read of the list, the summary or a values file.
+LIMIT = 16 * 1024 * 1024
+PART = re.compile(r"parts/[A-Za-z0-9_-][A-Za-z0-9._-]*")
+REORDERING = {"LRE", "RLE", "LRO", "RLO", "PDF", "LRI", "RLI", "FSI", "PDI"}
+
+
+class Bad(Exception):
+    pass
+
+
+def clean(value):
+    """Text that can't drive the terminal: no control characters and no marks that reorder a line."""
+    return "".join(
+        c for c in str(value)
+        if c in "\n\t" or unicodedata.category(c) not in ("Cc", "Cs") and unicodedata.bidirectional(c) not in REORDERING
+    )
+
+
+def line(value):
+    return " ".join(clean(value).split())
+
+
+def entry(archive, name):
+    try:
+        info = archive.getinfo(name)
+    except KeyError:
+        raise Bad(f"the archive has no {line(name)}")
+    if stat.S_ISLNK(info.external_attr >> 16):
+        raise Bad(f"{line(name)} is a link")
+    if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+        raise Bad(f"{line(name)} is packed in a way a report doesn't use")
+    return info
+
+
+def read(archive, name):
+    info = entry(archive, name)
+    if info.file_size > LIMIT:
+        raise Bad(f"{line(name)} is too large to print")
+    with archive.open(info) as stream:
+        return stream.read(LIMIT).decode("utf-8")
+
+
+def describe(archive):
+    lists = [name for name in archive.namelist() if name.count("/") == 1 and name.endswith("/report.json")]
+    if len(lists) != 1:
+        raise Bad("not a report: it needs one report.json, in its one folder")
+    root = lists[0][: -len("report.json")]
+    report = json.loads(read(archive, lists[0]))
+    if report.get("format") != FORMAT:
+        raise Bad(f"format {line(report.get('format'))}: this reader knows format {FORMAT}")
+
+    out = [f"Format {FORMAT}, made {line(report['created'])}"]
+    said = [f"{key}: {line(report[key])}" for key in ("kind", "cause") if key in report]
+    if said:
+        out.append(", ".join(said))
+    system, device = report.get("system", {}), report.get("device", {})
+    if system or device:
+        out.append(line(f"On {device.get('model', '?')}, {system.get('name', '?')} {system.get('version', '?')}"))
+    out += ["", "Summary", "-------", clean(read(archive, root + "summary.txt")).rstrip(), ""]
+
+    out.append(f"Parts: {len(report['parts'])}")
+    # Each file once, so that a short list can't have one large file printed over and over.
+    seen = set()
+    for number, part in enumerate(report["parts"], 1):
+        name = part["file"]
+        if not isinstance(name, str) or not PART.fullmatch(name):
+            raise Bad(f"part {number} points outside the report's parts folder: {line(name)!r}")
+        if name in seen:
+            raise Bad(f"the list names {name} twice")
+        seen.add(name)
+        entry(archive, root + name)
+        out.append(f"{number}. {line(part['title'])}")
+        out.append(f"   {line(part['kind'])}, {line(part['size'])} bytes: {name}")
+        if part["kind"] == "values":
+            for pair in json.loads(read(archive, root + name)):
+                value = pair["value"]
+                out.append(f"     {line(pair['name'])} = {line(value if isinstance(value, str) else json.dumps(value))}")
+    return "\n".join(out)
+
+
+def main(arguments):
+    if len(arguments) != 1 or arguments[0] in ("-h", "--help"):
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    path = arguments[0]
+    try:
+        with zipfile.ZipFile(path) as archive:
+            text = describe(archive)
+    except Bad as reason:
+        problem = str(reason)
+    except OSError as error:
+        problem = f"can't open it: {error.strerror}"
+    except Exception as error:  # A stranger's file can fail in any way: say so and stop.
+        problem = f"not a report, or broken ({type(error).__name__})"
+    else:
+        sys.stdout.reconfigure(encoding="utf-8")
+        print(text)
+        return 0
+    print(f"read-report: {line(path)}: {problem}", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
