@@ -10,7 +10,7 @@ Shadowfax was designed before it was built, and this folder is what the build fo
 
 ## The ground rules, in short
 
-The spec has each rule's full text. Rules 1 to 10 are the owner's, and 11 to 19 make them hold.
+The spec has each rule's full text. Rules 1 to 10 are the owner's, and 11 to 20 make them hold.
 
 1. No architecture is forced on the app.
 2. An app can keep the package and its code out of App Store builds, safely. This is the most important rule.
@@ -31,6 +31,7 @@ The spec has each rule's full text. Rules 1 to 10 are the owner's, and 11 to 19 
 17. No secret has to be compiled into the app.
 18. An app carries only what it uses.
 19. It looks and reads like the app.
+20. It is simple to adopt: one package, one file, one line.
 
 ## How to look at a screen
 

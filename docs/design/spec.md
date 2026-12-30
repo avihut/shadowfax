@@ -12,7 +12,7 @@ Where a rule or a table says “not proven yet” or “not checked yet”, it m
 
 ## Ground rules
 
-The first ten rules are the owner’s. The nine after them make the first ten hold in practice.
+The first ten rules are the owner’s. The ten after them make the first ten hold in practice.
 
 **The owner’s rules**
 
@@ -38,6 +38,7 @@ The first ten rules are the owner’s. The nine after them make the first ten ho
 17. **No secret has to be compiled into the app.** The package works without one, and an app that wants its testers to type nothing may provide a key itself.
 18. **An app carries only what it uses.** The parts are separate products. The core depends on nothing outside Apple’s own frameworks.
 19. **It looks and reads like the app.** System controls, the app’s tint, language and direction. Every word the package shows can be replaced, and every control has a stable identifier for UI tests.
+20. **It is simple to adopt.** An app adds one package, writes one file and adds one line. An app with a debug menu of its own can move onto it without losing anything that menu does.
 
 ## Keeping it out of the store build
 

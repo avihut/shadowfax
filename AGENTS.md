@@ -15,7 +15,7 @@ The design came first and is the spec. Build what it says. Where it is silent, t
 - One Swift package with a product per part, so an app carries only what it uses: `Shadowfax` (the menu, triggers, rows), `ShadowfaxReports`, `ShadowfaxDiagnostics`, and one small product for each outside system. The core depends on Apple's frameworks only. Reports and Diagnostics depend on the core and not on each other.
 - Logic that is not a screen builds and is tested on macOS, with no simulator.
 - The sample app, Trail Log, lives in `Samples/TrailLog`. An XcodeGen `project.yml` writes its Xcode project.
-- Everything runs through mise, and `mise tasks` lists the tasks: `check`, `build`, `test`, `sim`, `secrets`, and from task V1.3 `absent`.
+- Everything runs through mise, and `mise tasks` lists the tasks: `check`, `build`, `test`, `sim`, `taps`, `secrets`, and from task V1.3 `absent`.
 - A daft repo in the contained layout.
 - On the Mac this is built on, `../master/.cache/machine.md` says which local repos are models for the stack and how heavy runs queue. Read it when it exists. It is never committed.
 
@@ -30,13 +30,14 @@ The design came first and is the spec. Build what it says. Where it is silent, t
 
 ## Two lanes
 
-**The default lane** is for most tasks. Before a builder says "ready to land" it merges `master` in, runs `mise run check`, `mise run build` and `mise run test`, and launches Trail Log once in a simulator. Every control the task adds or changes is pressed once by a real tap, and its result checked. The coordinator then lands it. The review comes after landing: one round, and its findings become lines under "Back-fix" in the plan. Only breakage is fixed at once.
+**The default lane** is for most tasks. Before a builder says "ready to land" it merges `master` in, runs `mise run check`, `mise run build` and `mise run test`, and launches Trail Log once in a simulator. Every control the task adds or changes is pressed once by a real tap in `mise run taps`, and its result checked. The coordinator then lands it. The review comes after landing: one round, and its findings become lines under "Back-fix" in the plan. Only breakage is fixed at once.
 
 **The full lane** is for the tasks the plan marks **full**: whatever decides if the package is in a store build (the three setups, the check, the second lock), the report's format and archive, anything that leaves the phone or holds a key, anything that reads a log or a crash record, the blacked-out picture, and the gate's own files. These get their tests and one review round by the other vendor before landing. What blocks is fixed, the same reviewer checks that the fixes hold, and there is no third round.
 
 ## Rules
 
 - **A store build holds none of it.** From task V1.3, `mise run absent` is part of the gate, and no change may turn it red.
+- **It is simple to adopt.** One package, one file, one line. No script, build plugin, Info.plist entry or build setting is asked of the app, apart from the way it keeps the package out of its store build. A change that adds a step for an adopting app needs the lead's word.
 - **Linked but not started, it does nothing.** No code runs when the package loads: no `+load`, no static value with an effect, no method swapping. It needs nothing in the app's Info.plist to be linked.
 - **Nothing runs while the menu is closed.** No timer, observer, display link or polling. Work starts when the menu or the composer opens and stops when it closes. Every part that could break this has a test that shows it doesn't.
 - **Everything is an extension.** A trigger, a row, a diagnostic, a part of a report and a destination all go through the same public interface an app's own extension uses. The ready-made ones get no private door.
