@@ -1,5 +1,6 @@
 import Foundation
 @testable import Shadowfax
+@testable import ShadowfaxDiagnostics
 import Testing
 
 private let repository = URL(filePath: #filePath)
@@ -17,6 +18,10 @@ private struct Catalog: Decodable {
 struct WordsTests {
     private let words = [
         Words.title, Words.noRows, Words.noRowsDetail, Words.tryAgain, Words.done, Words.copy,
+        Words.resetEverything, Words.resetQuestion, Words.resetDetail, Words.reset,
+        DiagnosticsWords.slowAnimations, DiagnosticsWords.buildAndDevice, DiagnosticsWords.version,
+        DiagnosticsWords.number, DiagnosticsWords.model, DiagnosticsWords.system, DiagnosticsWords.copyBuild,
+        DiagnosticsWords.copied,
     ]
 
     @Test func `the catalog an app copies holds exactly the words the package asks for`() throws {
