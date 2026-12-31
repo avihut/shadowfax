@@ -14,7 +14,8 @@
     /// swaps the rows for the design's worst case. `-TrailLogHeld YES` holds the shake off on every screen,
     /// `-TrailLogSpeeds YES` adds a row that reads each window's speed, and `-TrailLogStalls YES` keeps the longest
     /// the main thread stands still while something is scrolled, and offers the long menu's rows in a plain list of
-    /// the app's own to compare. `-TrailLogFlatSlider YES` adds a slider with a range of no length.
+    /// the app's own to compare. `-TrailLogFlatSlider YES` adds a slider with a range of no length, and
+    /// `-TrailLogGlide YES` a square that crosses the trips by an animation of the app's own.
     struct TapsSetup: ViewModifier {
         static var hasNoShake: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogNoShake")
@@ -145,6 +146,9 @@
 
         @ViewBuilder
         private var corner: some View {
+            if UserDefaults.standard.bool(forKey: "TrailLogGlide") {
+                TapsGlide()
+            }
             if hasField {
                 TextField("Note", text: $text)
                     .textFieldStyle(.roundedBorder)
@@ -238,6 +242,35 @@
         static func take() -> String {
             defer { (woke, longest, long) = (0, 0, 0) }
             return "longest \(Int((longest * 1000).rounded())) ms, \(long) over 50 ms"
+        }
+    }
+
+    /// A square that crosses in four seconds, by an animation of SwiftUI's own. It sets off two seconds after the
+    /// button, when a test's wait for the app to rest is over.
+    private struct TapsGlide: View {
+        @State private var isAcross = false
+
+        var body: some View {
+            VStack(alignment: .leading) {
+                Button("Glide") {
+                    Task {
+                        try? await Task.sleep(for: .seconds(2))
+                        withAnimation(.linear(duration: 4)) { isAcross = true }
+                    }
+                }
+                .buttonStyle(.glass)
+                .accessibilityIdentifier("trips.glide")
+                Color.white
+                    .frame(width: 220, height: 20)
+                    .overlay(alignment: .leading) {
+                        Color.black
+                            .frame(width: 20)
+                            .offset(x: isAcross ? 200 : 0)
+                    }
+                    .accessibilityElement()
+                    .accessibilityIdentifier("trips.glideTrack")
+            }
+            .padding()
         }
     }
 

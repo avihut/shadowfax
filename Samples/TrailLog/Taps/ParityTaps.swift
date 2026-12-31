@@ -119,6 +119,34 @@ extension TrailLogTaps {
         XCTAssertTrue(says(app.switches["menu.slowAnimations"], "0"))
     }
 
+    /// The speed of a window's layer is what slow animations sets. How far that reaches into an animation of
+    /// SwiftUI's own, only the screen says: it is noted, with the switch on and off, to be read.
+    func testHowFarSlowAnimationsHoldsBackAnAnimationOfTheAppsOwn() {
+        var lines: [String] = []
+        // On first, so that the second round leaves it off again.
+        for isSlow in [true, false] {
+            let app = launched("-openDebugMenu", "YES", "-TrailLogGlide", "YES")
+            XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 60))
+            pause()
+            pullUp(app, "Trail tools")
+            let slow = app.switches["menu.slowAnimations"]
+            if (slow.value as? String == "1") != isSlow {
+                flip(slow)
+            }
+            XCTAssertTrue(says(slow, isSlow ? "1" : "0"))
+            app.buttons["menu.close"].tap()
+            XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 60))
+
+            let track = element(app, "trips.glideTrack").frame, width = app.frame.width
+            app.buttons["trips.glide"].tap()
+            Thread.sleep(forTimeInterval: 7) // past the two seconds before it sets off and the four it takes
+            lines.append("slow animations \(isSlow ? "on" : "off"): the square has come "
+                + "\(howFarAcross(track, screenWidth: width)) percent of its way, 5 seconds after it set off")
+            picture("glide-\(isSlow ? "slowed" : "usual")")
+        }
+        note("glide", lines.joined(separator: "\n"))
+    }
+
     func testAScreenFollowsAKeptSwitchWhileItIsUp() {
         let app = launched("-openDebugMenu", "YES")
         XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10))
@@ -295,10 +323,8 @@ extension TrailLogTaps {
         return !read.isEmpty && read.allSatisfy { $0 == "0.1" }
     }
 
-    /// Whether the text drawn in `element` ends, at its right, in a mark that stands only in the upper part of the
-    /// line, such as a degree sign, and begins with one that reaches its foot.
-    func endsInASmallSign(_ element: XCUIElement) -> Bool {
-        guard let image = element.screenshot().image.cgImage else { return false }
+    /// The image's pixels from black, 0, to white, row by row from the top.
+    func grays(_ image: CGImage) -> [UInt8] {
         let width = image.width, height = image.height
         var pixels = [UInt8](repeating: 0, count: width * height)
         pixels.withUnsafeMutableBytes { bytes in
@@ -307,6 +333,28 @@ extension TrailLogTaps {
                 space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue,
             )?.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         }
+        return pixels
+    }
+
+    /// How far the black square has come along the white track, in hundredths of its way, as the screen shows it
+    /// now, taken of the whole screen. Minus one where the square is not seen.
+    func howFarAcross(_ track: CGRect, screenWidth: CGFloat) -> Int {
+        guard let screen = XCUIScreen.main.screenshot().image.cgImage else { return -1 }
+        let scale = CGFloat(screen.width) / screenWidth
+        let line = CGRect(x: track.minX * scale, y: track.midY * scale, width: track.width * scale, height: 1)
+        guard let row = screen.cropping(to: line), let first = grays(row).firstIndex(where: { $0 < 60 }) else {
+            return -1
+        }
+        // The square is 20 points of the track's 220.
+        return Int((CGFloat(first) / scale / (track.width - 20) * 100).rounded())
+    }
+
+    /// Whether the text drawn in `element` ends, at its right, in a mark that stands only in the upper part of the
+    /// line, such as a degree sign, and begins with one that reaches its foot.
+    func endsInASmallSign(_ element: XCUIElement) -> Bool {
+        guard let image = element.screenshot().image.cgImage else { return false }
+        let width = image.width, height = image.height
+        let pixels = grays(image)
         // The first pixel is the row's own background.
         let ink = (0 ..< width * height).filter { abs(Int(pixels[$0]) - Int(pixels[0])) > 60 }
         let columns = ink.map { $0 % width }, lines = ink.map { $0 / width }
