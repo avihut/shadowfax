@@ -32,7 +32,8 @@ finish() {
 trap finish EXIT
 
 # One interface a line: the category, the interface, and what needs it looks like. A name is either a symbol the code
-# leaves for the system to give, or `selector:` and an Objective-C method it may call.
+# leaves for the system to give, or `selector:` and an Objective-C method it may call. A `UserDefaults` that the app
+# hands over leaves neither class nor constant: the code's own Swift names say its type, and its calls their names.
 cat >"$scratch/rules" <<'EOF'
 FileTimestamp FileAttributeKey.creationDate ^_NSFileCreationDate$
 FileTimestamp FileAttributeKey.modificationDate ^_NSFileModificationDate$
@@ -61,6 +62,9 @@ DiskSpace fstatfs ^_fstatfs(\$INODE64)?$
 DiskSpace fstatvfs ^_fstatvfs$
 ActiveKeyboards UITextInputMode.activeInputModes ^(selector:|_objc_msgSend\$)activeInputModes$
 UserDefaults UserDefaults ^_OBJC_CLASS_\$_NSUserDefaults$
+UserDefaults UserDefaults.handed-over So14NSUserDefaultsC
+UserDefaults UserDefaults.reading ^(selector:|_objc_msgSend\$)(bool|integer|float|double|string|array|stringArray|data|URL|dictionary)ForKey:$
+UserDefaults UserDefaults.writing ^(selector:|_objc_msgSend\$)(set(Bool|Integer|Float|Double|URL):forKey|registerDefaults):$
 UserDefaults SwiftUI.AppStorage ^_\$s7SwiftUI10AppStorageV
 EOF
 
@@ -75,6 +79,11 @@ for file in "$@"; do
     nm -arch all -u -j "$file" >"$scratch/needs" 2>"$scratch/errors" || die "can't read the symbols of $file"
     # Built code always needs something of the system. A file that needs nothing was not read.
     [ -s "$scratch/needs" ] || die "found no symbol that $file needs"
+    # The names of what the code holds itself, for the types they spell.
+    nm -arch all -j "$file" >"$scratch/holds" 2>"$scratch/errors" || die "can't read the symbols of $file"
+    status=0
+    /usr/bin/grep -F So14NSUserDefaultsC "$scratch/holds" >>"$scratch/needs" || status=$?
+    [ "$status" -le 1 ] || die "a search failed in the symbols of $file"
     otool -arch all -v -s __TEXT __objc_methname "$file" >"$scratch/methods" || die "can't read the methods of $file"
     sed -n 's/^[0-9a-f]\{8,\}[[:space:]]*/selector:/p' "$scratch/methods" >>"$scratch/needs" ||
         die "can't read the methods of $file"

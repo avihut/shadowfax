@@ -98,7 +98,26 @@
             #expect(read.output.contains("Planted  UserDefaults  SwiftUI.AppStorage"), "\(read.output)")
         }
 
-        @Test(arguments: ["Nowhere.o", "Words.o", "."])
+        /// One that the app hands over never names the class: its type shows in the names of the code that takes it, and
+    /// its calls in the methods they send.
+    @Test(arguments: [
+        ("defaults.set(true, forKey: \"seen\")", "UserDefaults.writing"),
+        ("_ = defaults.bool(forKey: \"seen\")", "UserDefaults.reading"),
+        ("defaults.set(\"yes\" as Any?, forKey: \"seen\")", "UserDefaults.handed-over"),
+    ])
+    func `a UserDefaults that the app hands over is named too`(use: String, named: String) throws {
+        let read = try read("""
+        import Foundation
+        public func planted(_ defaults: UserDefaults) {
+            \(use)
+        }
+        """)
+
+        #expect(read.code == 1, "\(read.output)")
+        #expect(read.output.contains("Planted  UserDefaults  \(named)"), "\(read.output)")
+    }
+
+    @Test(arguments: ["Nowhere.o", "Words.o", "."])
         func `what can't be read as built code fails, and is never called clean`(path: String) throws {
             let folder = URL.temporaryDirectory.appending(path: "shadowfax-reasons-\(UUID().uuidString)")
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
