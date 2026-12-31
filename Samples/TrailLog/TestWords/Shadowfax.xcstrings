@@ -1,0 +1,18 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "This build opens the menu, and the app hasn’t put anything in it." : {
+      "comment" : "Trail Log's own words for the line under an empty menu, in place of the package's.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trail Log has put no rows in its menu."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

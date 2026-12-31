@@ -77,6 +77,11 @@ usage = 'arg "<archive>" help="The report, a .zip"'
 dir = "{{cwd}}" # so that a relative path means what was typed
 run = '"{{config_root}}/tools/read-report" "$usage_archive"'
 
+[tasks.absent]
+description = "Build each way's store app, unsigned, and read it for anything of Shadowfax (minutes)"
+depends = ["xcode:gen"]
+run = "bash tools/absent-samples.sh"
+
 [tasks.sim]
 description = "Build Trail Log and open it in the simulator --sim names (only a Shadowfax one is made if missing)"
 depends = ["xcode:gen"]
