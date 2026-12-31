@@ -196,7 +196,7 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.3, for V2.2: `Words.swift` and its test cover the core's words only. The composer's words need the same rule: the app's `Shadowfax` table, English in the code, and a line each in the template catalog.
 - V1.5: a row that destroys something keeps its gap only by being in a `Section` of its own. Rows go into the list as the app wrote them, so the package can't part two of them. For V1.7's guide.
 - V1.5: closing the menu cancels an `ActionRow`'s task, and how it ended is not kept. V1.8, whose endings are said with the menu gone, has to keep a long action outside the row.
-- V1.5: the app's name heads the loose rows of `Rows` only. An extension of the app's own has the headings it writes.
+- V1.5: the app's name heads the loose rows of each `Rows`, so a menu that lists two shows it twice. An extension of the app's own has the headings it writes.
 - V1.5: to know whether the app's rows begin with a heading, they are looked at once more, so a row with `@Query` likely fetches once more (with V1.2's line under Back-fix).
 
 ## Done

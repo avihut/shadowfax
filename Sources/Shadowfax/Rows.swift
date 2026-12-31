@@ -42,6 +42,9 @@ public struct Rows<Content: View>: DebugExtension {
 
 /// A section that holds only a heading, ahead of rows that have none. The rows themselves are only looked at, never
 /// taken out and put into a new list, which would centre their wrapped titles.
+///
+/// shortcut: each `Rows` in a menu's list puts the name over its own loose rows, so two show it twice. The real
+/// thing is one heading, over the first.
 private struct UnderAppName<Content: View>: View {
     let rows: Content
 
