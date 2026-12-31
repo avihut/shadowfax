@@ -217,33 +217,6 @@ extension TrailLogTaps {
         picture("tools-right-to-left-rows")
     }
 
-    /// A short menu rests at the height its rows need, at the usual text size and the largest. A long one is as tall
-    /// as before.
-    func testAShortMenuRestsLowAndALongOneDoesNot() {
-        for (name, size) in [("usual", "L"), ("largest", "AccessibilityXXXL")] {
-            let text = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]
-            for (menu, arguments) in [("one-row", ["-TrailLogOneRow", "YES"]), (
-                "no-rows",
-                ["-TrailLogNoRows", "YES"],
-            )] {
-                let app = launched(arguments + text)
-                openByShake(app)
-                let close = app.buttons["menu.close"]
-                picture("menu-\(menu)-\(name)")
-                if name == "usual" {
-                    XCTAssertGreaterThan(close.frame.minY, app.frame.height * 0.45, menu)
-                    pullUp(app, "Debug")
-                    XCTAssertLessThan(close.frame.minY, app.frame.height * 0.2, "\(menu) pulls up to full")
-                    picture("menu-\(menu)-pulled-up")
-                }
-            }
-            let app = launched(text)
-            openByShake(app)
-            XCTAssertLessThan(app.buttons["menu.close"].frame.minY, app.frame.height * 0.2)
-            picture("menu-long-\(name)")
-        }
-    }
-
     /// The longest the main thread stands still while the long menu is scrolled from top to bottom, and the same for
     /// its rows in a plain list of the app's own. Both are noted, to be compared: a slow Mac slows both.
     func testScrollingTheLongMenuBesideAPlainList() {

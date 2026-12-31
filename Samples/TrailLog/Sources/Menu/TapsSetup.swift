@@ -11,11 +11,10 @@
     /// without the package, and `-TrailLogWakesControl YES` gives the app a timer of its own to be seen.
     /// `-TrailLogSlow YES` adds an action that takes a minute, `-TrailLogDisabled YES` turns the app's own views
     /// off and redacts them, `-TrailLogPaste YES` adds a row that reads the pasteboard, and `-TrailLogWorst YES`
-    /// swaps the rows for the design's worst case. `-TrailLogOneRow YES` leaves one row, `-TrailLogHeld YES` holds
-    /// the shake off on every screen, `-TrailLogSpeeds YES` adds a row that reads each window's speed, and
-    /// `-TrailLogStalls YES` keeps the longest the main thread stands still while something is scrolled, and offers
-    /// the long menu's rows in a plain list of the app's own to compare. `-TrailLogFlatSlider YES` adds a slider with a
-    /// range of no length.
+    /// swaps the rows for the design's worst case. `-TrailLogHeld YES` holds the shake off on every screen,
+    /// `-TrailLogSpeeds YES` adds a row that reads each window's speed, and `-TrailLogStalls YES` keeps the longest
+    /// the main thread stands still while something is scrolled, and offers the long menu's rows in a plain list of
+    /// the app's own to compare. `-TrailLogFlatSlider YES` adds a slider with a range of no length.
     struct TapsSetup: ViewModifier {
         static var hasNoShake: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogNoShake")
@@ -31,10 +30,6 @@
 
         static var countsLeftovers: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogLeft")
-        }
-
-        static var hasOneRow: Bool {
-            UserDefaults.standard.bool(forKey: "TrailLogOneRow")
         }
 
         static var holdsShake: Bool {

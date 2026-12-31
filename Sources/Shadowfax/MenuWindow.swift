@@ -99,15 +99,11 @@
                 self?.below?.makeKey()
                 menu?.closed()
             }
-            // What is above the top safe area is never the sheet's.
-            let room = appWindow.bounds.height - appWindow.safeAreaInsets.top - appWindow.safeAreaInsets.bottom
             let host = UIHostingController(rootView: MenuHost(
                 menu: menu,
                 model: model,
-                // Rows that didn't fit when they were last seen open in full at once, with nothing to measure.
-                heights: menu.heights.isEmpty && !menu.rowsOverflow ? nil : menu.detents,
+                heights: menu.detents, // as they are at this opening
                 liveHeight: liveHeight,
-                room: room,
             ) { [weak self] in
                 self?.leave()
             })
@@ -192,86 +188,31 @@
         }
     }
 
-    /// The window's clear root, which puts up the system's sheet as soon as it knows how tall to.
+    /// The window's clear root, which puts up the system's sheet as soon as it is there.
     private struct MenuHost: View {
         let menu: Shadowfax
         @Bindable var model: MenuModel
-        /// The app's heights. Nil with none: the rows say how tall the sheet rests.
-        let heights: Set<PresentationDetent>?
+        let heights: Set<PresentationDetent>
         let liveHeight: PresentationDetent?
-        /// The most a sheet can show of rows.
-        let room: CGFloat
         let closed: () -> Void
         @State private var isShown = false
-        /// The height the rows need, where they fit and the app gave no heights.
-        @State private var fitted: CGFloat?
-        @State private var measured: CGFloat?
 
         var body: some View {
-            ZStack {
-                Color.clear
-                    .ignoresSafeArea()
-                    .onAppear { isShown = heights != nil }
-                    .sheet(isPresented: $isShown, onDismiss: closed) {
-                        menu.surround(AnyView(MenuView(menu: menu, close: { isShown = false }, measured: remember)))
-                            .presentationDetents(detents, selection: $model.detent)
-                            .presentationBackgroundInteraction(liveHeight.map { .enabled(upThrough: $0) } ?? .automatic)
-                            .presentationContentInteraction(.scrolls)
-                    }
-                if heights == nil, !isShown {
-                    measure
+            Color.clear
+                .ignoresSafeArea()
+                .onAppear { isShown = true }
+                .sheet(isPresented: $isShown, onDismiss: closed) {
+                    // shortcut: with no heights from the app, the system's full height, also for a menu of one row,
+                    // which the boards draw low. The real thing sizes the sheet to what is in it.
+                    menu.surround(AnyView(MenuView(menu: menu) { isShown = false }))
+                        .presentationDetents(heights, selection: $model.detent)
+                        .presentationBackgroundInteraction(liveHeight.map { .enabled(upThrough: $0) } ?? .automatic)
+                        .presentationContentInteraction(.scrolls)
                 }
-            }
-            .onChange(of: model.isClosing) { isShown = false }
-            // The app's environment, its own objects too. It is set here, outside `.sheet`, so that the sheet and
-            // what is in it set what belongs to their own trees over it.
-            .environment(\.self, model.environment)
-        }
-
-        /// Keeps whether the rows fit, for the next opening, where the app gave no heights.
-        private var remember: ((CGFloat) -> Void)? {
-            menu.heights.isEmpty ? { menu.rowsOverflow = $0 >= room } : nil
-        }
-
-        private var detents: Set<PresentationDetent> {
-            heights ?? fitted.map { [.height($0), .large] } ?? [.large]
-        }
-
-        /// The menu laid out and not seen, so that the sheet opens at the height its rows need, at once.
-        ///
-        /// shortcut: the rows are made once more for it, and their `onAppear` and `task` run in it too, at each opening
-        /// but those after rows that didn't fit. The real thing measures the sheet's own rows, which SwiftUI's sheet
-        /// can't before it is up.
-        private var measure: some View {
-            menu.surround(AnyView(MenuView(menu: menu, close: {}, measured: { height in
-                let first = measured == nil
-                measured = height
-                // On the next turn: the list may say more than one height while it fills.
-                if first {
-                    Task { show() }
-                }
-            })))
-            .hidden()
-            .accessibilityHidden(true)
-            .allowsHitTesting(false)
-            // Should no height ever be told, the menu opens all the same, in full.
-            .task {
-                try? await Task.sleep(for: .milliseconds(500))
-                show()
-            }
-        }
-
-        private func show() {
-            guard !isShown, !model.isClosing else { return }
-            if let measured {
-                if measured < room {
-                    fitted = measured
-                    model.detent = .height(measured)
-                } else {
-                    menu.rowsOverflow = true
-                }
-            }
-            isShown = true
+                .onChange(of: model.isClosing) { isShown = false }
+                // The app's environment, its own objects too. It is set here, outside `.sheet`, so that the sheet and
+                // what is in it set what belongs to their own trees over it.
+                .environment(\.self, model.environment)
         }
     }
 #endif

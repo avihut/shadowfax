@@ -30,8 +30,6 @@
                 if TapsSetup.isWorstCase {
                     WorstReportRows()
                     Rows { WorstOwnRows() }
-                } else if TapsSetup.hasOneRow {
-                    Rows { LoadTripsRow() }
                 } else if !TapsSetup.hasNoRows {
                     Rows { // what it shows: any SwiftUI rows
                         TrailRows(store: store)

@@ -15,6 +15,5 @@ What an app with a menu of its own needs before it can drop it, and what shows t
 | The app's own modifiers around the whole menu | `.around { … }` | Tap `testBuildAndDeviceIsCopiedSaysSoAndTheAppsOwnLookReachesTheRows`: a value of the app's reaches a row |
 | Row texts from the app's String Catalog, right to left, the app's identifiers as they are | Nothing to do: the rows are the app's own views | Tap `testTheMenuSpeaksTheAppsLanguageRightToLeft`, in Hebrew |
 | Scrolling a low menu scrolls it, and only its grabber makes it taller | `.sheet(heights:)` | Tap `testALowMenuScrollsAndItsGrabberMakesItTaller` |
-| A short menu rests low | Nothing to do | Tap `testAShortMenuRestsLowAndALongOneDoesNot`: one row and none, at the usual text size, with pictures at the largest |
 
 What a tester sees of it is in the sample's second menu, "Trail tools": twelve sections, opened by the button with the tools, or by launching Trail Log with `-openDebugMenu YES`.
