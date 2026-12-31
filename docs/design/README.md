@@ -25,7 +25,7 @@ The spec has each rule's full text. Rules 1 to 10 are the owner's, and 11 to 20 
 11. Everything is an extension.
 12. Linked but not started, it does nothing.
 13. Its absence can be checked.
-14. A second lock: it refuses to start in an App Store install unless the app says otherwise.
+14. A second lock: it refuses to start in a customer's install unless the app says otherwise.
 15. Nothing runs while the menu is closed.
 16. Nothing leaves the device unseen.
 17. No secret has to be compiled into the app.
