@@ -55,7 +55,8 @@ extension TrailLogTaps {
         closeMenu(app)
 
         // The plain action says its failure and not that it finished.
-        let ok = app.buttons["menu.failLater.alert.ok"]
+        // `firstMatch` for an alert's buttons: iOS lists each twice, one inside the other, both with its identifier.
+        let ok = app.buttons["menu.failLater.alert.ok"].firstMatch
         XCTAssertTrue(ok.waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["The server said no."].exists)
         XCTAssertFalse(app.buttons["menu.doneLater.alert.ok"].exists)
@@ -75,7 +76,7 @@ extension TrailLogTaps {
         scroll(app, to: export)
         export.tap()
         closeMenu(app)
-        let share = app.buttons["menu.export.alert.share"]
+        let share = app.buttons["menu.export.alert.share"].firstMatch
         XCTAssertTrue(share.waitForExistence(timeout: 30))
         picture("said-done-with-a-file")
         share.tap()
@@ -157,7 +158,7 @@ extension TrailLogTaps {
         element(app, "menu.exportTracks").tap()
 
         XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 15))
-        let ok = app.buttons["menu.exportTracks.alert.ok"]
+        let ok = app.buttons["menu.exportTracks.alert.ok"].firstMatch
         XCTAssertTrue(ok.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["There was nothing to export. The sample trips are back."].exists)
         picture("said-and-rebuilt")
