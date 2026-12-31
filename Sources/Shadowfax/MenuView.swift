@@ -13,15 +13,19 @@ struct MenuView: View {
             // needs no row taken out.
             Group(sections: rows) { sections in
                 if sections.isEmpty {
-                    ContentUnavailableView {
-                        Label {
-                            Text(Words.noRows)
-                        } icon: {
-                            Image(systemName: "text.alignleft")
+                    // Over an empty list, so it sits on the same background as a menu with rows.
+                    List {}
+                        .overlay {
+                            ContentUnavailableView {
+                                Label {
+                                    Text(Words.noRows)
+                                } icon: {
+                                    Image(systemName: "text.alignleft")
+                                }
+                            } description: {
+                                Text(Words.noRowsDetail)
+                            }
                         }
-                    } description: {
-                        Text(Words.noRowsDetail)
-                    }
                 } else {
                     List { rows }
                 }
