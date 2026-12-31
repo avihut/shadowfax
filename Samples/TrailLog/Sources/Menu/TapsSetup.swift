@@ -1,6 +1,7 @@
 // What the tap tests ask for by a launch argument, to try the menu where Trail Log itself wouldn't take it. An
 // app that adds Shadowfax writes none of this.
 #if TRAIL_LOG_MENU
+    import notify
     import SwiftUI
 
     /// `-TrailLogOver sheet|cover|alert` puts that over the trips at launch. `-TrailLogNoShake YES` and
@@ -99,6 +100,7 @@
         @State private var text = ""
         @State private var left = -1
         @State private var wakes = "not counted"
+        @State private var counted = 0 // said with each count's result, so that the test never reads an older one
 
         func body(content: Content) -> some View {
             withStore(content)
@@ -203,17 +205,23 @@
                 .padding()
             }
             if Self.countsWakes {
-                Button {
-                    wakes = "counting" // so an old result is never read for a new one
-                    Task { wakes = await TapsWakes.report() }
-                } label: {
-                    Text(verbatim: "Wakes")
-                }
-                .accessibilityLabel(Text(verbatim: wakes))
-                .buttonStyle(.glass)
-                .padding()
-                .accessibilityIdentifier("trips.countWakes")
+                // No button: a pressed glass one starts drawing that can go on for many seconds.
+                Text(verbatim: "Wakes")
+                    .accessibilityLabel(Text(verbatim: wakes))
+                    .padding()
+                    .accessibilityIdentifier("trips.countWakes")
+                    .task {
+                        for await _ in TapsWakes.asked() {
+                            countWakes()
+                        }
+                    }
             }
+        }
+
+        private func countWakes() {
+            counted += 1
+            wakes = "counting"
+            Task { [count = counted] in wakes = await "count \(count): " + TapsWakes.report() }
         }
 
         private func under(_ title: LocalizedStringKey, done: @escaping () -> Void) -> some View {
@@ -301,6 +309,15 @@
     /// ten seconds first, for what iOS does after a launch to be over.
     @MainActor
     enum TapsWakes {
+        /// Yields each time the test asks for a count.
+        static func asked() -> AsyncStream<Void> {
+            AsyncStream { continuation in
+                var token: Int32 = 0
+                notify_register_dispatch("TrailLog.countWakes", &token, .main) { _ in continuation.yield() }
+                continuation.onTermination = { [token] _ in notify_cancel(token) }
+            }
+        }
+
         static func report() async -> String {
             try? await Task.sleep(for: .seconds(10))
             // One wake a second, to show that such a timer cuts every stretch to its own length.

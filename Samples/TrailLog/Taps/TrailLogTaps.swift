@@ -260,20 +260,23 @@ extension TrailLogTaps {
     ///
     /// It sees what repeats faster than about every 3 seconds. It can't see anything slower, work on another thread,
     /// an observer that is never called, or work done once and over before the counting starts.
+    ///
+    /// The count is asked for without a press, so that what the test itself starts is not counted. It does not wait
+    /// for the app to be quiet first: something that draws long after each closing has to show.
     func testNothingWakesTheAppWhileTheMenuIsClosed() {
-        let noMenu = wakes(launched("-TrailLogWakes", "YES", "-TrailLogNoMenu", "YES"))
+        let noMenu = wakes(launched("-TrailLogWakes", "YES", "-TrailLogNoMenu", "YES"), count: 1)
 
         let app = launched("-TrailLogWakes", "YES")
-        let neverOpened = wakes(app)
+        let neverOpened = wakes(app, count: 1)
 
         openByShake(app)
         app.buttons["menu.close"].tap()
         XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
-        let closedAgain = wakes(app)
+        let closedAgain = wakes(app, count: 2)
 
         let withATimer = wakes(launched(
             "-TrailLogWakes", "YES", "-TrailLogNoMenu", "YES", "-TrailLogWakesControl", "YES",
-        ))
+        ), count: 1)
 
         note("wakes", """
         no menu: \(noMenu.report)
@@ -288,14 +291,18 @@ extension TrailLogTaps {
         XCTAssertLessThan(withATimer.gap, 15)
     }
 
-    private func wakes(_ app: XCUIApplication) -> (gap: Int, report: String) {
-        let button = app.buttons["trips.countWakes"]
-        XCTAssertTrue(button.waitForExistence(timeout: 10))
-        button.tap()
+    private func wakes(_ app: XCUIApplication, count: Int) -> (gap: Int, report: String) {
+        let shown = app.staticTexts["trips.countWakes"]
+        XCTAssertTrue(shown.waitForExistence(timeout: 10))
+        // Asked for by a notification, as the shake is sent, and not by a press: after a press of a glass button the
+        // app can go on drawing for many seconds, without the package too.
+        notify_post("TrailLog.countWakes")
         Thread.sleep(forTimeInterval: 36) // 10 s for the app to settle, 20 s of counting, and some to spare
-        let report = button.label
+        let report = shown.label
+        // "count 2: gap 31 tenths, …": an older count, or none, is no result.
         let words = report.split(separator: " ")
-        return (words.first == "gap" ? Int(words[1]) ?? -1 : -1, report)
+        let isThisOne = words.count > 3 && words[0] == "count" && words[1] == "\(count):" && words[2] == "gap"
+        return (isThisOne ? Int(words[3]) ?? -1 : -1, report)
     }
 }
 
