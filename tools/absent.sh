@@ -98,9 +98,23 @@ unheld() {
             parts = 0
             other = 0
             while (match(rest, /Shadowfax[A-Za-z]*/)) {
+                start = RSTART
+                size = RLENGTH
+                # Inside a Swift name the length is written before the name, and what follows that many letters is
+                # not part of it: 9ShadowfaxE is Shadowfax. The longest such number that fits is the one.
+                if (match(substr(rest, 1, start - 1), /[0-9]+$/)) {
+                    digits = substr(rest, RSTART, RLENGTH)
+                    for (i = 1; i <= length(digits); i++) {
+                        told = substr(digits, i) + 0
+                        if (told >= 9 && told <= size) {
+                            size = told
+                            break
+                        }
+                    }
+                }
                 parts++
-                if (!index(held, " " substr(rest, RSTART, RLENGTH) " ")) other = 1
-                rest = substr(rest, RSTART + RLENGTH)
+                if (!index(held, " " substr(rest, start, size) " ")) other = 1
+                rest = substr(rest, start + size)
             }
             if (!parts && !index(held, " Shadowfax ")) other = 1
             if (other) print line[FNR]

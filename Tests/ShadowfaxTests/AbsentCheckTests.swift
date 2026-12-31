@@ -7,9 +7,9 @@
         .appending(path: "tools/absent.sh")
 
     /// The one sentence of the package's that the check looks for, whole, with the apostrophe the package writes.
-    private let sentence = "This build opens the menu, and the app hasn’t put anything in it."
+    let sentence = "This build opens the menu, and the app hasn’t put anything in it."
 
-    private func run(_ tool: String, _ arguments: [String]) throws -> (code: Int32, output: String) {
+    func run(_ tool: String, _ arguments: [String]) throws -> (code: Int32, output: String) {
         let process = Process()
         let pipe = Pipe()
         process.executableURL = URL(filePath: tool)
@@ -23,7 +23,7 @@
     }
 
     /// An app made by hand, with a real binary, in a folder of its own.
-    private struct FakeApp {
+    struct FakeApp {
         let scratch: URL
         let app: URL
 
@@ -276,99 +276,6 @@
             )
 
             #expect(read.code == 1, "\(read.output)")
-        }
-
-        /// Symbols spelled as Swift spells a type of the core's and one of Reports'.
-        private let coreSymbol = "$s9Shadowfax5ShakeVMn"
-        private let reportsSymbol = "$s16ShadowfaxReports13ReportArchiveVMn"
-
-        /// A store build that holds the core and Reports on purpose: a symbol of each, the sentence, and the app's
-        /// own table for the words.
-        private func holdingTwoParts() throws -> FakeApp {
-            let fake = try FakeApp("""
-            #include <stdio.h>
-            int core(void) __asm__("_\(coreSymbol)");
-            int reports(void) __asm__("_\(reportsSymbol)");
-            int core(void) { return 1; }
-            int reports(void) { return 2; }
-            int main(void) { puts("\(sentence)"); puts("ShadowfaxReports/Composer.swift"); return 0; }
-            """)
-            try fake.write("", at: "en.lproj/Shadowfax.strings")
-            return fake
-        }
-
-        @Test func `the parts a store build may hold don't count against it`() throws {
-            let fake = try holdingTwoParts()
-            defer { fake.end() }
-
-            let read = try fake.read(nil, ["--may-hold", "Shadowfax", "--may-hold", "ShadowfaxReports"])
-
-            #expect(read.code == 0, "\(read.output)")
-            #expect(read.output.contains("beyond: Shadowfax ShadowfaxReports"), "\(read.output)")
-        }
-
-        @Test func `with one part named, what is of another is still found`() throws {
-            let fake = try holdingTwoParts()
-            defer { fake.end() }
-
-            let read = try fake.read(nil, ["--may-hold", "Shadowfax"])
-
-            #expect(read.code == 1, "\(read.output)")
-            #expect(read.output.contains("symbol  Fake: _\(reportsSymbol)"), "\(read.output)")
-            #expect(read.output.contains("string  Fake: ShadowfaxReports/Composer.swift"), "\(read.output)")
-            #expect(!read.output.contains(coreSymbol), "\(read.output)")
-            #expect(!read.output.contains("This build opens the menu"), "\(read.output)")
-            #expect(!read.output.contains("Shadowfax.strings"), "\(read.output)")
-        }
-
-        @Test func `the core's sentence and files are the core's, which Reports alone doesn't cover`() throws {
-            let fake = try holdingTwoParts()
-            defer { fake.end() }
-
-            let read = try fake.read(nil, ["--may-hold", "ShadowfaxReports"])
-
-            #expect(read.code == 1, "\(read.output)")
-            #expect(read.output.contains(coreSymbol), "\(read.output)")
-            #expect(read.output.contains("This build opens the menu"), "\(read.output)")
-            #expect(read.output.contains("file  en.lproj/Shadowfax.strings"), "\(read.output)")
-        }
-
-        @Test func `a Swift name that hides a part behind another's is read as that part's`() throws {
-            // How Swift writes a function that an extension in ShadowfaxReports adds to a type of the core's: the
-            // second name is spelled with a piece of the first.
-            let fake = try FakeApp("""
-            int f(void) __asm__("_$s9Shadowfax11ReportDraftV0A7ReportsE4sendyyF");
-            int f(void) { return 1; } int main(void) { return 0; }
-            """)
-            defer { fake.end() }
-
-            let read = try fake.read(nil, ["--may-hold", "Shadowfax"])
-
-            #expect(read.code == 1, "\(read.output)")
-            #expect(read.output.contains("0A7ReportsE4send"), "\(read.output)")
-        }
-
-        @Test func `what counts is found however much of what is held comes before it`() throws {
-            // Eight symbols of a part the app holds, more than the check lists, all sorting before the one that counts.
-            let held = "ABCDEFGH".map { "int ShadowfaxHeld\($0)(void) { return 0; }" }.joined(separator: " ")
-            let fake = try FakeApp("\(held) int ShadowfaxReportsZ(void) { return 0; } int main(void) { return 0; }")
-            defer { fake.end() }
-
-            let read = try fake.read(nil, "ABCDEFGH".flatMap { ["--may-hold", "ShadowfaxHeld\($0)"] })
-
-            #expect(read.code == 1, "\(read.output)")
-            #expect(read.output.contains("_ShadowfaxReportsZ"), "\(read.output)")
-        }
-
-        @Test(arguments: [["--may-hold"], ["--may-hold", "Reports"], ["--may-hold", "Shadowfax Reports"]])
-        func `a part that isn't a product's name fails, and is never called absent`(options: [String]) throws {
-            let fake = try FakeApp()
-            defer { fake.end() }
-
-            let read = try run("/bin/bash", [check.path] + options + [fake.app.path])
-
-            #expect(read.code == 2, "\(read.output)")
-            #expect(!read.output.contains("nothing of Shadowfax"))
         }
 
         @Test func `an executable that isn't a binary fails`() throws {

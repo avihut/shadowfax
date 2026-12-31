@@ -6,19 +6,6 @@
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appending(path: "tools/reasons.sh")
 
-    private func run(_ tool: String, _ arguments: [String]) throws -> (code: Int32, output: String) {
-        let process = Process()
-        let pipe = Pipe()
-        process.executableURL = URL(filePath: tool)
-        process.arguments = arguments
-        process.standardOutput = pipe
-        process.standardError = pipe
-        try process.run()
-        let output = try pipe.fileHandleForReading.readToEnd() ?? Data()
-        process.waitUntilExit()
-        return (process.terminationStatus, String(bytes: output, encoding: .utf8) ?? "")
-    }
-
     /// Compiles the source for iOS, as the gate's build does, and reads the object with the check.
     private func read(_ source: String, as product: String = "Planted") throws -> (code: Int32, output: String) {
         let folder = URL.temporaryDirectory.appending(path: "shadowfax-reasons-\(UUID().uuidString)")
