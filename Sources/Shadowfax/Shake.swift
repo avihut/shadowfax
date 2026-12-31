@@ -16,8 +16,7 @@ public struct Shake: DebugExtension {
     ///
     /// The shake stands down while `isHeldOff` says so and nothing is presented over the app's root view: over a sheet,
     /// a cover or an alert it opens the menu again. So a screen that is itself a sheet or a cover can't hold it off
-    /// this
-    /// way.
+    /// this way.
     ///
     /// - Parameter isHeldOff: Asked at each shake, and at no other time.
     public init(unless isHeldOff: @escaping @MainActor () -> Bool = { false }) {

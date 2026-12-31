@@ -42,6 +42,11 @@ import SwiftUI
 ///
 /// The rows are made when the menu opens. A row that is a view of the app's own reads the environment as it
 /// does anywhere else: `@Environment`, `@Query` and the model context included.
+///
+/// With no heights of the app's (`sheet(heights:)`), the menu has to know how tall the rows are before the sheet is
+/// up, so it also makes them once out of sight. What a row does as it appears, in `onAppear` or `task`, then happens
+/// twice. That is at each opening while the rows fit the screen. Rows that didn't fit are not made twice at the
+/// openings after, until the app is started again. With heights, the rows are made for the sheet alone.
 public struct Rows<Content: View>: DebugExtension {
     private let content: () -> Content
 

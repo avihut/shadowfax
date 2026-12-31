@@ -13,8 +13,7 @@ public extension Shadowfax {
 
     /// The heights the menu's sheet rests at. With none given, a menu whose rows fit rests at the height they need and
     /// can be pulled to the full one, and a menu whose rows don't has the full height alone. A menu that is already
-    /// open
-    /// keeps the heights it opened with.
+    /// open keeps the heights it opened with.
     ///
     /// Scrolling a low menu scrolls it. Its grabber is what makes it taller.
     ///

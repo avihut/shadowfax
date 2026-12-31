@@ -31,6 +31,8 @@ public final class Shadowfax {
     var isLiveBehind = false
     /// Set by ``around(_:)``.
     var surround: @MainActor (AnyView) -> AnyView = { $0 }
+    /// Whether the rows were taller than a sheet when last seen. It is kept until the app ends.
+    var rowsOverflow = false
     /// What ``close(then:)`` was given while the menu was still up.
     private var whenClosed: [@MainActor () -> Void] = []
     /// Set by the view the menu is attached to: puts the menu on the screen and returns what holds it there.

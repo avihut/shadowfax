@@ -66,9 +66,8 @@ struct MenuView: View {
 }
 
 private extension View {
-    /// Tells `take`, where there is one, how tall a sheet would show all of this scrolling view: its content and the
-    /// bar
-    /// above it.
+    /// Tells `take`, where there is one, how tall a sheet would show all of this scrolling view: its content and
+    /// the bar above it.
     func onContentHeight(_ take: ((CGFloat) -> Void)?) -> some View {
         onScrollGeometryChange(for: CGFloat.self) { geometry in
             geometry.contentSize.height > 0 ? geometry.contentSize.height + geometry.contentInsets.top : 0

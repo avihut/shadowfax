@@ -104,7 +104,8 @@
             let host = UIHostingController(rootView: MenuHost(
                 menu: menu,
                 model: model,
-                heights: menu.heights.isEmpty ? nil : menu.detents,
+                // Rows that didn't fit when they were last seen open in full at once, with nothing to measure.
+                heights: menu.heights.isEmpty && !menu.rowsOverflow ? nil : menu.detents,
                 liveHeight: liveHeight,
                 room: room,
             ) { [weak self] in
@@ -212,7 +213,7 @@
                     .ignoresSafeArea()
                     .onAppear { isShown = heights != nil }
                     .sheet(isPresented: $isShown, onDismiss: closed) {
-                        menu.surround(AnyView(MenuView(menu: menu) { isShown = false }))
+                        menu.surround(AnyView(MenuView(menu: menu, close: { isShown = false }, measured: remember)))
                             .presentationDetents(detents, selection: $model.detent)
                             .presentationBackgroundInteraction(liveHeight.map { .enabled(upThrough: $0) } ?? .automatic)
                             .presentationContentInteraction(.scrolls)
@@ -227,14 +228,20 @@
             .environment(\.self, model.environment)
         }
 
+        /// Keeps whether the rows fit, for the next opening, where the app gave no heights.
+        private var remember: ((CGFloat) -> Void)? {
+            menu.heights.isEmpty ? { menu.rowsOverflow = $0 >= room } : nil
+        }
+
         private var detents: Set<PresentationDetent> {
             heights ?? fitted.map { [.height($0), .large] } ?? [.large]
         }
 
         /// The menu laid out and not seen, so that the sheet opens at the height its rows need, at once.
         ///
-        /// shortcut: the rows are made once more for it, and their `onAppear` and `task` run in it too. The real thing
-        /// measures the sheet's own rows, which SwiftUI's sheet can't before it is up.
+        /// shortcut: the rows are made once more for it, and their `onAppear` and `task` run in it too, at each opening
+        /// but those after rows that didn't fit. The real thing measures the sheet's own rows, which SwiftUI's sheet
+        /// can't before it is up.
         private var measure: some View {
             menu.surround(AnyView(MenuView(menu: menu, close: {}, measured: { height in
                 let first = measured == nil
@@ -256,9 +263,13 @@
 
         private func show() {
             guard !isShown, !model.isClosing else { return }
-            if let measured, measured < room {
-                fitted = measured
-                model.detent = .height(measured)
+            if let measured {
+                if measured < room {
+                    fitted = measured
+                    model.detent = .height(measured)
+                } else {
+                    menu.rowsOverflow = true
+                }
             }
             isShown = true
         }
