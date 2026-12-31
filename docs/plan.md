@@ -30,7 +30,7 @@ The tangible things you get, in order. Tasks hang under them.
 1. The package and its sample app build, check and test with one command each.
 2. The sample app opens the menu on a shake and from its own code, with the app's own rows in it.
 3. A store build holds none of it: three sample setups, and one check that reads the built app and fails when anything of Shadowfax is in it.
-4. The second lock: linked but not started it does nothing, and it refuses to start in an App Store install unless the app says otherwise.
+4. The second lock: linked but not started it does nothing, and it refuses to start in a customer's install unless the app says otherwise.
 5. Rows that do things: actions that run, finish or fail, switches, sliders, values and screens of their own, down to the empty menu and the worst case.
 6. Parity: everything the hand-made menus of the owner's two apps do today.
 7. Simple to adopt: one package, one file, one line, from the README alone. The two apps start moving onto it here.

@@ -95,6 +95,7 @@ private final class Phone {
 
 private let notYet = "Shut: the system hasn't answered yet."
 private let couldNotSay = "Shut: the system didn't say how this app was installed."
+private let openAfterAll = "Open: the system has answered."
 
 @MainActor
 struct SecondLockTests {
@@ -153,7 +154,7 @@ struct SecondLockTests {
         #expect(phone.bell.attachments == 1)
         #expect(phone.shown == 1)
         #expect(phone.center.listeners == 0)
-        #expect(phone.lines == [notYet])
+        #expect(phone.lines == [notYet, openAfterAll])
     }
 
     @Test func `a yes with no open before it shows nothing by itself`() async {
@@ -162,6 +163,7 @@ struct SecondLockTests {
 
         await phone.answer(.testFlight)
 
+        #expect(phone.lines.isEmpty)
         #expect(phone.shown == 0)
         phone.bell.ring()
         #expect(phone.shown == 1)
@@ -210,6 +212,7 @@ struct SecondLockTests {
         #expect(phone.bell.attachments == 1)
         #expect(phone.shown == 1)
         #expect(phone.center.listeners == 0)
+        #expect(phone.lines == [couldNotSay, openAfterAll])
         phone.comeToFront()
         await phone.asked(3)
     }
@@ -231,7 +234,7 @@ struct SecondLockTests {
         #expect(phone.center.listeners == 0)
         // The first comes back long after, and changes nothing.
         await phone.answer(.appStore, to: 0)
-        #expect(phone.lines == [notYet])
+        #expect(phone.lines == [notYet, openAfterAll])
         menu.closed()
         phone.bell.ring()
         #expect(phone.shown == 2)

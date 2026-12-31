@@ -77,7 +77,9 @@ final class SecondLock {
             source.log.say("Shut: the system didn't say how this app was installed.")
             return
         }
-        if !kind.mayStart {
+        if kind.mayStart {
+            source.log.sayOpen()
+        } else {
             source.log.say("Shut: a customer's install (\(kind)).")
         }
         answer(kind.mayStart)
@@ -120,7 +122,8 @@ extension SecondLock.Source {
 }
 
 /// Says in Apple's log why the package is shut: one line in a launch for each reason, so that no reason hides
-/// another, with nothing of the phone or the person.
+/// another, with nothing of the phone or the person. Where the answer turns out to be yes after such a line, one
+/// more says so.
 @MainActor
 final class ShutLog {
     static let launch = ShutLog {
@@ -137,5 +140,11 @@ final class ShutLog {
     func say(_ line: String) {
         guard said.insert(line).inserted else { return }
         write(line)
+    }
+
+    /// The system's answer is yes. It is written only after a "Shut" line, so that the last line is the true state.
+    func sayOpen() {
+        guard !said.isEmpty else { return }
+        say("Open: the system has answered.")
     }
 }

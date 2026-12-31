@@ -32,7 +32,7 @@ The first ten rules are the owner’s. The ten after them make the first ten hol
 11. **Everything is an extension.** A trigger, a row, a diagnostic, an item in a report and a destination are all extensions. The ready-made ones use the same public interface as an app’s own, with no private door.
 12. **Linked but not started, it does nothing.** No code runs when the app loads. The package never asks “is this a debug build?”: the app decides where it exists.
 13. **Its absence can be checked.** The package comes with a check that reads a built app and fails if any of the package is in it.
-14. **A second lock.** In an install that came from the App Store, the package refuses to start unless the app says otherwise.
+14. **A second lock.** In a customer's install, from the App Store, another marketplace or the web, the package refuses to start unless the app says otherwise.
 15. **Nothing runs while the menu is closed,** unless an extension the app added needs to, and then it says so.
 16. **Nothing leaves the device unseen.** Every part of a report is in the composer, where the reporter sees it and can remove it before sending. There are no silent sends and no usage tracking.
 17. **No secret has to be compiled into the app.** The package works without one, and an app that wants its testers to type nothing may provide a key itself.
@@ -49,7 +49,7 @@ An app keeps the package out by not linking it there. The package’s part is to
 - **It never decides by itself where it exists.** It has no test for “debug build”. A test build can be a release build, as every TestFlight build is.
 - **Linked but not started, it does nothing.** No code runs when the app loads, and no system behaviour changes until the app starts it.
 - **It comes with a check.** A command reads a built app or an archive and fails if it finds anything of the package. An app runs it on every store build, so “none of it” is proven each time and not assumed.
-- **A second lock.** If it is linked into an App Store install by mistake, it refuses to start.
+- **A second lock.** If it is linked into a customer's install by mistake, it refuses to start.
 
 **Three ways an app can do it**
 
