@@ -6,15 +6,35 @@
 ///
 /// The app's own handling of a shake goes on working. An app that lists no `Shake()` gets no hook at all.
 public struct Shake: DebugExtension {
+    private let isHeldOff: @MainActor () -> Bool
+
     /// Makes the trigger. It does nothing until the menu is attached.
-    public init() {}
+    ///
+    /// ```swift
+    /// Shake(unless: { TripMap.isOnScreen })   // where a shake belongs to the app
+    /// ```
+    ///
+    /// The shake stands down while `isHeldOff` says so and nothing is presented over the app's root view: over a sheet,
+    /// a cover or an alert it opens the menu again. So a screen that is itself a sheet or a cover can't hold it off
+    /// this
+    /// way.
+    ///
+    /// - Parameter isHeldOff: Asked at each shake, and at no other time.
+    public init(unless isHeldOff: @escaping @MainActor () -> Bool = { false }) {
+        self.isHeldOff = isHeldOff
+    }
 
     /// Starts listening for the system's shake.
     public func attach(to menu: Shadowfax) {
         #if canImport(UIKit)
-            ShakeHook.add { [weak menu] in
-                menu?.open()
-                return menu != nil
+            ShakeHook.add { [weak menu, isHeldOff] window in
+                guard let menu else { return false }
+                // shortcut: what lies over is anything presented over the window's root. The real thing knows which
+                // view the screen is, and looks at what lies over that.
+                if !isHeldOff() || window.rootViewController?.presentedViewController != nil {
+                    menu.open()
+                }
+                return true
             }
         #endif
     }
@@ -25,11 +45,11 @@ public struct Shake: DebugExtension {
     /// it. It goes in when the first listener is added, so linking the package changes nothing.
     @MainActor
     enum ShakeHook {
-        /// Each answers false once its menu is gone, and is dropped then.
-        private static var listeners: [() -> Bool] = []
+        /// Each is handed the window that was shaken. It answers false once its menu is gone, and is dropped then.
+        private static var listeners: [(UIWindow) -> Bool] = []
         private static var isInstalled = false
 
-        static func add(_ listener: @escaping () -> Bool) {
+        static func add(_ listener: @escaping (UIWindow) -> Bool) {
             install()
             listeners.append(listener)
         }
@@ -45,7 +65,7 @@ public struct Shake: DebugExtension {
             let hook: @convention(block) (UIWindow, UIEvent.EventSubtype, UIEvent?) -> Void = { window, motion, event in
                 original(window, selector, motion, event)
                 guard motion == .motionShake else { return }
-                listeners = listeners.filter { $0() }
+                listeners = listeners.filter { $0(window) }
             }
             let implementation = imp_implementationWithBlock(hook)
             // `UIWindow` inherits this method. Adding it there leaves every other responder's as it was.

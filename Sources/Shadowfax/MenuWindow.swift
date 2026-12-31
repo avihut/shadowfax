@@ -68,19 +68,23 @@
 
     /// The window the menu is shown in, above the app's sheets, covers and alerts. It exists only while the menu is
     /// up, and closing the menu leaves what was under it as it was.
-    final class MenuWindow: UIWindow {
+    final class MenuWindow: UIWindow, MenuOnScreen {
         let model: MenuModel
         private weak var below: UIWindow?
-        private let isLiveBehind: Bool
+        /// The height the app is live behind the sheet at, as it was when the menu opened. Nil where it never is.
+        private let liveHeight: PresentationDetent?
+        /// Takes the window off the screen and tells the menu. Nil once it has.
+        private var leaving: (() -> Void)?
 
         /// Nil when a menu is already up here, whichever value asked for it.
         init?(menu: Shadowfax, environment: EnvironmentValues, over appWindow: UIWindow) {
             guard let scene = appWindow.windowScene,
                   !scene.windows.contains(where: { $0 is MenuWindow && !$0.isHidden })
             else { return nil }
-            model = MenuModel(environment: environment)
+            let lowest = menu.lowestHeight(on: appWindow.bounds.height)?.detent
+            liveHeight = menu.isLiveBehind ? lowest : nil
+            model = MenuModel(environment: environment, detent: lowest ?? .large)
             below = scene.keyWindow
-            isLiveBehind = menu.isLiveBehind
             super.init(windowScene: scene)
 
             // The keyboard sits above every window level, so it goes first.
@@ -89,11 +93,22 @@
             windowLevel = .alert + 1
             tintColor = appWindow.tintColor
             follow(environment)
-            // With the app live behind the sheet, it is there for VoiceOver and UI tests too.
-            accessibilityViewIsModal = !isLiveBehind
-            let host = UIHostingController(rootView: MenuHost(menu: menu, model: model) { [weak self, weak menu] in
-                self?.remove()
+            leaving = { [weak self, weak menu] in
+                self?.isHidden = true
+                self?.rootViewController = nil
+                self?.below?.makeKey()
                 menu?.closed()
+            }
+            // What is above the top safe area is never the sheet's.
+            let room = appWindow.bounds.height - appWindow.safeAreaInsets.top - appWindow.safeAreaInsets.bottom
+            let host = UIHostingController(rootView: MenuHost(
+                menu: menu,
+                model: model,
+                heights: menu.heights.isEmpty ? nil : menu.detents,
+                liveHeight: liveHeight,
+                room: room,
+            ) { [weak self] in
+                self?.leave()
             })
             host.view.backgroundColor = .clear
             rootViewController = host
@@ -105,11 +120,23 @@
             fatalError("MenuWindow is made in code")
         }
 
+        /// The app behind takes touches and is there for VoiceOver only while the sheet rests at the height it is live
+        /// behind, with no question or sheet of a row's over it.
+        private var reachesApp: Bool {
+            model.detent == liveHeight && rootViewController?.presentedViewController?.presentedViewController == nil
+        }
+
+        /// It is asked for each time, since the height and what is over the sheet change while the menu is up.
+        override var accessibilityViewIsModal: Bool {
+            get { !reachesApp }
+            set {}
+        }
+
         /// With the app live behind a low sheet, a touch beside the sheet lands on the clear root: it goes on to
         /// the app's window.
         override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
             let hit = super.hitTest(point, with: event)
-            return isLiveBehind && (hit === self || hit === rootViewController?.view) ? nil : hit
+            return reachesApp && (hit === self || hit === rootViewController?.view) ? nil : hit
         }
 
         /// Takes what the app's tree handed over, when the menu opens and at each change.
@@ -124,45 +151,116 @@
             overrideUserInterfaceStyle = environment.colorScheme == .dark ? .dark : .light
         }
 
-        private func remove() {
-            isHidden = true
-            rootViewController = nil
-            below?.makeKey()
+        /// Closes once nothing of the menu's is on its way in or out, so that a question or a sheet that is still
+        /// closing finishes first.
+        func close() {
+            var next = rootViewController?.presentedViewController
+            guard next != nil else { return leave() } // no sheet on the screen to wait for
+            while let controller = next {
+                if controller.isBeingPresented || controller.isBeingDismissed,
+                   let transition = controller.transitionCoordinator {
+                    transition.animate(alongsideTransition: nil) { [weak self] _ in
+                        Task { @MainActor in self?.close() }
+                    }
+                    return
+                }
+                next = controller.presentedViewController
+            }
+            model.isClosing = true
+        }
+
+        private func leave() {
+            let leaving = leaving
+            self.leaving = nil
+            leaving?()
         }
     }
 
-    /// What an open menu follows: the app's environment as it changes.
+    /// What an open menu follows: the app's environment as it changes, the height the sheet rests at, and whether the
+    /// app's code asked it to close.
     @Observable
     @MainActor
     final class MenuModel {
         var environment: EnvironmentValues
+        var detent: PresentationDetent
+        var isClosing = false
 
-        init(environment: EnvironmentValues) {
+        init(environment: EnvironmentValues, detent: PresentationDetent) {
             self.environment = environment
+            self.detent = detent
         }
     }
 
-    /// The window's clear root, which puts up the system's sheet as soon as it is there.
+    /// The window's clear root, which puts up the system's sheet as soon as it knows how tall to.
     private struct MenuHost: View {
         let menu: Shadowfax
-        let model: MenuModel
+        @Bindable var model: MenuModel
+        /// The app's heights. Nil with none: the rows say how tall the sheet rests.
+        let heights: Set<PresentationDetent>?
+        let liveHeight: PresentationDetent?
+        /// The most a sheet can show of rows.
+        let room: CGFloat
         let closed: () -> Void
         @State private var isShown = false
+        /// The height the rows need, where they fit and the app gave no heights.
+        @State private var fitted: CGFloat?
+        @State private var measured: CGFloat?
 
         var body: some View {
-            Color.clear
-                .ignoresSafeArea()
-                .onAppear { isShown = true }
-                .sheet(isPresented: $isShown, onDismiss: closed) {
-                    // shortcut: with no heights from the app, the system's full height, also for a menu of one row,
-                    // which the boards draw low. The real thing sizes the sheet to what is in it.
-                    MenuView(menu: menu) { isShown = false }
-                        .presentationDetents(menu.detents)
-                        .presentationBackgroundInteraction(menu.backgroundInteraction)
+            ZStack {
+                Color.clear
+                    .ignoresSafeArea()
+                    .onAppear { isShown = heights != nil }
+                    .sheet(isPresented: $isShown, onDismiss: closed) {
+                        menu.surround(AnyView(MenuView(menu: menu) { isShown = false }))
+                            .presentationDetents(detents, selection: $model.detent)
+                            .presentationBackgroundInteraction(liveHeight.map { .enabled(upThrough: $0) } ?? .automatic)
+                            .presentationContentInteraction(.scrolls)
+                    }
+                if heights == nil, !isShown {
+                    measure
                 }
-                // The app's environment, its own objects too. It is set here, outside `.sheet`, so that the sheet and
-                // what is in it set what belongs to their own trees over it.
-                .environment(\.self, model.environment)
+            }
+            .onChange(of: model.isClosing) { isShown = false }
+            // The app's environment, its own objects too. It is set here, outside `.sheet`, so that the sheet and
+            // what is in it set what belongs to their own trees over it.
+            .environment(\.self, model.environment)
+        }
+
+        private var detents: Set<PresentationDetent> {
+            heights ?? fitted.map { [.height($0), .large] } ?? [.large]
+        }
+
+        /// The menu laid out and not seen, so that the sheet opens at the height its rows need, at once.
+        ///
+        /// shortcut: the rows are made once more for it, and their `onAppear` and `task` run in it too. The real thing
+        /// measures the sheet's own rows, which SwiftUI's sheet can't before it is up.
+        private var measure: some View {
+            menu.surround(AnyView(MenuView(menu: menu, close: {}, measured: { height in
+                let first = measured == nil
+                measured = height
+                // On the next turn: the list may say more than one height while it fills.
+                if first {
+                    Task { show() }
+                }
+            })))
+            .hidden()
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+            // Should no height ever be told, the menu opens all the same, in full.
+            .task {
+                try? await Task.sleep(for: .milliseconds(500))
+                show()
+            }
+        }
+
+        private func show() {
+            guard !isShown, !model.isClosing else { return }
+            if let measured, measured < room {
+                fitted = measured
+                model.detent = .height(measured)
+            }
+            isShown = true
         }
     }
 #endif

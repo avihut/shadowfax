@@ -64,12 +64,20 @@ public struct SliderRow: View {
 
     @ViewBuilder
     private var slider: some View {
-        let moved = Binding(get: { value }, set: { value = Self.rounded($0) })
+        let moved = Binding(get: { value }, set: { value = Self.rounded(Self.stepped($0, by: step, in: range)) })
         if let step {
             Slider(value: moved, in: range, step: step)
         } else {
             Slider(value: moved, in: range)
         }
+    }
+
+    /// The nearest place on the steps, counted from the lower end. iOS 26.0 is reported to leave a slider's `step`
+    /// out, so the row holds to it itself.
+    static func stepped(_ value: Double, by step: Double?, in range: ClosedRange<Double>) -> Double {
+        guard let step, step > 0 else { return value }
+        let steps = ((value - range.lowerBound) / step).rounded()
+        return min(max(range.lowerBound + steps * step, range.lowerBound), range.upperBound)
     }
 
     /// Takes off what binary arithmetic leaves behind, so that a slider moved back to the app's own default writes

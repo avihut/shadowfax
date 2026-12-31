@@ -4,7 +4,7 @@ import SwiftUI
 import Testing
 
 /// Counts who is listening, so that a test can say the lock's listener is gone and not only silent.
-private final class CountingCenter: NotificationCenter, @unchecked Sendable {
+final class CountingCenter: NotificationCenter, @unchecked Sendable {
     nonisolated(unsafe) var listeners = 0 // every test is on the main actor
 
     override func addObserver(
