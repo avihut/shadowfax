@@ -6,7 +6,8 @@
     /// `-TrailLogOver sheet|cover|alert` puts that over the trips at launch. `-TrailLogNoShake YES` and
     /// `-TrailLogNoRows YES` leave the shake or the rows out of the menu. `-TrailLogField YES` puts a text field
     /// over the trips, `-TrailLogData YES` gives the app a SwiftData store and the menu a row that uses it, and
-    /// `-TrailLogLeft YES` counts what a closed menu leaves in memory.
+    /// `-TrailLogLeft YES` counts what a closed menu leaves in memory. `-TrailLogWakes YES` counts how often the
+    /// app wakes while nothing is going on, and `-TrailLogWakesControl YES` gives it a timer of its own to count.
     struct TapsSetup: ViewModifier {
         static var hasNoShake: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogNoShake")
@@ -24,6 +25,10 @@
             UserDefaults.standard.bool(forKey: "TrailLogLeft")
         }
 
+        static var countsWakes: Bool {
+            UserDefaults.standard.bool(forKey: "TrailLogWakes")
+        }
+
         static var canTurnDark: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogCanTurnDark")
         }
@@ -35,6 +40,7 @@
         @State private var isAlert = false
         @State private var text = ""
         @State private var left = -1
+        @State private var wakes = -1
 
         func body(content: Content) -> some View {
             withStore(content)
@@ -82,6 +88,15 @@
                     .padding()
                     .accessibilityIdentifier("trips.countLeft")
             }
+            if Self.countsWakes {
+                Button("Wakes: \(wakes)") {
+                    wakes = -1 // so an old count is never read for a new one
+                    Task { wakes = await TapsWakes.count() }
+                }
+                .buttonStyle(.glass)
+                .padding()
+                .accessibilityIdentifier("trips.countWakes")
+            }
         }
 
         private func under(_ title: LocalizedStringKey, done: @escaping () -> Void) -> some View {
@@ -92,6 +107,28 @@
                             .accessibilityIdentifier("over.done")
                     }
             }
+        }
+    }
+
+    /// Counts how often the main run loop wakes in three seconds. It waits three seconds first, for what the tap
+    /// that asked has set going to be over.
+    @MainActor
+    enum TapsWakes {
+        static func count() async -> Int {
+            try? await Task.sleep(for: .seconds(3))
+            // Twenty wakes a second, to show that the count can go up.
+            let control = UserDefaults.standard.bool(forKey: "TrailLogWakesControl")
+                ? Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in }
+                : nil
+            var wakes = 0
+            let observer = CFRunLoopObserverCreateWithHandler(
+                nil, CFRunLoopActivity.afterWaiting.rawValue, true, 0,
+            ) { _, _ in wakes += 1 }
+            CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+            try? await Task.sleep(for: .seconds(3))
+            CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes)
+            control?.invalidate()
+            return wakes
         }
     }
 

@@ -120,19 +120,17 @@ final class TrailLogTaps: XCTestCase {
 
         shake()
 
-        // iOS may ask to undo the typing, the menu may open, or both. The results say which it was.
+        // The menu opens. iOS may ask to undo the typing as well, and the results say whether it did.
         let close = app.buttons["menu.close"]
         let opened = close.waitForExistence(timeout: 10)
         let asked = app.alerts.firstMatch.exists
         let question = asked ? app.alerts.firstMatch.label : "none"
         note("shake-while-typing", "menu opened: \(opened), system question: \(question)")
         picture("shake-while-typing")
-        XCTAssertTrue(opened || asked)
+        XCTAssertTrue(opened)
 
-        if opened {
-            close.tap()
-            XCTAssertTrue(close.waitForNonExistence(timeout: 10))
-        }
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 10))
         if app.alerts.firstMatch.waitForExistence(timeout: 2) {
             note("shake-while-typing-after", "a system question was up after the menu: \(app.alerts.firstMatch.label)")
             app.alerts.buttons["Cancel"].tap()
@@ -184,6 +182,8 @@ final class TrailLogTaps: XCTestCase {
 
         app.buttons["menu.turnDark"].tap()
         pause()
+        // Still the menu: the app's own dark screen would pass the check below too.
+        XCTAssertTrue(app.buttons["menu.close"].exists)
         picture("menu-dark")
         XCTAssertLessThan(brightnessUnderTheRows(), 0.3)
     }
@@ -238,6 +238,44 @@ final class TrailLogTaps: XCTestCase {
         XCTAssertTrue(under.exists)
         under.tap()
         XCTAssertTrue(under.waitForNonExistence(timeout: 10))
+    }
+}
+
+/// What runs while the menu is closed.
+@MainActor
+extension TrailLogTaps {
+    /// Nothing of the package wakes the app while the menu is closed, attached and never opened, or closed again.
+    /// The app counts how often its main run loop wakes in three quiet seconds, and this test only sleeps meanwhile,
+    /// since every question it asks wakes the app. A timer of 20 a second is counted too, so the count is known to
+    /// go up: the limits sit far from its 60, and from the few wakes of a quiet app.
+    ///
+    /// It can't see work on another thread, an observer that is never called, or work done once and over before the
+    /// counting starts.
+    func testNothingWakesTheAppWhileTheMenuIsClosed() {
+        let app = launched("-TrailLogWakes", "YES")
+        let neverOpened = wakes(app)
+
+        openByShake(app)
+        app.buttons["menu.close"].tap()
+        XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
+        let closedAgain = wakes(app)
+
+        let withATimer = wakes(launched("-TrailLogWakes", "YES", "-TrailLogWakesControl", "YES"))
+
+        note("wakes", "never opened: \(neverOpened), closed again: \(closedAgain), with a timer: \(withATimer)")
+        XCTAssertLessThan(neverOpened, 20)
+        XCTAssertLessThan(closedAgain, 20)
+        XCTAssertGreaterThan(withATimer, 40)
+    }
+
+    private func wakes(_ app: XCUIApplication) -> Int {
+        let button = app.buttons["trips.countWakes"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        button.tap()
+        Thread.sleep(forTimeInterval: 10)
+        let count = Int(button.label.split(separator: " ").last ?? "") ?? -1
+        XCTAssertGreaterThanOrEqual(count, 0, "no count: \(button.label)")
+        return count
     }
 }
 
