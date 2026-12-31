@@ -69,3 +69,22 @@ struct SheetTests {
         #expect(!Shadowfax {}.sheet(heights: [.medium]).isLiveBehind)
     }
 }
+
+@MainActor
+struct SliderTravelTests {
+    private func travel(_ step: Double?, _ range: ClosedRange<Double> = 0 ... 1) -> SliderRow.Travel {
+        SliderRow.travel(step: step, in: range)
+    }
+
+    @Test func `a slider with nowhere to go is not handed to SwiftUI`() {
+        #expect(travel(nil, 5 ... 5) == .none)
+        #expect(travel(1, 5 ... 5) == .none)
+        #expect(travel(2) == .none)
+        #expect(travel(nil) == .free)
+        #expect(travel(0) == .free)
+        #expect(travel(-1) == .free)
+        #expect(travel(0.5) == .steps(0.5))
+        #expect(travel(1) == .steps(1))
+        #expect(travel(Double(3) * 0.1, 0 ... 0.3) == .steps(0.3))
+    }
+}

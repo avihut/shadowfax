@@ -8,14 +8,14 @@ Its taps are in `ParityTaps.swift`.
 
 | What an app needs | How it gets it | What shows it |
 | --- | --- | --- |
-| Slow animations, on every window, kept across launches | `SlowAnimations()`, from `ShadowfaxDiagnostics` | Tap `testKeptSwitchesLastAcrossALaunchAndOneResetPutsThemBack`: every window's speed, the menu's own too, after a new launch. Test `SlowAnimationsTests` |
+| Slow animations: sheets and pushes, in every window, kept across launches | `SlowAnimations()`, from `ShadowfaxDiagnostics`. A fifth of their speed | Taps `testKeptSwitchesLastAcrossALaunch` and `testOneResetPutsKeptSwitchesBack`: every window's speed, the menu's own too. Test `SlowAnimationsTests`. **Not slowed**, as measured on an iOS 27.2 simulator: a view moved by `withAnimation`, and whatever is drawn frame by frame. That was one kind of animation in one test (`testHowFarSlowAnimationsHoldsBackAnAnimationOfTheAppsOwn`), not all of SwiftUI |
 | Build and device: version, build, iPhone model, iOS, and a Copy row with the app's own lines | `BuildInfo { [ … ] }` | Tap `testBuildAndDeviceIsCopiedSaysSoAndTheAppsOwnLookReachesTheRows`. Test `BuildInfoTests` |
 | "Copied" for a moment after a copy, to VoiceOver too | `BuildInfo`'s Copy row | The same tap, for the words on the row. That VoiceOver says them was not heard: the row posts an announcement |
 | The menu opens at launch by an argument | `LaunchArgument()` | Tap `testALowMenuScrollsAndItsGrabberMakesItTaller`, which starts that way. Test `LaunchArgumentTests` |
 | The menu closes, and then the app starts its screens over | `menu.close { … }` | Tap `testTheMenuClosesAndThenTheAppStartsItsScreensOver`, from a question and from a sheet. Test `CloseTests`, with no menu up too |
 | A shake held off on one screen, but not under what lies over it | `Shake(unless: { … })` | Tap `testAShakeIsHeldOffOnAScreenButNotUnderWhatLiesOverIt`: a sheet, a cover and an alert |
-| A switch kept across launches, which a screen follows while it is up | `KeptSwitch` | Taps `testAScreenFollowsAKeptSwitchWhileItIsUp` and `testKeptSwitchesLastAcrossALaunchAndOneResetPutsThemBack`. Test `KeptSwitchTests` |
-| One reset of all the menu keeps, with a place for the app's own steps | `ResetEverything { … }`, or `Shadowfax.resetKept()` | Tap `testKeptSwitchesLastAcrossALaunchAndOneResetPutsThemBack`. Test `KeptSwitchTests`, for the order |
+| A switch kept across launches, which a screen follows while it is up | `KeptSwitch` | Taps `testAScreenFollowsAKeptSwitchWhileItIsUp` and `testKeptSwitchesLastAcrossALaunch`. Test `KeptSwitchTests` |
+| One reset of all the menu keeps, with a place for the app's own steps | `ResetEverything { … }`, or `Shadowfax.resetKept()` | Tap `testOneResetPutsKeptSwitchesBack`. Test `KeptSwitchTests`, for the order |
 | The app's own modifiers around the whole menu | `.around { … }` | Tap `testBuildAndDeviceIsCopiedSaysSoAndTheAppsOwnLookReachesTheRows`: a value of the app's reaches a row |
 | Row texts from the app's String Catalog, right to left, the app's identifiers as they are | Nothing to do: the rows are the app's own views | Tap `testTheMenuSpeaksTheAppsLanguageRightToLeft`, in Hebrew |
 | Scrolling a low menu scrolls it, and only its grabber makes it taller | `.sheet(heights:)` | Tap `testALowMenuScrollsAndItsGrabberMakesItTaller` |

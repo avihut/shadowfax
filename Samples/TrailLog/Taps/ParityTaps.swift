@@ -21,6 +21,8 @@ extension ParityTaps {
         let top = close.frame.minY
         XCTAssertGreaterThan(top, app.frame.height * 0.35)
         XCTAssertTrue(trip.exists && trip.isHittable, "the app is live behind it")
+        let whereTheTripIs = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: trip.frame.midX, dy: trip.frame.midY))
         picture("tools-low")
 
         let ask = app.buttons["tools.startOver"]
@@ -31,9 +33,18 @@ extension ParityTaps {
         ask.tap()
         let confirm = app.buttons["tools.startOver.confirm"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        XCTAssertFalse(trip.exists, "the app is reached under a question")
-        app.navigationBars["Trail tools"].tap() // beside the question, which puts it away
+        // Looked at twice, to tell an answer that only came late from one that is wrong.
+        let atOnce = trip.exists
+        pause()
+        let atRest = trip.exists
+        note("under-a-question", "the test sees the trip under the question: at once \(atOnce), at rest \(atRest)")
+        picture("tools-question")
+        // A touch where the trip is puts the question away, and does no more.
+        whereTheTripIs.tap()
         XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
+        pause()
+        XCTAssertTrue(app.navigationBars["Trips"].exists, "a touch under a question opened the trip")
+        XCTAssertFalse(atRest, "the app is reached under a question")
         XCTAssertTrue(trip.waitForExistence(timeout: 5))
 
         pullUp(app, "Trail tools")
@@ -78,7 +89,7 @@ extension ParityTaps {
 
     /// The switches are kept across a launch: the screens follow one, and every window the other, the menu's own too,
     /// which opens later. One reset puts both back.
-    func testKeptSwitchesLastAcrossALaunchAndOneResetPutsThemBack() {
+    func testKeptSwitchesLastAcrossALaunch() {
         turnSlowAnimationsOffShouldThisFail()
         let arguments = ["-openDebugMenu", "YES", "-TrailLogSpeeds", "YES"]
         var app = launched(arguments)
@@ -87,15 +98,22 @@ extension ParityTaps {
         pullUp(app, "Trail tools")
         let speeds = app.buttons["tools.speeds"]
         speeds.tap()
-        XCTAssertFalse(speeds.label.contains("0.1"), speeds.label)
+        XCTAssertFalse(speeds.label.contains("0.2"), speeds.label)
 
-        flip(app.switches["menu.slowAnimations"])
-        speeds.tap()
-        XCTAssertTrue(isSlowed(speeds), speeds.label)
+        // The other switch first: everything after the slow one takes five times as long.
         let markers = app.switches["tools.markers"]
         scroll(app, to: markers)
         flip(markers)
         XCTAssertTrue(says(markers, "1"))
+        app.terminate()
+        app = launched(arguments)
+        XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 30))
+        pause()
+        pullUp(app, "Trail tools")
+        let slow = app.switches["menu.slowAnimations"]
+        flip(slow)
+        app.buttons["tools.speeds"].tap()
+        XCTAssertTrue(isSlowed(app.buttons["tools.speeds"]), app.buttons["tools.speeds"].label)
 
         app.terminate()
         app = launched(arguments)
@@ -105,6 +123,26 @@ extension ParityTaps {
         app.buttons["tools.speeds"].tap()
         XCTAssertTrue(isSlowed(app.buttons["tools.speeds"]), app.buttons["tools.speeds"].label)
         picture("tools-slowed")
+
+        // Left as it was found.
+        flip(app.switches["menu.slowAnimations"])
+        let kept = app.switches["tools.markers"]
+        scroll(app, to: kept)
+        XCTAssertTrue(says(kept, "1"), "the markers switch wasn't kept")
+        flip(kept)
+    }
+
+    func testOneResetPutsKeptSwitchesBack() {
+        turnSlowAnimationsOffShouldThisFail()
+        let app = launched("-openDebugMenu", "YES", "-TrailLogSpeeds", "YES")
+        XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10))
+        pause()
+        pullUp(app, "Trail tools")
+        let markers = app.switches["tools.markers"]
+        flip(app.switches["menu.slowAnimations"])
+        scroll(app, to: markers)
+        flip(markers)
+        XCTAssertTrue(says(markers, "1"))
 
         let reset = app.buttons["menu.reset"]
         scroll(app, to: reset)
@@ -123,7 +161,7 @@ extension ParityTaps {
         pause()
         pullUp(app, "Trail tools")
         app.buttons["tools.speeds"].tap()
-        XCTAssertFalse(app.buttons["tools.speeds"].label.contains("0.1"), app.buttons["tools.speeds"].label)
+        XCTAssertFalse(app.buttons["tools.speeds"].label.contains("0.2"), app.buttons["tools.speeds"].label)
         XCTAssertTrue(says(app.switches["menu.slowAnimations"], "0"))
     }
 
@@ -295,101 +333,12 @@ extension ParityTaps {
         let app = launched("-TrailLogFlatSlider", "YES")
         openByShake(app)
 
-        XCTAssertTrue(app.staticTexts["menu.flat.value"].waitForExistence(timeout: 5))
+        let value = app.staticTexts["menu.flat.value"]
+        XCTAssertTrue(value.waitForExistence(timeout: 5))
+        XCTAssertTrue(says(value, "5.0"), value.label)
+        XCTAssertFalse(app.sliders["menu.flat"].isEnabled, "the slider can be moved")
         picture("flat-slider")
         app.buttons["menu.close"].tap()
         XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
-    }
-}
-
-/// How these tests move about and read the screen.
-@MainActor
-extension XCTestCase {
-    /// Pulls the sheet up by its bar, where the grabber is.
-    func pullUp(_ app: XCUIApplication, _ title: String) {
-        let bar = app.navigationBars[title]
-        bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).press(
-            forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)),
-        )
-        pause()
-    }
-
-    /// Down a low menu, by a drag that stays inside it.
-    func scroll(_ app: XCUIApplication, to element: XCUIElement, from: Double, to: Double) {
-        // It stops at the first yes: a `for … where` would ask all 20 times, and drag only on a no.
-        for _ in 1 ... 20 {
-            if element.exists, element.isHittable {
-                break
-            }
-            drag(app, from: from, to: to)
-        }
-        XCTAssertTrue(element.isHittable, "\(element) is not on the screen")
-    }
-
-    /// A kept switch outlives its test: with slow animations left on, every test after it would crawl.
-    func turnSlowAnimationsOffShouldThisFail() {
-        addTeardownBlock { @MainActor in
-            guard self.testRun?.hasSucceeded == false else { return }
-            let app = self.launched("-openDebugMenu", "YES")
-            XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 60))
-            self.pause()
-            self.pullUp(app, "Trail tools")
-            let slow = app.switches["menu.slowAnimations"]
-            if slow.value as? String == "1" {
-                self.flip(slow)
-            }
-        }
-    }
-
-    /// Every window's speed is a tenth.
-    func isSlowed(_ speeds: XCUIElement) -> Bool {
-        let read = speeds.label.split(separator: " ").dropFirst()
-        return !read.isEmpty && read.allSatisfy { $0 == "0.1" }
-    }
-
-    /// The image's pixels from black, 0, to white, row by row from the top.
-    func grays(_ image: CGImage) -> [UInt8] {
-        let width = image.width, height = image.height
-        var pixels = [UInt8](repeating: 0, count: width * height)
-        pixels.withUnsafeMutableBytes { bytes in
-            CGContext(
-                data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
-                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue,
-            )?.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-        }
-        return pixels
-    }
-
-    /// How far the black square has come along the white track, in hundredths of its way, as the screen shows it
-    /// now, taken of the whole screen. Minus one where the square is not seen.
-    func howFarAcross(_ track: CGRect, screenWidth: CGFloat) -> Int {
-        guard let screen = XCUIScreen.main.screenshot().image.cgImage else { return -1 }
-        let scale = CGFloat(screen.width) / screenWidth
-        let line = CGRect(x: track.minX * scale, y: track.midY * scale, width: track.width * scale, height: 1)
-        guard let row = screen.cropping(to: line), let first = grays(row).firstIndex(where: { $0 < 60 }) else {
-            return -1
-        }
-        // The square is 20 points of the track's 220.
-        return Int((CGFloat(first) / scale / (track.width - 20) * 100).rounded())
-    }
-
-    /// Whether the text drawn in `element` ends, at its right, in a mark that stands only in the upper part of the
-    /// line, such as a degree sign, and begins with one that reaches its foot.
-    func endsInASmallSign(_ element: XCUIElement) -> Bool {
-        guard let image = element.screenshot().image.cgImage else { return false }
-        let width = image.width, height = image.height
-        let pixels = grays(image)
-        // The first pixel is the row's own background.
-        let ink = (0 ..< width * height).filter { abs(Int(pixels[$0]) - Int(pixels[0])) > 60 }
-        let columns = ink.map { $0 % width }, lines = ink.map { $0 / width }
-        guard let left = columns.min(), let right = columns.max(), let top = lines.min(), let foot = lines.max(),
-              right > left
-        else { return false }
-        func lowest(_ columns: ClosedRange<Int>) -> Int {
-            ink.filter { columns.contains($0 % width) }.map { $0 / width }.max() ?? 0
-        }
-        let edge = (right - left) / 6
-        let middle = top + (foot - top) * 3 / 4
-        return lowest(left ... left + edge) > middle && lowest(right - edge ... right) < middle
     }
 }

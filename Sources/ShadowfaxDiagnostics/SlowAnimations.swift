@@ -6,16 +6,19 @@ import SwiftUI
     import UIKit
 #endif
 
-/// A switch that slows every window's animations to a tenth, those that open later too. It stays on from one launch
-/// to the next until it is turned off.
+/// A switch that slows every window's animations to a fifth of their speed, such as sheets and pushes, in windows
+/// that open later too. It stays on from one launch to the next until it is turned off.
 ///
 /// ```swift
 /// SlowAnimations()
 /// ```
 ///
 /// With it off, nothing of it runs and no window is touched. With it on, one observer is left while the menu is closed:
-/// it hears of a window that comes up, to slow it too, and runs at no other time. An animation that SwiftUI draws frame
-/// by frame itself is not slowed.
+/// it hears of a window that comes up, to slow it too, and runs at no other time.
+///
+/// It sets the speed of each window's layer, and not everything goes by that. Measured on an iOS 27.2 simulator, a view
+/// moved by `withAnimation` keeps its speed, and so does whatever is drawn frame by frame. That was one kind of
+/// animation in one test, not all of SwiftUI.
 ///
 /// In a customer's install nothing is read and nothing is slowed, whatever was left on.
 public struct SlowAnimations: DebugExtension {
@@ -35,6 +38,7 @@ public struct SlowAnimations: DebugExtension {
     public var rows: some View {
         Toggle(isOn: Bindable(slow).isOn) {
             Text(DiagnosticsWords.slowAnimations)
+            Text(DiagnosticsWords.slowAnimationsDetail)
         }
         .accessibilityIdentifier("menu.slowAnimations")
     }
@@ -96,7 +100,7 @@ final class SlowWindows {
         ) { one, isSlow in
             let all = UIApplication.shared.connectedScenes.flatMap { ($0 as? UIWindowScene)?.windows ?? [] }
             for window in (one as? UIWindow).map({ [$0] }) ?? all {
-                window.layer.speed = isSlow ? 0.1 : 1
+                window.layer.speed = isSlow ? 0.2 : 1
             }
         }
     }

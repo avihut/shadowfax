@@ -22,7 +22,7 @@ struct WordsTests {
         Words.resetEverything, Words.resetQuestion, Words.resetDetail, Words.reset,
         DiagnosticsWords.slowAnimations, DiagnosticsWords.buildAndDevice, DiagnosticsWords.version,
         DiagnosticsWords.number, DiagnosticsWords.model, DiagnosticsWords.system, DiagnosticsWords.copyBuild,
-        DiagnosticsWords.copied,
+        DiagnosticsWords.copied, DiagnosticsWords.slowAnimationsDetail,
     ]
 
     @Test func `the catalog an app copies holds exactly the words the package asks for`() throws {

@@ -125,7 +125,14 @@
         /// The app behind takes touches and is there for VoiceOver only while the sheet rests at the height it is live
         /// behind, with no question or sheet of a row's over it.
         private var reachesApp: Bool {
-            model.detent == liveHeight && rootViewController?.presentedViewController?.presentedViewController == nil
+            model.detent == liveHeight && rootViewController?.presentedViewController?.hasPutSomethingUp != true
+        }
+
+        /// A question or a sheet over the menu's comes and goes as views of this window. iOS is told, so that it
+        /// asks again whether the app can be reached.
+        override func didAddSubview(_ subview: UIView) {
+            super.didAddSubview(subview)
+            UIAccessibility.post(notification: .layoutChanged, argument: nil)
         }
 
         /// It is asked for each time, since the height and what is over the sheet change while the menu is up.
@@ -179,6 +186,14 @@
         }
     }
 
+    private extension UIViewController {
+        /// Whether this one, or any it holds, has put something up. A question is not always put up by the sheet
+        /// itself: a controller inside it may do it, and the sheet's own `presentedViewController` then says nothing.
+        var hasPutSomethingUp: Bool {
+            presentedViewController != nil || children.contains { $0.hasPutSomethingUp }
+        }
+    }
+
     /// What an open menu follows: the app's environment as it changes, the height the sheet rests at, and whether the
     /// app's code asked it to close.
     @Observable
@@ -216,6 +231,8 @@
                         .presentationContentInteraction(.scrolls)
                 }
                 .onChange(of: model.isClosing) { isShown = false }
+                // As above: whether the app can be reached goes by the height too.
+                .onChange(of: model.detent) { UIAccessibility.post(notification: .layoutChanged, argument: nil) }
                 // The app's environment, its own objects too. It is set here, outside `.sheet`, so that the sheet and
                 // what is in it set what belongs to their own trees over it.
                 .environment(\.self, model.environment)

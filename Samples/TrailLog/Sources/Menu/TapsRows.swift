@@ -85,7 +85,7 @@
         }
     }
 
-    /// Says each window's speed, when it is pressed: 1 as the system has it, 0.1 slowed.
+    /// Says each window's speed, when it is pressed: 1 as the system has it, 0.2 slowed.
     private struct TapsSpeedsRow: View {
         @State private var speeds = "not read"
 

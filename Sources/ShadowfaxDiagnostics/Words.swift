@@ -8,6 +8,10 @@ enum DiagnosticsWords {
         LocalizedStringResource("Slow animations", table: table)
     }
 
+    static var slowAnimationsDetail: LocalizedStringResource {
+        LocalizedStringResource("Sheets and pushes, at a fifth of their speed", table: table)
+    }
+
     static var buildAndDevice: LocalizedStringResource {
         LocalizedStringResource("Build and device", table: table)
     }

@@ -193,6 +193,18 @@
         }
       }
     },
+    "Sheets and pushes, at a fifth of their speed" : {
+      "comment" : "Trail Log's Hebrew for this word of the package's.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "גיליונות ומעברי מסך, בחמישית מהמהירות"
+          }
+        }
+      }
+    },
     "Slow animations" : {
       "comment" : "Trail Log's Hebrew for this word of the package's.",
       "extractionState" : "manual",

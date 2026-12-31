@@ -233,6 +233,7 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.6: a launch argument opens the menu. Running one action from an argument or a link, which the spec lists for the first version, is not built.
 - V1.6: `KeptSwitch` keeps a yes or no. A choice or a number that an app wants kept has no ready-made way.
 - V1.6: `Shake(unless:)` can't hold the shake off on a screen that is itself a sheet or a cover: whatever is presented over the app's root counts as lying over the screen.
+- V1.6: slow animations slows what goes by a window layer's speed, such as sheets and pushes. A view moved by `withAnimation` keeps its speed (iOS 27.2, simulator, one kind of animation in one test), and so does whatever is drawn frame by frame. V1.7's guide says so. Slowing SwiftUI's own animations is for after version 1, only if the owner asks for it.
 
 ## Done
 
