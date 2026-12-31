@@ -37,6 +37,11 @@ public final class Shadowfax {
     private(set) var presented: AnyObject?
     private var isAttached = false
     private let lock: SecondLock
+    /// Whether the second lock lets what an app calls from its own code do anything. Not while it has no answer.
+    var mayStart: Bool {
+        lock.isOpen == true
+    }
+
     /// ``open()`` was called while the lock had no answer yet.
     private var wantsOpen = false
 

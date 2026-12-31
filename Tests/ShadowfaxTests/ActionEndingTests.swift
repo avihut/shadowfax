@@ -31,9 +31,7 @@ struct ActionEndingSaidTests {
     }
 
     @Test func `a row in no menu says nothing over the app`() async {
-        let outside = ActionRuns(note: RunningNote(kept: emptyKept()), isMenu: false)
-
-        #expect(await !isSaid(failed, sayingAll: true, by: outside))
+        #expect(await !isSaid(failed, sayingAll: true, by: ActionRuns(note: nil)))
     }
 
     @Test func `an error that closes the menu waits for it, is said, and then what follows runs`() async {
@@ -83,12 +81,60 @@ struct ActionEndingSaidTests {
         #expect(said.file == file)
         #expect(Ending(.interrupted, done: "a", failed: "b", id: "menu.export") == nil)
     }
+}
 
-    @Test func `with nothing to show it from, sharing says so and removes nothing`() throws {
+/// Sharing from outside the menu: what the second lock and the app say.
+@MainActor
+struct ShareFromOutsideTests {
+    /// Attached, and let through or shut by the second lock.
+    private func menu(isLetIn: Bool) -> Shadowfax {
+        let source = SecondLock.Source(
+            atOnce: { isLetIn ? .simulator : .appStore },
+            asked: { nil },
+            center: NotificationCenter(),
+            cameToFront: Notification.Name("test.cameToFront"),
+            log: ShutLog { _ in },
+        )
+        let menu = Shadowfax(title: nil, lock: SecondLock(startsForCustomers: false, source: source)) {}
+        menu.attach()
+        return menu
+    }
+
+    @Test(arguments: [false, true])
+    func `once the sheet closes, the file is removed only when the app says so`(removing: Bool) throws {
+        let file = try aFile()
+        var shown: [URL] = []
+
+        let isShown = menu(isLetIn: true).share(file, removingAfterwards: removing) { url, closed in
+            shown.append(url)
+            closed()
+            return true
+        }
+
+        #expect(isShown)
+        #expect(shown == [file])
+        #expect(isThere(file) != removing)
+    }
+
+    @Test func `where the second lock is shut, nothing is shown and nothing removed`() throws {
+        let file = try aFile()
+        var asked = false
+
+        let isShown = menu(isLetIn: false).share(file, removingAfterwards: true) { _, closed in
+            asked = true
+            closed()
+            return true
+        }
+
+        #expect(!isShown && !asked)
+        #expect(isThere(file))
+    }
+
+    @Test func `with nothing to show it from, it says so and removes nothing`() throws {
         let file = try aFile()
 
         // On macOS there is never anything to show a share sheet from.
-        #expect(!Shadowfax {}.share(file, removingAfterwards: true))
+        #expect(!menu(isLetIn: true).share(file, removingAfterwards: true))
         #expect(isThere(file))
     }
 }

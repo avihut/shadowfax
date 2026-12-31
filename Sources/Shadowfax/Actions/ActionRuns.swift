@@ -26,9 +26,9 @@ final class ActionRun {
     /// The row has shown the ending in the menu, so it is gone at the next opening.
     @ObservationIgnored var isSeen = false
     private let id: String
-    private let note: RunningNote
+    private let note: RunningNote?
 
-    init(id: String, note: RunningNote, phase: Phase) {
+    init(id: String, note: RunningNote?, phase: Phase) {
         self.id = id
         self.note = note
         self.phase = phase
@@ -53,7 +53,7 @@ final class ActionRun {
         isStopping = false
         isSeen = false
         phase = .running
-        note.started(id)
+        note?.started(id)
         awake?.hold()
         task = Task {
             var failure: ActionFailure?
@@ -78,7 +78,7 @@ final class ActionRun {
                 }
             }
             awake?.release()
-            note.ended(id)
+            note?.ended(id)
             task = nil
             if case .idle = phase {
                 return
@@ -171,26 +171,26 @@ final class RunningNote {
 /// row asks for its own.
 @MainActor
 final class ActionRuns {
-    /// For a row that is on a screen of the app's own, in no menu. Its endings are only said by the row.
-    static let outsideMenus = ActionRuns(isMenu: false)
+    /// For a row that is on a screen of the app's own, in no menu. Its endings are only said by the row, and nothing
+    /// is kept on the phone for it: only an open menu has asked the second lock.
+    static let outsideMenus = ActionRuns(note: nil)
 
     /// Closes the menu, and is there only while it is up: the menu's view sets it.
     var close: (() -> Void)?
-    private let isMenu: Bool
-    private let note: RunningNote
+    /// Nil for the rows that are in no menu.
+    private let note: RunningNote?
     private var runs: [String: ActionRun] = [:]
     private var waiting: [CheckedContinuation<Void, Never>] = []
 
-    init(note: RunningNote = .standard, isMenu: Bool = true) {
+    init(note: RunningNote? = .standard) {
         self.note = note
-        self.isMenu = isMenu
     }
 
     subscript(id: String) -> ActionRun {
         if let run = runs[id] {
             return run
         }
-        let run = ActionRun(id: id, note: note, phase: note.wasRunning(id) ? .interrupted : .idle)
+        let run = ActionRun(id: id, note: note, phase: note?.wasRunning(id) == true ? .interrupted : .idle)
         runs[id] = run
         return run
     }
@@ -212,7 +212,7 @@ final class ActionRuns {
         } else {
             false
         }
-        if isMenu, close == nil, sayingAll || isFailure {
+        if note != nil, close == nil, sayingAll || isFailure {
             say()
         }
         failure?.then?()
