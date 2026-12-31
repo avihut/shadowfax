@@ -226,7 +226,6 @@ extension TrailLogTaps {
     }
 }
 
-/// How these tests move about.
 /// How every class of tap tests finds and presses things.
 @MainActor
 extension XCTestCase {
