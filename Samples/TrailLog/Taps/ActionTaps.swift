@@ -175,6 +175,7 @@ extension TrailLogTaps {
         app.activate()
         picture("share-asked-for-in-the-background")
         closeShareSheet(app)
+        XCTAssertTrue(says(shared, "true, shown, while away"), shared.label)
     }
 
     private func closeMenu(_ app: XCUIApplication) {

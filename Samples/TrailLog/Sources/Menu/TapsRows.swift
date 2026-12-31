@@ -54,11 +54,11 @@
             }
             .accessibilityIdentifier("menu.awake")
             ActionRow("Fail in a while", id: "menu.failLater", failed: "Couldn’t send") {
-                try await Task.sleep(for: .seconds(3))
+                try await Task.sleep(for: .seconds(8))
                 throw Refused()
             }
             ActionRow("Finish in a while", id: "menu.doneLater", done: "Finished") {
-                try await Task.sleep(for: .seconds(3))
+                try await Task.sleep(for: .seconds(8))
             }
             ActionRow(
                 "Ask first", id: "menu.ask", done: "Went on",

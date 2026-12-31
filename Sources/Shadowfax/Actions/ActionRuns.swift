@@ -177,6 +177,12 @@ final class ActionRuns {
 
     /// Closes the menu, and is there only while it is up: the menu's view sets it.
     var close: (() -> Void)?
+    /// An ending asked for the menu to close, and it hasn't yet.
+    private var isClosing = false
+    var isAskedToClose: Bool {
+        isClosing
+    }
+
     /// Nil for the rows that are in no menu.
     private let note: RunningNote?
     private var runs: [String: ActionRun] = [:]
@@ -193,6 +199,14 @@ final class ActionRuns {
         let run = ActionRun(id: id, note: note, phase: note?.wasRunning(id) == true ? .interrupted : .idle)
         runs[id] = run
         return run
+    }
+
+    /// A row has this ending on the screen, so it is gone at the next opening. Not while an ending closes the menu:
+    /// the row may be drawn once more on its way out, and nobody has read it.
+    func showed(_ run: ActionRun) {
+        if !isClosing {
+            run.isSeen = true
+        }
     }
 
     /// What follows a run's end.
@@ -222,6 +236,7 @@ final class ActionRuns {
     /// question or a sheet that is still closing finish first.
     private func closeMenu() async {
         guard let close else { return }
+        isClosing = true
         await withCheckedContinuation {
             waiting.append($0)
             close()
@@ -231,6 +246,7 @@ final class ActionRuns {
     /// The menu has closed.
     func menuClosed() {
         close = nil
+        isClosing = false
         for run in runs.values {
             run.forgetIfSeen()
         }

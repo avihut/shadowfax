@@ -49,13 +49,33 @@ struct ActionEndingSaidTests {
         #expect(steps == ["closing", "said", "then"])
     }
 
+    @Test func `an ending that closes the menu is not seen by the row drawn on the way out`() async {
+        let run = runs["menu.export"]
+        run.start { _ in throw Refusal() }
+        #expect(await soon { run.task == nil })
+        runs.close = {}
+        let ending = Task {
+            await runs.ended(run.phase, ActionFailure(closesMenu: true), sayingAll: true) {}
+        }
+        #expect(await soon { runs.isAskedToClose })
+
+        runs.showed(run)
+        runs.menuClosed()
+        await ending.value
+
+        #expect(run.phase.name == "failed Refusal()")
+        runs.showed(run) // and at the next opening it is read
+        runs.menuClosed()
+        #expect(run.phase.name == "idle")
+    }
+
     @Test func `an ending the row showed is gone at the next opening, and one it didn't stays`() async {
         let menu = Shadowfax {}
         let seen = menu.runs["menu.seen"], unseen = menu.runs["menu.unseen"]
         seen.start { _ in .done }
         unseen.start { _ in .done }
         #expect(await soon { seen.task == nil && unseen.task == nil })
-        seen.isSeen = true
+        menu.runs.showed(seen)
 
         menu.closed()
 

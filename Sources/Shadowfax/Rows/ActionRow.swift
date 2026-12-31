@@ -214,7 +214,7 @@ public struct ActionRow: View {
 
     /// A row that shows an ending has been seen.
     private func ended(_ run: ActionRun, @ViewBuilder row: () -> some View) -> some View {
-        row().onAppear { run.isSeen = true }
+        row().onAppear { runs.showed(run) }
     }
 
     private func press() {

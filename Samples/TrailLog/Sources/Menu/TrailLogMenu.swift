@@ -97,8 +97,10 @@
                     .accessibilityIdentifier("trips.shareOnce")
                 Button("Share later") {
                     Task {
-                        try? await Task.sleep(for: .seconds(3))
+                        try? await Task.sleep(for: .seconds(2))
+                        let isAway = UIApplication.shared.applicationState != .active
                         share(Self.file, removing: false)
+                        said += isAway ? ", while away" : ", in front"
                     }
                 }
                 .accessibilityIdentifier("trips.shareLater")
