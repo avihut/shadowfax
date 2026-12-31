@@ -1,8 +1,15 @@
 import XCTest
 
-/// The second menu and what an app with a menu of its own needs.
+/// The second menu and what an app with a menu of its own needs. A class of their own, so that they run in a job
+/// beside the others (tools/taps-part.sh).
+final class ParityTaps: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+}
+
 @MainActor
-extension TrailLogTaps {
+extension ParityTaps {
     /// At the lowest height the app is live behind the sheet, a scroll scrolls the menu, and only the grabber makes it
     /// taller. Not above that height, and not under a question, is the app reached.
     func testALowMenuScrollsAndItsGrabberMakesItTaller() {
@@ -295,9 +302,9 @@ extension TrailLogTaps {
     }
 }
 
-/// How these tests move about.
+/// How these tests move about and read the screen.
 @MainActor
-extension TrailLogTaps {
+extension XCTestCase {
     /// Pulls the sheet up by its bar, where the grabber is.
     func pullUp(_ app: XCUIApplication, _ title: String) {
         let bar = app.navigationBars[title]

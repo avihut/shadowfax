@@ -299,8 +299,8 @@ extension TrailLogTaps {
     }
 }
 
-/// What the tests share.
-extension TrailLogTaps {
+/// What every class of tap tests shares.
+extension XCTestCase {
     @MainActor
     func openByShake(_ app: XCUIApplication) {
         shake()

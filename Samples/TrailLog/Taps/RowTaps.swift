@@ -227,8 +227,9 @@ extension TrailLogTaps {
 }
 
 /// How these tests move about.
+/// How every class of tap tests finds and presses things.
 @MainActor
-extension TrailLogTaps {
+extension XCTestCase {
     func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }

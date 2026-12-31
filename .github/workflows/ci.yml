@@ -55,20 +55,25 @@ jobs:
       - *mise
       - run: mise run test
 
+  # The tap tests in two jobs side by side. tools/taps-part.sh says which classes each runs.
   taps:
     runs-on: xcode-27
     timeout-minutes: 45
+    strategy:
+      fail-fast: false # one red half mustn't take the other's evidence with it
+      matrix:
+        part: [1, 2]
     steps:
       - *checkout
       - *xcode
       - *mise
       # The image's own iPhone 17: a "Shadowfax" would be made anew on each run, and a new simulator is slow at first.
-      - run: mise run taps --sim "iPhone 17"
+      - run: mise run taps --sim "iPhone 17" --part "${{ matrix.part }}/${{ strategy.job-total }}"
       # The result bundle and the pictures taken out of it, after a failed run too.
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: taps-${{ github.run_attempt }}
+          name: taps-${{ matrix.part }}-${{ github.run_attempt }}
           path: .build/taps
           include-hidden-files: true # or nothing under .build is taken
           if-no-files-found: error # a tap run that left no result can't pass
