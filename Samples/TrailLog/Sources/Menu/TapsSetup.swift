@@ -112,6 +112,9 @@
                     if Self.countsStalls {
                         TapsStalls.start()
                     }
+                    if TapsUnder.isAsked {
+                        TapsUnder.start()
+                    }
                     // At each launch, so that a version an earlier run left on the pasteboard can't pass for a copy.
                     if Self.readsPasteboard {
                         UIPasteboard.general.string = "not the version"
@@ -170,6 +173,9 @@
                     .frame(width: 200)
                     .padding()
                     .accessibilityIdentifier("trips.field")
+            }
+            if TapsUnder.isAsked {
+                TapsUnderButton()
             }
             if Self.countsLeftovers {
                 Button("Left: \(left)") { left = TapsLeftovers.count }

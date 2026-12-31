@@ -24,6 +24,23 @@ extension XCTestCase {
         XCTAssertTrue(element.isHittable, "\(element) is not on the screen")
     }
 
+    /// The same question again at full height, to compare with, and then what the app saw under both.
+    func noteUnderAQuestionAtFullHeight(_ app: XCUIApplication) {
+        let ask = app.buttons["tools.startOver"], confirm = app.buttons["tools.startOver.confirm"].firstMatch
+        scroll(app, to: ask, from: 0.8, to: 0.5)
+        ask.tap()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        pause()
+        let atFull = app.buttons["trips.row.1"].exists
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5)).tap() // beside it: the question goes
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
+        app.buttons["menu.close"].tap()
+        XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
+        let under = app.buttons["trips.under"]
+        under.tap()
+        note("under-a-question-why", "at full height the test sees the trip: \(atFull)\n\(under.label)")
+    }
+
     /// A kept switch outlives its test: with slow animations left on, every test after it would crawl.
     func turnSlowAnimationsOffShouldThisFail() {
         addTeardownBlock { @MainActor in

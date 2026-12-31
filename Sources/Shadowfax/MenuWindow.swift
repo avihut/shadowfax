@@ -122,8 +122,9 @@
             fatalError("MenuWindow is made in code")
         }
 
-        /// The app behind takes touches and is there for VoiceOver only while the sheet rests at the height it is live
-        /// behind, with no question or sheet of a row's over it.
+        /// The app behind is to take touches and be there for VoiceOver only while the sheet rests at the height it is
+        /// live behind, with no question or sheet of a row's over it. Under a question touches don't get through, but
+        /// the tap test still finds the app's rows, so VoiceOver probably does too (not tried). Why isn't known.
         private var reachesApp: Bool {
             model.detent == liveHeight && rootViewController?.presentedViewController?.hasPutSomethingUp != true
         }

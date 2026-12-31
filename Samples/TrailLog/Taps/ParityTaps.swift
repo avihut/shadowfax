@@ -13,7 +13,7 @@ extension ParityTaps {
     /// At the lowest height the app is live behind the sheet, a scroll scrolls the menu, and only the grabber makes it
     /// taller. Not above that height, and not under a question, is the app reached.
     func testALowMenuScrollsAndItsGrabberMakesItTaller() {
-        let app = launched("-openDebugMenu", "YES")
+        let app = launched("-openDebugMenu", "YES", "-TrailLogUnder", "YES")
         let close = app.buttons["menu.close"], trip = app.buttons["trips.row.1"]
         XCTAssertTrue(close.waitForExistence(timeout: 10), "the launch argument opens it")
         XCTAssertTrue(app.navigationBars["Trail tools"].exists)
@@ -44,13 +44,15 @@ extension ParityTaps {
         XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
         pause()
         XCTAssertTrue(app.navigationBars["Trips"].exists, "a touch under a question opened the trip")
-        XCTAssertFalse(atRest, "the app is reached under a question")
         XCTAssertTrue(trip.waitForExistence(timeout: 5))
 
         pullUp(app, "Trail tools")
         XCTAssertLessThan(close.frame.minY, app.frame.height * 0.2)
         XCTAssertFalse(trip.exists, "the app is reached above the lowest height")
         picture("tools-pulled-up")
+
+        noteUnderAQuestionAtFullHeight(app)
+        XCTAssertFalse(atRest, "the app is reached under a question") // last, so that the note is made first
     }
 
     func testBuildAndDeviceIsCopiedSaysSoAndTheAppsOwnLookReachesTheRows() {
@@ -110,10 +112,8 @@ extension ParityTaps {
         XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 30))
         pause()
         pullUp(app, "Trail tools")
-        let slow = app.switches["menu.slowAnimations"]
-        flip(slow)
-        app.buttons["tools.speeds"].tap()
-        XCTAssertTrue(isSlowed(app.buttons["tools.speeds"]), app.buttons["tools.speeds"].label)
+        // Nothing more while it is on: XCTest waits a minute before and after nearly each step.
+        flip(app.switches["menu.slowAnimations"])
 
         app.terminate()
         app = launched(arguments)
@@ -126,6 +126,8 @@ extension ParityTaps {
 
         // Left as it was found.
         flip(app.switches["menu.slowAnimations"])
+        app.buttons["tools.speeds"].tap()
+        XCTAssertTrue(isAsUsual(app.buttons["tools.speeds"]), app.buttons["tools.speeds"].label)
         let kept = app.switches["tools.markers"]
         scroll(app, to: kept)
         XCTAssertTrue(says(kept, "1"), "the markers switch wasn't kept")
@@ -139,13 +141,20 @@ extension ParityTaps {
         pause()
         pullUp(app, "Trail tools")
         let markers = app.switches["tools.markers"]
-        flip(app.switches["menu.slowAnimations"])
         scroll(app, to: markers)
         flip(markers)
         XCTAssertTrue(says(markers, "1"))
 
+        // Slow animations last, and long swipes to the reset: while it is on, XCTest waits a minute before and after
+        // nearly each step.
+        flip(app.switches["menu.slowAnimations"])
         let reset = app.buttons["menu.reset"]
-        scroll(app, to: reset)
+        for _ in 1 ... 3 {
+            if reset.exists, reset.isHittable {
+                break
+            }
+            app.swipeUp(velocity: .fast)
+        }
         reset.tap()
         let confirm = app.buttons["menu.reset.confirm"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 30))

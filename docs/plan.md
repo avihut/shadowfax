@@ -163,6 +163,7 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.8, `Rows/ActionRow.swift:242` and `:295`, due with V1.7: the answer of `ShareSheet.show` is dropped, so Share on a row whose file is gone does nothing and says nothing.
 - V1.8, `Actions/OverTheApp.swift:13`, in the production pass: any scene in front is taken. On an iPad with two windows, or with a scene of the app's on an external display, the sheet or the alert can come up in the other one.
 - V1.8, `Actions/ActionRuns.swift:179` and `:237`, in the production pass: an iPad window closed with the menu up leaves `close` set, so later endings are not said over the app, and an error that closes the menu waits for good.
+- V1.6, `MenuWindow.swift`, due before V1.6 lands if the next tap run shows a way: under a question at the lowest height, touches don't reach the app, but the tap test still finds its rows there, at once and at rest, so VoiceOver probably reaches them too. Not tried with VoiceOver. Why is not known.
 - V1.6, `MenuWindow.swift`, due with V1.7: `close()` follows only `presentedViewController`, and `reachesApp` looks through every controller. One walk for both, so that a question a controller inside the sheet put up is waited for too.
 - V1.6, `MenuWindow.swift`, `isLeaving`, in the production pass: false for a moment at each end of a closing by the person, after the press on Close and before iOS begins, and after the sheet is gone and before `onDismiss`. An ending in one of those moments is not said over the app. If its row was not drawn, it shows at the next opening.
 - V1.6, `Actions/ActionRuns.swift`, due with V1.7: an action that ends in `menu.close { … }` counts as not seen, so its row has a check mark at the next opening, and is as usual at the one after.
@@ -231,6 +232,7 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.6: `KeptSwitch` keeps a yes or no. A choice or a number that an app wants kept has no ready-made way.
 - V1.6: `Shake(unless:)` can't hold the shake off on a screen that is itself a sheet or a cover: whatever is presented over the app's root counts as lying over the screen.
 - V1.6: slow animations slows what goes by a window layer's speed, such as sheets and pushes. A view moved by `withAnimation` keeps its speed (iOS 27.2, simulator, one kind of animation in one test). Whatever is drawn frame by frame is to be expected to keep its speed too, which was not measured. V1.7's guide says so. Slowing SwiftUI's own animations is for after version 1, only if the owner asks for it.
+- V1.6: an app's own UI tests get slow while slow animations is on: XCTest waits up to a minute for the animations to end, before and after nearly each step. V1.7's guide says so.
 
 ## Done
 
