@@ -181,6 +181,17 @@ struct MapTuning: DebugExtension {
 }
 ```
 
+**Ready rows,** where SwiftUI has none of its own. A switch, a screen or a section is plain SwiftUI:
+
+```swift
+ActionRow("Export trips", id: "menu.export", ask: { .init("Export \(trips.count) trips?", confirm: "Export") }) {
+    try await trips.export()                 // shows running, done, or the error's own words
+}
+SliderRow("Smoothing", value: $values.smoothing, in: 1...30, step: 1, id: "menu.smoothing") { "\(Int($0))°" }
+LabeledContent("Build", value: build)
+    .copies(build)                           // a long press copies it
+```
+
 **From anywhere in the app,** again behind the flag: open the menu, or raise an issue when the app finds something wrong.
 
 ```swift

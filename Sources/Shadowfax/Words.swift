@@ -20,5 +20,17 @@ enum Words {
         LocalizedStringResource("This build opens the menu, and the app hasn’t put anything in it.", table: table)
     }
 
+    static var tryAgain: LocalizedStringResource {
+        LocalizedStringResource("Try again", table: table)
+    }
+
+    static var done: LocalizedStringResource {
+        LocalizedStringResource("Done", table: table)
+    }
+
+    static var copy: LocalizedStringResource {
+        LocalizedStringResource("Copy", table: table)
+    }
+
     private static let table = "Shadowfax"
 }
