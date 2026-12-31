@@ -24,6 +24,8 @@ public final class Shadowfax {
     /// Set by ``sheet(heights:liveBehindLowest:)``.
     var heights: [SheetHeight] = []
     var isLiveBehind = false
+    /// The runs of the actions in this menu's rows: they outlive the menu's closing.
+    let runs = ActionRuns()
     /// Set by the view the menu is attached to: puts the menu on the screen and returns what holds it there.
     var present: ((Shadowfax) -> AnyObject?)?
     /// What holds the menu on the screen. It is nil while the menu is closed.
@@ -63,5 +65,6 @@ public final class Shadowfax {
     /// The menu has left the screen.
     func closed() {
         presented = nil
+        runs.menuClosed()
     }
 }

@@ -192,6 +192,23 @@ LabeledContent("Build", value: build)
     .copies(build)                           // a long press copies it
 ```
 
+**A long action** is the same row with an action that is handed its progress. It shows a bar and Stop, goes on when the menu is closed, and says how it ended:
+
+```swift
+ActionRow("Export all data", id: "menu.exportAll", onError: { error in
+    error is Outdated ? ActionFailure("Your data was rebuilt.", closesMenu: true, then: rebuild) : nil
+}) { progress in
+    for (done, trip) in trips.enumerated() {
+        try Task.checkCancellation()                               // Stop
+        try await archive.add(trip)
+        progress.update(done + 1, of: trips.count, "\(done + 1) of \(trips.count) trips")
+    }
+    return .done(file: archive.url, removingAfterwards: true)      // or .done, or .done(missing: ["…"])
+}
+
+TestTools.menu.share(file, removingAfterwards: false)              // the share sheet, from outside the menu
+```
+
 **From anywhere in the app,** again behind the flag: open the menu, or raise an issue when the app finds something wrong.
 
 ```swift
@@ -350,7 +367,7 @@ The package asks for nothing the platform doesn’t ask for, and it puts the per
 - **Use private Apple interfaces, or ask for a permission of its own.** It adds no line to the app’s privacy prompts.
 - **Weaken the app’s network rules.** It sends over HTTPS only.
 - **Put an id of the device or the person in a report.** The iPhone model and the iOS version go. The device’s name and ids don’t.
-- **Change system behaviour behind the app’s back.** The one change it makes is the shake hook, and only when the app lists the shake trigger.
+- **Change system behaviour behind the app’s back.** The two changes it makes are the shake hook, only when the app lists the shake trigger, and a screen that stays on while a long action the person started runs.
 
 **What it gives a developer to do it right**
 

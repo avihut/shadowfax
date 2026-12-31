@@ -1,0 +1,197 @@
+import XCTest
+
+/// Long actions: progress and Stop, the three endings, an ending with the menu gone, an app ended in the middle and
+/// the share sheet. Each test ends what it started, since the next launch would say that the app closed on it.
+@MainActor
+extension TrailLogTaps {
+    func testALongActionShowsItsProgressIsStoppedAndEndsInAFile() {
+        let app = launched("-TrailLogExportSeconds", "2")
+        openByShake(app)
+        let export = element(app, "menu.export"), stop = app.buttons["menu.export.stop"]
+
+        export.tap()
+        XCTAssertTrue(says(export, "of 5 trips"), export.label)
+        XCTAssertTrue(element(app, "menu.export.progress").exists)
+        picture("action-progress")
+        stop.tap()
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["menu.export"].waitForExistence(timeout: 5))
+
+        export.tap()
+        let share = app.buttons["menu.export.share"]
+        XCTAssertTrue(share.waitForExistence(timeout: 30))
+        XCTAssertTrue(says(export, "trail-log-trips.csv"), export.label)
+        picture("action-done-file")
+        share.tap()
+        picture("share-over-the-menu")
+        closeShareSheet(app)
+        // The sample said the file may be removed: the row is done, with nothing left to share.
+        XCTAssertTrue(share.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(says(export, "Export ready"))
+
+        let tracks = element(app, "menu.exportTracks")
+        tracks.tap()
+        XCTAssertTrue(app.buttons["menu.exportTracks.share"].waitForExistence(timeout: 30))
+        XCTAssertTrue(says(tracks, "Quillwort Marsh"), tracks.label)
+        picture("action-done-missing")
+    }
+
+    func testAnEndingIsSaidOverTheAppWhenTheMenuIsGone() {
+        let app = launched("-TrailLogSlow", "YES", "-TrailLogExportSeconds", "2")
+        openByShake(app)
+        app.buttons["menu.doneLater"].tap()
+        app.buttons["menu.failLater"].tap()
+        closeMenu(app)
+
+        // The plain action says its failure and not that it finished.
+        let ok = app.buttons["menu.failLater.alert.ok"]
+        XCTAssertTrue(ok.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["The server said no."].exists)
+        XCTAssertFalse(app.buttons["menu.doneLater.alert.ok"].exists)
+        picture("said-failed")
+        ok.tap()
+
+        openByShake(app)
+        XCTAssertTrue(app.buttons["menu.failLater.retry"].exists)
+        XCTAssertTrue(says(app.buttons["menu.doneLater"], "Finished"))
+        closeMenu(app)
+        // Seen in the menu, both are gone at the next opening.
+        openByShake(app)
+        XCTAssertTrue(app.buttons["menu.failLater"].exists)
+        XCTAssertTrue(says(app.buttons["menu.doneLater"], "Finish in a while"))
+
+        let export = element(app, "menu.export")
+        scroll(app, to: export)
+        export.tap()
+        closeMenu(app)
+        let share = app.buttons["menu.export.alert.share"]
+        XCTAssertTrue(share.waitForExistence(timeout: 30))
+        picture("said-done-with-a-file")
+        share.tap()
+        picture("share-with-the-menu-gone")
+        closeShareSheet(app)
+
+        openByShake(app)
+        scroll(app, to: export)
+        XCTAssertTrue(says(export, "Export ready"))
+        XCTAssertFalse(app.buttons["menu.export.share"].exists)
+    }
+
+    func testAnActionGoesOnWhileTheMenuIsClosedAndTheScreenIsHeldOn() {
+        let app = launched("-TrailLogSlow", "YES")
+        openByShake(app)
+        let count = element(app, "menu.count"), awake = app.buttons["menu.awake"]
+        let stop = app.buttons["menu.count.stop"]
+
+        count.tap()
+        XCTAssertTrue(says(count, "of 60"), count.label)
+        awake.tap()
+        XCTAssertTrue(says(awake, "yes"), awake.label)
+        closeMenu(app)
+        openByShake(app)
+        XCTAssertTrue(says(count, "of 60"), count.label)
+
+        // Scrolled away and back, it is the same run.
+        scroll(app, to: element(app, "menu.version"))
+        for _ in 1 ... 12 where !(stop.exists && stop.isHittable) {
+            drag(app, from: 0.5, to: 0.8)
+        }
+        XCTAssertTrue(says(count, "of 60"), count.label)
+        stop.tap()
+        XCTAssertTrue(app.buttons["menu.count"].waitForExistence(timeout: 5))
+        awake.tap()
+        XCTAssertTrue(says(awake, "no"), awake.label)
+
+        // A question put away runs nothing.
+        let ask = app.buttons["menu.ask"]
+        ask.tap()
+        let confirm = app.buttons["menu.ask.confirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["This can’t be undone."].exists)
+        picture("question-with-a-message")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5)).tap()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
+        pause()
+        XCTAssertTrue(says(ask, "Ask first"), ask.label)
+        ask.tap()
+        confirm.tap()
+        XCTAssertTrue(says(ask, "Went on"), ask.label)
+    }
+
+    func testAnAppEndedInTheMiddleIsSaidAtTheNextOpening() {
+        let app = launched("-TrailLogSlow", "YES")
+        openByShake(app)
+        element(app, "menu.count").tap()
+        XCTAssertTrue(says(element(app, "menu.count"), "of 60"))
+        app.terminate()
+
+        let again = launched("-TrailLogSlow", "YES")
+        openByShake(again)
+        XCTAssertTrue(again.staticTexts["The app closed while this was running."].waitForExistence(timeout: 5))
+        picture("action-interrupted")
+        again.buttons["menu.count.retry"].tap()
+        again.buttons["menu.count.stop"].tap()
+        XCTAssertTrue(again.buttons["menu.count"].waitForExistence(timeout: 5))
+    }
+
+    func testAnErrorOfTheAppsChoosingClosesTheMenuAndTheScreensAreRebuilt() {
+        let app = launched()
+        openByShake(app)
+        app.buttons["menu.removeAllTrips"].tap()
+        app.buttons["menu.removeAllTrips.confirm"].firstMatch.tap()
+
+        element(app, "menu.exportTracks").tap()
+
+        XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 15))
+        let ok = app.buttons["menu.exportTracks.alert.ok"]
+        XCTAssertTrue(ok.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["There was nothing to export. The sample trips are back."].exists)
+        picture("said-and-rebuilt")
+        ok.tap()
+        XCTAssertTrue(app.buttons["trips.row.1"].waitForExistence(timeout: 5))
+    }
+
+    func testAFileIsSharedFromOutsideTheMenu() {
+        let app = launched("-TrailLogShare", "YES")
+        let shared = app.buttons["trips.shared"]
+
+        app.buttons["trips.shareNothing"].tap()
+        XCTAssertTrue(says(shared, "false"), shared.label)
+
+        app.buttons["trips.share"].tap()
+        closeShareSheet(app)
+        shared.tap()
+        XCTAssertTrue(says(shared, "file is there"), shared.label)
+
+        app.buttons["trips.shareOnce"].tap()
+        closeShareSheet(app)
+        shared.tap()
+        XCTAssertTrue(says(shared, "file is gone"), shared.label)
+
+        // Asked for while the app is not in front, the sheet is there when it comes back.
+        app.buttons["trips.shareLater"].tap()
+        XCUIDevice.shared.press(.home)
+        _ = XCTWaiter.wait(for: [expectation(description: "the app is away")], timeout: 5)
+        app.activate()
+        picture("share-asked-for-in-the-background")
+        closeShareSheet(app)
+    }
+
+    private func closeMenu(_ app: XCUIApplication) {
+        app.buttons["menu.close"].tap()
+        XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
+    }
+
+    private func closeShareSheet(_ app: XCUIApplication) {
+        let sheet = app.otherElements["ActivityListView"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        pause() // for the sheet to come to rest
+        let close = app.buttons["header.closeButton"]
+        if close.exists {
+            close.tap()
+        } else {
+            sheet.buttons["Close"].firstMatch.tap()
+        }
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 10))
+    }
+}

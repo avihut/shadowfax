@@ -1,0 +1,242 @@
+import Observation
+import SwiftUI
+
+typealias ActionWork = @MainActor (ActionProgress) async throws -> ActionEnding
+
+/// One action's run, and how it ended. It lives here and not in its row, so closing the menu, going back or an
+/// `if` around the row leaves it going, and the row shows it again.
+@Observable
+@MainActor
+final class ActionRun {
+    enum Phase {
+        case idle
+        case running
+        /// `size` is that of the ending's file, in bytes.
+        case done(ActionEnding, size: Int?)
+        case failed(any Error, words: LocalizedStringResource?)
+        /// The app was ended while it ran.
+        case interrupted
+    }
+
+    private(set) var phase: Phase
+    private(set) var progress = ActionProgress()
+    private(set) var isStopping = false
+    /// Nil once the action has ended: nothing of the package's is left then.
+    @ObservationIgnored private(set) var task: Task<Void, Never>?
+    /// The row has shown the ending in the menu, so it is gone at the next opening.
+    @ObservationIgnored var isSeen = false
+    private let id: String
+    private let note: RunningNote
+
+    init(id: String, note: RunningNote, phase: Phase) {
+        self.id = id
+        self.note = note
+        self.phase = phase
+    }
+
+    /// Does nothing while a run is going.
+    ///
+    /// - Parameters:
+    ///   - awake: Holds the screen on until the action ends, when given.
+    ///   - work: The app's action.
+    ///   - onError: What the app decides for an error.
+    ///   - ended: Called once the run is over, unless Stop ended it.
+    func start(
+        awake: Awake? = nil,
+        _ work: @escaping ActionWork,
+        onError: (@MainActor (any Error) -> ActionFailure?)? = nil,
+        ended: @escaping @MainActor (Phase, ActionFailure?) async -> Void = { _, _ in },
+    ) {
+        guard task == nil else { return }
+        let progress = ActionProgress()
+        self.progress = progress
+        isStopping = false
+        isSeen = false
+        phase = .running
+        note.started(id)
+        awake?.hold()
+        task = Task {
+            var failure: ActionFailure?
+            do {
+                let ending = try await work(progress)
+                if Task.isCancelled, let file = ending.file {
+                    if ending.removingAfterwards {
+                        remove(handedOver: file)
+                    }
+                    phase = .idle
+                } else {
+                    let size = ending.file.flatMap { try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize }
+                    phase = .done(ending, size: size)
+                }
+            } catch {
+                // After Stop, whatever it threw is how it stopped.
+                if Task.isCancelled {
+                    phase = .idle
+                } else {
+                    failure = onError?(error)
+                    phase = .failed(error, words: failure?.words)
+                }
+            }
+            awake?.release()
+            note.ended(id)
+            task = nil
+            if case .idle = phase {
+                return
+            }
+            await ended(phase, failure)
+        }
+    }
+
+    /// Cancels the action's task. The row shows it running until the action has come to an end.
+    func stop() {
+        guard let task else { return }
+        isStopping = true
+        task.cancel()
+    }
+
+    /// The ending's share sheet has closed. A file made for this one time is removed, and the row is done without
+    /// it.
+    func shared(_ file: URL) {
+        guard case let .done(ending, _) = phase, ending.file == file, ending.removingAfterwards else { return }
+        remove(handedOver: file)
+        phase = .done(.done(missing: ending.missing), size: nil)
+    }
+
+    /// The menu has closed: an ending it showed is over.
+    func forgetIfSeen() {
+        guard isSeen, task == nil else { return }
+        isSeen = false
+        phase = .idle
+    }
+}
+
+/// Removes a file the app said may be removed: that one file, by its full path. A folder is left alone.
+func remove(handedOver file: URL) {
+    var isFolder: ObjCBool = false
+    guard file.isFileURL,
+          FileManager.default.fileExists(atPath: file.path(percentEncoded: false), isDirectory: &isFolder),
+          !isFolder.boolValue
+    else { return }
+    try? FileManager.default.removeItem(at: file)
+}
+
+/// The ids of the actions that are running, kept on the phone, so that the next launch can tell which ones the app
+/// was ended in the middle of.
+@MainActor
+final class RunningNote {
+    static let standard = RunningNote(kept: .standard)
+
+    private let kept: Kept
+    private let key = "running"
+    /// What was running when the app was last ended: read once, before this launch writes anything.
+    private lazy var leftOver: [String] = {
+        let ids = written
+        if !ids.isEmpty {
+            kept.set(nil, for: key)
+        }
+        return ids
+    }()
+
+    init(kept: Kept) {
+        self.kept = kept
+    }
+
+    private var written: [String] {
+        kept.value(for: key) as? [String] ?? []
+    }
+
+    /// Whether the app was ended while this one ran. Said once.
+    func wasRunning(_ id: String) -> Bool {
+        guard let index = leftOver.firstIndex(of: id) else { return false }
+        leftOver.remove(at: index)
+        return true
+    }
+
+    /// One entry for each run, so that two of one id, in two menus, are counted as two.
+    func started(_ id: String) {
+        _ = leftOver
+        kept.set(written + [id], for: key)
+    }
+
+    func ended(_ id: String) {
+        var ids = written
+        if let index = ids.firstIndex(of: id) {
+            ids.remove(at: index)
+        }
+        kept.set(ids.isEmpty ? nil : ids, for: key)
+    }
+}
+
+/// The runs of one menu's rows, by the row's id, and what an ending needs of that menu. Nothing is made before a
+/// row asks for its own.
+@MainActor
+final class ActionRuns {
+    /// For a row that is on a screen of the app's own, in no menu. Its endings are only said by the row.
+    static let outsideMenus = ActionRuns(isMenu: false)
+
+    /// Closes the menu, and is there only while it is up: the menu's view sets it.
+    var close: (() -> Void)?
+    private let isMenu: Bool
+    private let note: RunningNote
+    private var runs: [String: ActionRun] = [:]
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    init(note: RunningNote = .standard, isMenu: Bool = true) {
+        self.note = note
+        self.isMenu = isMenu
+    }
+
+    subscript(id: String) -> ActionRun {
+        if let run = runs[id] {
+            return run
+        }
+        let run = ActionRun(id: id, note: note, phase: note.wasRunning(id) ? .interrupted : .idle)
+        runs[id] = run
+        return run
+    }
+
+    /// What follows a run's end.
+    ///
+    /// - Parameters:
+    ///   - sayingAll: Every ending is said when the menu is gone, not only a failure.
+    ///   - say: Puts the ending up over the app.
+    ///
+    /// shortcut: an ending that comes while the person's own closing of the sheet is still animating counts as seen
+    /// in the menu, and is not said over the app. The real thing is told when the closing starts.
+    func ended(_ phase: ActionRun.Phase, _ failure: ActionFailure?, sayingAll: Bool, say: () -> Void) async {
+        if failure?.closesMenu == true {
+            await closeMenu()
+        }
+        let isFailure = if case .failed = phase {
+            true
+        } else {
+            false
+        }
+        if isMenu, close == nil, sayingAll || isFailure {
+            say()
+        }
+        failure?.then?()
+    }
+
+    /// shortcut: the sheet is dismissed and waited for. The real thing is `menu.close { }` (V1.6), which lets a
+    /// question or a sheet that is still closing finish first.
+    private func closeMenu() async {
+        guard let close else { return }
+        await withCheckedContinuation {
+            waiting.append($0)
+            close()
+        }
+    }
+
+    /// The menu has closed.
+    func menuClosed() {
+        close = nil
+        for run in runs.values {
+            run.forgetIfSeen()
+        }
+        for continuation in waiting {
+            continuation.resume()
+        }
+        waiting = []
+    }
+}

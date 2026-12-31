@@ -28,6 +28,26 @@ enum Words {
         LocalizedStringResource("Done", table: table)
     }
 
+    static var stop: LocalizedStringResource {
+        LocalizedStringResource("Stop", table: table)
+    }
+
+    static var share: LocalizedStringResource {
+        LocalizedStringResource("Share", table: table)
+    }
+
+    static var ok: LocalizedStringResource {
+        LocalizedStringResource("OK", table: table)
+    }
+
+    static var missing: LocalizedStringResource {
+        LocalizedStringResource("Missing", table: table)
+    }
+
+    static var interrupted: LocalizedStringResource {
+        LocalizedStringResource("The app closed while this was running.", table: table)
+    }
+
     static var copy: LocalizedStringResource {
         LocalizedStringResource("Copy", table: table)
     }

@@ -14,7 +14,9 @@ extension TrailLogTaps {
         XCTAssertGreaterThan(remove.frame.minY - totals.frame.maxY, totals.frame.minY - export.frame.maxY + 20)
         picture("menu-ready-rows")
 
+        let share = app.buttons["menu.export.share"]
         export.tap()
+        XCTAssertTrue(share.waitForExistence(timeout: 15))
         XCTAssertTrue(says(export, "Export ready"))
         picture("action-done")
 
@@ -38,26 +40,10 @@ extension TrailLogTaps {
         XCTAssertTrue(says(remove, "5"))
 
         retry.tap()
+        XCTAssertTrue(share.waitForExistence(timeout: 15))
         XCTAssertTrue(says(export, "Export ready"))
         app.buttons["menu.startOver"].tap()
         XCTAssertTrue(app.staticTexts["Replace 5 trips with the samples?"].waitForExistence(timeout: 5))
-    }
-
-    func testAnActionThatRunsIsStoppedWhenTheMenuCloses() {
-        let app = launched("-TrailLogSlow", "YES")
-        openByShake(app)
-        let wait = app.buttons["menu.wait"]
-
-        wait.tap()
-        XCTAssertTrue(says(element(app, "menu.wait"), "Waiting"))
-        picture("action-running")
-
-        app.buttons["menu.close"].tap()
-        XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
-        openByShake(app)
-
-        XCTAssertTrue(says(app.staticTexts["menu.waitEnding"], "stopped"))
-        XCTAssertTrue(says(wait, "Wait a minute"))
     }
 
     /// Each control of the map's sections is pressed once, and what it did is looked at.
@@ -170,6 +156,13 @@ extension TrailLogTaps {
         XCTAssertTrue(app.navigationBars["Quillwort Marsh"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["menu.close"].exists)
         picture("menu-low-sheet-app-live")
+        // Dragged up by its bar, it goes to a higher one.
+        let low = app.buttons["menu.close"].frame.minY
+        app.navigationBars["Debug"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
+        pause()
+        XCTAssertLessThan(app.buttons["menu.close"].frame.minY, low - 100)
+        picture("menu-low-sheet-dragged-up")
         app.buttons["menu.close"].tap()
         XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
     }
@@ -227,12 +220,12 @@ extension TrailLogTaps {
 /// How these tests move about.
 @MainActor
 extension TrailLogTaps {
-    private func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
+    func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
     /// Drags the menu by its margin, where there is no control to move instead.
-    private func drag(_ app: XCUIApplication, from: Double, to: Double) {
+    func drag(_ app: XCUIApplication, from: Double, to: Double) {
         // Slowly, and held at the end: the list then moves as far as the finger and no further.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: from)).press(
             forDuration: 0.05,
@@ -248,16 +241,36 @@ extension TrailLogTaps {
     }
 
     /// Down the menu until `element` can be pressed. It never goes up: that would take the sheet with it.
-    private func scroll(_ app: XCUIApplication, to element: XCUIElement) {
+    func scroll(_ app: XCUIApplication, to element: XCUIElement) {
         for _ in 1 ... 12 where !(element.exists && element.isHittable) {
             drag(app, from: 0.8, to: 0.5)
         }
         XCTAssertTrue(element.isHittable, "\(element) is not on the screen")
     }
 
-    /// A switch is flipped by its knob: a tap on the middle of its row does nothing.
+    /// A switch is flipped by its knob: a tap on the middle of its row does nothing. A tap the switch didn't take is
+    /// made once more, and kept as `lost-tap-<identifier>` with the run's pictures, so that it is seen: lost taps
+    /// that turn out to be common are a fault to look for.
     private func flip(_ toggle: XCUIElement) {
         let knob = toggle.switches.firstMatch
-        (knob.exists ? knob : toggle).tap()
+        let control = knob.exists ? knob : toggle
+        let before = toggle.value as? String ?? ""
+        let flipped = NSPredicate(format: "value != %@", before)
+        func took() -> Bool {
+            let expected = XCTNSPredicateExpectation(predicate: flipped, object: toggle)
+            return XCTWaiter.wait(for: [expected], timeout: 4) == .completed
+        }
+        control.tap()
+        if took() {
+            return
+        }
+        let note = XCTAttachment(string: "A tap on \(toggle.identifier) left it at \(before): tapped once more.")
+        note.name = "lost-tap-\(toggle.identifier)"
+        note.lifetime = .keepAlways
+        add(note)
+        // `mise run taps` counts the attachments, since this line may not come out of its output's filter.
+        print("LOST TAP: \(toggle.identifier)")
+        control.tap()
+        XCTAssertTrue(took(), "\(toggle.identifier) did not flip, tapped twice")
     }
 }
