@@ -128,6 +128,16 @@ after() {
   [ ! -d .build/taps/result.xcresult ] ||
     xcrun xcresulttool export attachments --path .build/taps/result.xcresult --output-path .build/taps/pictures \\
       >/dev/null || echo "taps: could not take the pictures out of the result" >&2
+  # A switch that didn't take a tap is tapped once more, and the run stays green (RowTaps, flip). This says how often
+  # that happened, from the attachment each leaves, so that a zero is said too.
+  if [ -f .build/taps/pictures/manifest.json ]; then
+    lost=$(grep -o '"suggestedHumanReadableName" *: *"lost-tap-[^"_]*' .build/taps/pictures/manifest.json |
+      sed 's/.*lost-tap-//' || true)
+    [ -z "$lost" ] || printf 'LOST TAP: %s\\n' $lost
+    echo "lost taps: $(echo "$lost" | grep -c . || true)"
+  else
+    echo "lost taps: not counted, the run left no attachments"
+  fi
   # Every task shares the simulator: leave it shut down.
   xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
 }

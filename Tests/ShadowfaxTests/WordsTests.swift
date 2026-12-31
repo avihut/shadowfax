@@ -16,7 +16,8 @@ private struct Catalog: Decodable {
 
 struct WordsTests {
     private let words = [
-        Words.title, Words.noRows, Words.noRowsDetail, Words.tryAgain, Words.done, Words.copy,
+        Words.title, Words.noRows, Words.noRowsDetail, Words.tryAgain, Words.done, Words.copy, Words.stop,
+        Words.share, Words.ok, Words.missing, Words.interrupted,
     ]
 
     @Test func `the catalog an app copies holds exactly the words the package asks for`() throws {

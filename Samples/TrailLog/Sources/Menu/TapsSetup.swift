@@ -9,9 +9,11 @@
     /// `-TrailLogLeft YES` counts what a closed menu leaves in memory. `-TrailLogWakes YES` keeps when the app
     /// wakes while nothing is going on, `-TrailLogNoMenu YES` leaves `.debugMenu` off to show what that is
     /// without the package, and `-TrailLogWakesControl YES` gives the app a timer of its own to be seen.
-    /// `-TrailLogSlow YES` adds an action that takes a minute, `-TrailLogDisabled YES` turns the app's own views
-    /// off and redacts them, `-TrailLogPaste YES` adds a row that reads the pasteboard, and `-TrailLogWorst YES`
-    /// swaps the rows for the design's worst case.
+    /// `-TrailLogSlow YES` adds actions that take a while and a question with a message, `-TrailLogDisabled YES`
+    /// turns the app's own views off and redacts them, `-TrailLogPaste YES` adds a row that reads the pasteboard,
+    /// and `-TrailLogWorst YES` swaps the rows for the design's worst case. `-TrailLogExportSeconds 5` makes each
+    /// trip of an export take that long, and `-TrailLogShare YES` puts buttons over the trips that share a file
+    /// from outside the menu.
     struct TapsSetup: ViewModifier {
         static var hasNoShake: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogNoShake")
@@ -53,6 +55,15 @@
             UserDefaults.standard.bool(forKey: "TrailLogWorst")
         }
 
+        static var canShare: Bool {
+            UserDefaults.standard.bool(forKey: "TrailLogShare")
+        }
+
+        static var secondsPerTrip: Double {
+            let seconds = UserDefaults.standard.double(forKey: "TrailLogExportSeconds")
+            return seconds > 0 ? seconds : 0.4
+        }
+
         static var canTurnDark: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogCanTurnDark")
         }
@@ -75,6 +86,10 @@
                 .preferredColorScheme(TapsScheme.shared.isDark ? .dark : nil)
                 .overlay(alignment: .bottomLeading) { corner }
                 .onAppear {
+                    // At each launch, so that a version an earlier run left on the pasteboard can't pass for a copy.
+                    if Self.readsPasteboard {
+                        UIPasteboard.general.string = "not the version"
+                    }
                     isSheet = over == "sheet"
                     isCover = over == "cover"
                     isAlert = over == "alert"

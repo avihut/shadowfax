@@ -43,6 +43,9 @@ struct MenuView: View {
                     }
                 }
         }
+        // The rows' runs are the menu's, and an ending may ask for the menu to close.
+        .environment(\.actionRuns, menu.runs)
+        .onAppear { menu.runs.close = close }
     }
 
     private var rows: some View {

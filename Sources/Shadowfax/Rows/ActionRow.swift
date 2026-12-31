@@ -1,19 +1,35 @@
-import Observation
 import SwiftUI
 
 /// A row that does something and shows how it went: running, done, or failed with the error's own words and a
 /// button to try again.
 ///
 /// ```swift
-/// ActionRow("Export trips", id: "menu.export") {
-///     try await Trips.export()
+/// ActionRow("Load sample data", id: "menu.load") {
+///     try await Samples.load()
 /// }
 /// ```
 ///
-/// The action's task is cancelled when the row is taken away: the menu closes, the person goes back from a screen
-/// that holds the row, or an `if` around it turns false. An action that looks for cancellation stops there, and one
-/// that doesn't runs to its end. One that hides its own row as its first step so cancels itself, and no ending is
-/// shown.
+/// **A long action** is handed its progress and says how it ended. Its row shows a bar and a Stop button, the screen
+/// doesn't lock by itself while it runs, and its ending can be a file for the share sheet:
+///
+/// ```swift
+/// ActionRow("Export trips", id: "menu.export") { progress in
+///     for (done, trip) in trips.enumerated() {
+///         try Task.checkCancellation() // Stop
+///         try await archive.add(trip)
+///         progress.update(done + 1, of: trips.count, "\(done + 1) of \(trips.count) trips")
+///     }
+///     return .done(file: archive.url, removingAfterwards: true)
+/// }
+/// ```
+///
+/// **The action goes on when the row is gone.** Closing the menu, going back or an `if` around the row doesn't
+/// cancel it, and the row shows it again when the menu opens. Only Stop cancels it. Runs are told apart by the menu
+/// and the row's `id`, so two rows with one id in one menu share a run. An ending that the row has shown is gone at
+/// the next opening.
+///
+/// When an action ends and the menu is closed, a long action says its ending over the app, and a plain one only a
+/// failure. When the app was ended while an action ran, its row says so the next time the menu opens.
 ///
 /// A row that destroys something belongs in a `Section` of its own, which keeps a clear gap from a harmless one
 /// above it.
@@ -47,13 +63,15 @@ public struct ActionRow: View {
     private let done: LocalizedStringResource?
     private let failed: LocalizedStringResource?
     private let ask: (@MainActor () -> Question?)?
-    private let action: @MainActor () async throws -> Void
+    private let onError: (@MainActor (any Error) -> ActionFailure?)?
+    private let isLong: Bool
+    private let work: ActionWork
 
-    @State private var run = ActionRun()
+    @Environment(\.actionRuns) private var menuRuns
     @State private var asked: Question?
     @State private var isAsking = false
 
-    /// Makes the row.
+    /// Makes the row of an action that is short, or that can't be stopped.
     ///
     /// - Parameters:
     ///   - title: What the row says.
@@ -66,6 +84,8 @@ public struct ActionRow: View {
     ///     none.
     ///   - ask: Asked when the row is pressed, so that the question says what is true then. Nil from it, and the
     ///     action runs without asking.
+    ///   - onError: Asked when the action has thrown: what to say and what follows. Nil from it, or none given, and
+    ///     the error's own words are said.
     ///   - action: What the row does.
     public init(
         _ title: LocalizedStringResource,
@@ -75,7 +95,54 @@ public struct ActionRow: View {
         done: LocalizedStringResource? = nil,
         failed: LocalizedStringResource? = nil,
         ask: (@MainActor () -> Question?)? = nil,
+        onError: (@MainActor (any Error) -> ActionFailure?)? = nil,
         action: @escaping @MainActor () async throws -> Void,
+    ) {
+        self.init(
+            title: title, id: id, role: role, running: running, done: done, failed: failed, ask: ask,
+            onError: onError, isLong: false,
+        ) { _ in
+            try await action()
+            return .done
+        }
+    }
+
+    /// Makes the row of a long action.
+    ///
+    /// The parameters are those of the short action's row, and `action` is handed its progress and says how it
+    /// ended. The button that stops it is `<id>.stop` and the one that shares its file `<id>.share`. Over the app,
+    /// when the menu is gone, they are `<id>.alert.share` and `<id>.alert.ok`.
+    ///
+    /// If the screen could lock by itself when the action began, an app that holds it on during the run for a reason
+    /// of its own finds that undone once the action has ended.
+    public init(
+        _ title: LocalizedStringResource,
+        id: String,
+        role: ButtonRole? = nil,
+        running: LocalizedStringResource? = nil,
+        done: LocalizedStringResource? = nil,
+        failed: LocalizedStringResource? = nil,
+        ask: (@MainActor () -> Question?)? = nil,
+        onError: (@MainActor (any Error) -> ActionFailure?)? = nil,
+        action: @escaping @MainActor (ActionProgress) async throws -> ActionEnding,
+    ) {
+        self.init(
+            title: title, id: id, role: role, running: running, done: done, failed: failed, ask: ask,
+            onError: onError, isLong: true, work: action,
+        )
+    }
+
+    private init(
+        title: LocalizedStringResource,
+        id: String,
+        role: ButtonRole?,
+        running: LocalizedStringResource?,
+        done: LocalizedStringResource?,
+        failed: LocalizedStringResource?,
+        ask: (@MainActor () -> Question?)?,
+        onError: (@MainActor (any Error) -> ActionFailure?)?,
+        isLong: Bool,
+        work: @escaping ActionWork,
     ) {
         self.title = title
         self.id = id
@@ -84,47 +151,44 @@ public struct ActionRow: View {
         self.done = done
         self.failed = failed
         self.ask = ask
-        self.action = action
+        self.onError = onError
+        self.isLong = isLong
+        self.work = work
+    }
+
+    private var runs: ActionRuns {
+        menuRuns ?? .outsideMenus
     }
 
     /// The row, as far as the action has got.
     public var body: some View {
+        let run = runs[id]
         Group {
             switch run.phase {
             case .idle:
                 button {
                     Text(title)
                 }
-            case .done:
-                button {
-                    LabeledContent {
-                        Image(systemName: "checkmark")
-                            .accessibilityLabel(Text(Words.done))
-                    } label: {
-                        Text(done ?? title)
-                    }
-                }
             case .running:
-                LabeledContent {
-                    ProgressView()
-                } label: {
-                    Text(running ?? title)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier(id)
-            case let .failed(error):
-                LabeledContent {
-                    Button(action: press) {
-                        Text(Words.tryAgain)
+                if isLong {
+                    longRunning(run)
+                } else {
+                    LabeledContent {
+                        ProgressView()
+                    } label: {
+                        Text(running ?? title)
                     }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("\(id).retry")
-                } label: {
-                    Text(failed ?? title)
-                        .foregroundStyle(.red)
-                        .accessibilityIdentifier(id)
-                    Text(verbatim: error.localizedDescription)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier(id)
                 }
+            case let .done(ending, size):
+                ended(run) { doneRow(run, ending, size) }
+            case let .failed(error, words):
+                ended(run) {
+                    troubleRow(failed ?? title, words.map { Text($0) } ?? Text(verbatim: error.localizedDescription))
+                }
+            case .interrupted:
+                ended(run) { troubleRow(title, Text(Words.interrupted)) }
             }
         }
         .confirmationDialog(
@@ -134,7 +198,7 @@ public struct ActionRow: View {
             presenting: asked,
         ) { question in
             Button(role: role) {
-                run.start(action)
+                start()
             } label: {
                 Text(question.confirm)
             }
@@ -151,44 +215,146 @@ public struct ActionRow: View {
             .accessibilityIdentifier(id)
     }
 
+    /// A row that shows an ending has been seen.
+    private func ended(_ run: ActionRun, @ViewBuilder row: () -> some View) -> some View {
+        row().onAppear { runs.showed(run) }
+    }
+
     private func press() {
         if let question = ask?() {
             asked = question
             isAsking = true
         } else {
-            run.start(action)
+            start()
+        }
+    }
+
+    private func start() {
+        // Only what is needed to say the ending is kept by the run: the row may be long gone by then.
+        let runs = runs, id = id, isLong = isLong
+        let done = done ?? title, failed = failed ?? title
+        let run = runs[id]
+        run.start(awake: isLong ? .screen : nil, work, onError: onError) { phase, failure in
+            await runs.ended(phase, failure, sayingAll: isLong) {
+                guard let ending = Ending(phase, done: done, failed: failed, id: id) else { return }
+                ending.say {
+                    if let file = ending.file {
+                        _ = ShareSheet.show(file) { run.shared(file) }
+                    }
+                }
+            }
         }
     }
 }
 
-/// How far a row's action has got. The row alone holds it, so it goes when the row does, and the task with it.
-@Observable
-@MainActor
-final class ActionRun {
-    enum Phase {
-        case idle
-        case running
-        case done
-        case failed(any Error)
-    }
-
-    private(set) var phase = Phase.idle
-    @ObservationIgnored private var task: Task<Void, Never>?
-
-    func start(_ action: @escaping @MainActor () async throws -> Void) {
-        phase = .running
-        // Weakly: the task must not hold what cancels it.
-        task = Task { [weak self] in
-            do {
-                try await action()
-                self?.phase = .done
-            } catch {
-                self?.phase = .failed(error)
+/// How the row looks while its action runs and once it has ended.
+extension ActionRow {
+    private func longRunning(_ run: ActionRun) -> some View {
+        VStack(alignment: .leading) {
+            LabeledContent {
+                Button {
+                    run.stop()
+                } label: {
+                    Label {
+                        Text(Words.stop)
+                    } icon: {
+                        Image(systemName: "stop.fill")
+                    }
+                    .labelStyle(.titleAndIcon)
+                }
+                .buttonStyle(.bordered)
+                .disabled(run.isStopping)
+                .accessibilityIdentifier("\(id).stop")
+            } label: {
+                VStack(alignment: .leading) {
+                    Text(running ?? title)
+                    if let detail = run.progress.detail {
+                        smaller(Text(detail))
+                            .monospacedDigit()
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier(id)
+            }
+            if let fraction = run.progress.fraction {
+                ProgressView(value: fraction)
+                    .accessibilityLabel(Text(running ?? title))
+                    .accessibilityIdentifier("\(id).progress")
+            } else {
+                ProgressView()
+                    .accessibilityIdentifier("\(id).progress")
             }
         }
     }
 
-    deinit {
-        task?.cancel()
+    @ViewBuilder
+    private func doneRow(_ run: ActionRun, _ ending: ActionEnding, _ size: Int?) -> some View {
+        if let file = ending.file {
+            LabeledContent {
+                Button {
+                    _ = ShareSheet.show(file) { run.shared(file) }
+                } label: {
+                    Label {
+                        Text(Words.share)
+                    } icon: {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .labelStyle(.titleAndIcon)
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("\(id).share")
+            } label: {
+                // Pressed, the action runs again, as in a done row with no file.
+                Button(role: role, action: press) {
+                    VStack(alignment: .leading) {
+                        Text(done ?? title)
+                        smaller(Text(verbatim: Ending.line(of: file, size: size)))
+                        if !ending.missing.isEmpty {
+                            smaller(Text(verbatim: Ending.lines(of: ending.missing)))
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(id)
+            }
+        } else {
+            button {
+                LabeledContent {
+                    Image(systemName: "checkmark")
+                        .accessibilityLabel(Text(Words.done))
+                } label: {
+                    Text(done ?? title)
+                    if !ending.missing.isEmpty {
+                        Text(verbatim: Ending.lines(of: ending.missing))
+                    }
+                }
+            }
+        }
     }
+
+    private func troubleRow(_ heading: LocalizedStringResource, _ words: Text) -> some View {
+        LabeledContent {
+            Button(action: press) {
+                Text(Words.tryAgain)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("\(id).retry")
+        } label: {
+            Text(heading)
+                .foregroundStyle(.red)
+                .accessibilityIdentifier(id)
+            words
+        }
+    }
+
+    private func smaller(_ text: Text) -> some View {
+        text
+            .font(.subheadline)
+            .foregroundStyle(Color.secondary)
+    }
+}
+
+extension EnvironmentValues {
+    /// The runs of the menu the rows are in: the menu's view sets it.
+    @Entry var actionRuns: ActionRuns?
 }

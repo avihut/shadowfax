@@ -30,27 +30,41 @@
         }
     }
 
-    /// How the last wait of `-TrailLogSlow YES` ended.
-    @Observable
-    @MainActor
-    final class TapsWait {
-        static let shared = TapsWait()
-        var ending = "none"
+    private struct Refused: LocalizedError {
+        var errorDescription: String? {
+            "The server said no."
+        }
     }
 
-    /// An action that takes a minute, to be closed on.
+    /// Actions that take a while, to be closed on and stopped, and a question with a message.
     private struct TapsSlowRows: View {
+        @State private var awake = "not read"
+
         var body: some View {
-            ActionRow("Wait a minute", id: "menu.wait", running: "Waiting") {
-                do {
-                    try await Task.sleep(for: .seconds(60))
-                } catch {
-                    TapsWait.shared.ending = "stopped"
-                    throw error
+            ActionRow("Count to sixty", id: "menu.count", running: "Counting", done: "Counted") { progress in
+                for second in 1 ... 60 {
+                    try await Task.sleep(for: .seconds(1))
+                    progress.update(second, of: 60, "\(second) of 60")
                 }
+                return .done
             }
-            Text("Last wait: \(TapsWait.shared.ending)")
-                .accessibilityIdentifier("menu.waitEnding")
+            // Whether the screen is being held on, as the system has it.
+            Button("Screen held on: \(awake)") {
+                awake = UIApplication.shared.isIdleTimerDisabled ? "yes" : "no"
+            }
+            .accessibilityIdentifier("menu.awake")
+            ActionRow("Fail in a while", id: "menu.failLater", failed: "Couldn’t send") {
+                try await Task.sleep(for: .seconds(8))
+                throw Refused()
+            }
+            ActionRow("Finish in a while", id: "menu.doneLater", done: "Finished") {
+                try await Task.sleep(for: .seconds(8))
+            }
+            ActionRow(
+                "Ask first", id: "menu.ask", done: "Went on",
+                ask: { .init("Go on?", message: "This can’t be undone.", confirm: "Go on") },
+                action: {},
+            )
         }
     }
 

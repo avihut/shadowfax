@@ -22,26 +22,36 @@
         case dots = "Dots"
     }
 
-    private struct NoTrips: LocalizedError {
-        var errorDescription: String? {
-            "There are no trips to export."
-        }
-    }
-
     /// The rows over the store's trips: the loose ones first, and then the one that destroys something, apart.
     struct TripActions: View {
         let store: TripStore
         @Bindable var settings = TrailSettings.shared
 
         var body: some View {
+            // One trip has no track, on purpose: done, with a list of what is missing. With no trips at all, the
+            // menu closes and the samples come back.
+            ActionRow(
+                "Export tracks", id: "menu.exportTracks",
+                running: "Exporting tracks", done: "Tracks ready", failed: "Couldn’t export tracks",
+                onError: { error in
+                    error is NoTrips
+                        ? ActionFailure(
+                            "There was nothing to export. The sample trips are back.",
+                            closesMenu: true, then: { store.loadSamples() },
+                        )
+                        : nil
+                },
+                action: { progress in
+                    try await TripExport.write(
+                        store.trips, to: "trail-log-tracks.csv", leftOut: [3], progress: progress,
+                    )
+                },
+            )
             ActionRow(
                 "Export trips", id: "menu.export",
                 running: "Exporting trips", done: "Export ready", failed: "Couldn’t export",
-            ) {
-                try await Task.sleep(for: .seconds(1)) // as if there were work to do
-                if store.trips.isEmpty {
-                    throw NoTrips()
-                }
+            ) { progress in
+                try await TripExport.write(store.trips, to: "trail-log-trips.csv", progress: progress)
             }
             NavigationLink {
                 TripTotals(store: store)
@@ -124,7 +134,7 @@
                 Button {
                     store.loadSamples()
                 } label: {
-                    // Not a LabeledContent: in a button's label it takes away the tint and the pale look when off.
+                    // Not a LabeledContent: its two lines lose a button's tint, and the pale look when off.
                     VStack(alignment: .leading) {
                         Text("Bring back removed trips")
                         Text(store.trips.isEmpty ? "Puts the samples back" : "No trip was removed")
