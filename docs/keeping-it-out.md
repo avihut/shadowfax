@@ -56,6 +56,16 @@ The script is one file that needs Xcode's command line tools and nothing else. C
 
 Run it on every store build: in the job that makes the archive, after the archive and before the upload.
 
+### A store build that holds a part on purpose
+
+Name each part that the build is meant to hold, and what is of those parts alone is not counted:
+
+```sh
+bash absent.sh --may-hold Shadowfax --may-hold ShadowfaxReports MyApp.xcarchive
+```
+
+A part is a product of the package. Name every one your app links, those a part stands on too: each stands on the core, `Shadowfax`. Whatever is of another part is still found, and with no `--may-hold` everything counts. Holding a part is not starting it: in a customer's install the [second lock](second-lock.md) keeps the package shut unless you open it.
+
 It reads every file of the app, extensions and frameworks included: the libraries each binary links, its symbols and its strings, the name of every file and what is inside it. It looks for the name that every product and module of the package begins with, and for one sentence that only the package says. So an app of yours that writes "Shadowfax" anywhere, in a list of licences say, is reported too.
 
 ## 1. A second app target
@@ -152,7 +162,7 @@ Add the package the usual way, and set `TEST_TOOLS` in the test configurations.
 
 **Xcode:** **File ▸ Add Package Dependencies…**, add `Shadowfax` to your target, then step 5 of way 2.
 
-**This does not keep the package out.** The store build holds nothing that runs: no code of yours calls it, and linked but not started it does nothing. But the linker keeps the package's classes and everything they use, which is much of the menu, its words included. Run the check to see the list. It ends with 1, and it cannot tell these leftovers from a package in use: that the flag removed every use is yours to see. To have nothing, use way 1 or 2.
+**This does not keep the package out.** The store build holds nothing that runs: no code of yours calls it, and linked but not started it does nothing. Were it started by mistake, the [second lock](second-lock.md) would keep it shut in a customer's install. But the linker keeps the package's classes and everything they use, which is much of the menu, its words included. Run the check to see the list. It ends with 1, and it cannot tell these leftovers from a package in use: that the flag removed every use is yours to see. To have nothing, use way 1 or 2.
 
 ## Words of your own
 

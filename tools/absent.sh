@@ -1,9 +1,15 @@
 #!/bin/bash
 # Reads a finished app from the outside and says whether anything of Shadowfax is in it.
 #
-#   absent.sh [--all] <App.app | App.xcarchive>
+#   absent.sh [--all] [--may-hold <Part>]... <App.app | App.xcarchive>
 #
 # Exit 0: nothing of Shadowfax. 1: something, listed. 2: the app could not be read, which is never "absent".
+#
+# --may-hold names a product of the package that this store build is meant to hold: what is of that part alone is
+# not counted against it. Name every part the app links, the ones it stands on too: Reports stands on the core,
+# which is `Shadowfax`. A finding is of the parts whose names are in it, and of the core where it has none. A name
+# is a whole word that begins with Shadowfax: one that no --may-hold gave counts. With no --may-hold, everything
+# counts.
 #
 # It looks for the name every product and module of the package begins with, and for the one sentence of the
 # package's that no other app has a reason to say. It reads every file in the app: the file's name, and, of a binary,
@@ -31,8 +37,22 @@ search() {
     /usr/bin/grep "$@" || [ $? -eq 1 ] || die "a search failed: grep $*"
 }
 
-[ "${1:-}" != --all ] || { shown=1000000; shift; }
-[ $# -eq 1 ] || die "usage: absent.sh [--all] <App.app | App.xcarchive>"
+usage="usage: absent.sh [--all] [--may-hold <Part>]... <App.app | App.xcarchive>"
+# The parts the app may hold, each between spaces.
+held=' '
+while :; do
+    case ${1:-} in
+    --all) shown=1000000 ;;
+    --may-hold)
+        [[ ${2:-} =~ ^Shadowfax[A-Za-z]*$ ]] || die "--may-hold takes the name of a product of the package: ${2:-}"
+        held="$held$2 "
+        shift
+        ;;
+    *) break ;;
+    esac
+    shift
+done
+[ $# -eq 1 ] || die "$usage"
 target=${1%/}
 [ -d "$target" ] || die "no app at $1"
 
@@ -58,18 +78,59 @@ esac
 
 findings=$scratch/findings
 : >"$findings"
-# found <what> <where> [file of lines]: one finding, or one for each line of the file.
-found() {
-    if [ $# -eq 2 ]; then
-        printf '  %s  %s\n' "$1" "$2" >>"$findings"
+allowed=0
+
+# unheld <file of lines>: writes the lines that are of a part the app may not hold to $scratch/unheld.
+# shortcut: a name Swift shortened in a place the demangler can't read counts as of the part it was shortened from.
+# A part that is linked has other names in full. The real thing reads the binary's own type records.
+unheld() {
+    if [ "$held" = ' ' ]; then
+        cp "$1" "$scratch/unheld" || die "can't copy $1"
         return
     fi
-    local count
-    count=$(search -c '' "$3")
+    # A Swift symbol hides a part's name behind another's: read it as it was written.
+    xcrun swift-demangle <"$1" >"$scratch/plain" || die "can't read the Swift names in $1"
+    # Line by line beside the lines as they are, which are what gets listed.
+    awk -v held="$held" '
+        NR == FNR { line[FNR] = $0; next }
+        {
+            rest = $0
+            parts = 0
+            other = 0
+            while (match(rest, /Shadowfax[A-Za-z]*/)) {
+                parts++
+                if (!index(held, " " substr(rest, RSTART, RLENGTH) " ")) other = 1
+                rest = substr(rest, RSTART + RLENGTH)
+            }
+            if (!parts && !index(held, " Shadowfax ")) other = 1
+            if (other) print line[FNR]
+        }' "$1" "$scratch/plain" >"$scratch/unheld" || die "can't sort the parts in $1"
+}
+
+# found <what> <where> <file of lines>: one finding for each line of the file that counts.
+found() {
+    local all count
+    all=$(search -c '' "$3")
+    [ "$all" -gt 0 ] || return 0
+    unheld "$3"
+    count=$(search -c '' "$scratch/unheld")
+    allowed=$((allowed + all - count))
     [ "$count" -gt 0 ] || return 0
-    awk -v what="$1" -v where="$2" -v shown="$shown" 'NR <= shown { print "  " what "  " where ": " $0 }' "$3" >>"$findings"
+    awk -v what="$1" -v where="$2" -v shown="$shown" 'NR <= shown { print "  " what "  " where ": " $0 }' \
+        "$scratch/unheld" >>"$findings"
     [ "$count" -le "$shown" ] || printf '  %s  %s: and %s more (--all lists every one)\n' "$1" "$2" \
         $((count - shown)) >>"$findings"
+}
+
+# named <path in the app>: a file or folder whose name is the package's, and counts.
+named() {
+    printf '%s\n' "$1" >"$scratch/name"
+    unheld "$scratch/name"
+    if [ -s "$scratch/unheld" ]; then
+        printf '  file  %s\n' "$1" >>"$findings"
+    else
+        allowed=$((allowed + 1))
+    fi
 }
 
 binaries=0 others=0 libraries=0 symbols=0 strings=0
@@ -81,7 +142,7 @@ for app in "${apps[@]}"; do
 
     while IFS= read -r -d '' path; do
         file=${path#"$app"/}
-        case ${file##*/} in *"$name"*) found file "$file" ;; esac
+        case ${file##*/} in *"$name"*) named "$file" ;; esac
         [ -f "$path" ] && [ ! -L "$path" ] || continue
         [ -r "$path" ] || die "can't read $path"
 
@@ -141,5 +202,9 @@ if [ -s "$findings" ]; then
     verdict=found
     exit 1
 fi
-echo "absent: nothing of Shadowfax is in this app"
+if [ "$held" = ' ' ]; then
+    echo "absent: nothing of Shadowfax is in this app"
+else
+    echo "absent: nothing of Shadowfax is in this app beyond:${held% } ($allowed findings are of those)"
+fi
 verdict=clean
