@@ -72,6 +72,7 @@ extension TrailLogTaps {
     /// The switches are kept across a launch: the screens follow one, and every window the other, the menu's own too,
     /// which opens later. One reset puts both back.
     func testKeptSwitchesLastAcrossALaunchAndOneResetPutsThemBack() {
+        turnSlowAnimationsOffShouldThisFail()
         let arguments = ["-openDebugMenu", "YES", "-TrailLogSpeeds", "YES"]
         var app = launched(arguments)
         XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10))
@@ -122,6 +123,7 @@ extension TrailLogTaps {
     /// The speed of a window's layer is what slow animations sets. How far that reaches into an animation of
     /// SwiftUI's own, only the screen says: it is noted, with the switch on and off, to be read.
     func testHowFarSlowAnimationsHoldsBackAnAnimationOfTheAppsOwn() {
+        turnSlowAnimationsOffShouldThisFail()
         var lines: [String] = []
         // On first, so that the second round leaves it off again.
         for isSlow in [true, false] {
@@ -315,6 +317,21 @@ extension TrailLogTaps {
             drag(app, from: from, to: to)
         }
         XCTAssertTrue(element.isHittable, "\(element) is not on the screen")
+    }
+
+    /// A kept switch outlives its test: with slow animations left on, every test after it would crawl.
+    func turnSlowAnimationsOffShouldThisFail() {
+        addTeardownBlock { @MainActor in
+            guard self.testRun?.hasSucceeded == false else { return }
+            let app = self.launched("-openDebugMenu", "YES")
+            XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 60))
+            self.pause()
+            self.pullUp(app, "Trail tools")
+            let slow = app.switches["menu.slowAnimations"]
+            if slow.value as? String == "1" {
+                self.flip(slow)
+            }
+        }
     }
 
     /// Every window's speed is a tenth.
