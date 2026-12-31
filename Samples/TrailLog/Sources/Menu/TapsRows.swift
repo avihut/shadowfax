@@ -14,6 +14,10 @@
             if TapsSetup.countsLeftovers {
                 TapsHeldRow()
             }
+            if TapsSetup.canTurnDark {
+                Button("Turn dark") { TapsScheme.shared.isDark = true }
+                    .accessibilityIdentifier("menu.turnDark")
+            }
         }
     }
 

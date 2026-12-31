@@ -8,14 +8,10 @@
         var environment: EnvironmentValues?
 
         func take(_ environment: EnvironmentValues, for menu: Shadowfax) {
-            TemporaryTrace.note("environment handed over")
             self.environment = environment
             guard let window = menu.presented as? MenuWindow else { return }
             // The menu is a view tree of its own: it is told after this tree's update, not in the middle of it.
-            Task { [environment] in
-                TemporaryTrace.note("Task hands the menu the environment")
-                window.model.environment = environment
-            }
+            Task { [environment] in window.follow(environment) }
         }
     }
 
@@ -33,7 +29,6 @@
             view.kept = kept
             // In case the menu is opened before the first hand-over.
             kept.environment = kept.environment ?? context.environment
-            TemporaryTrace.note("updateUIView, presented: \(menu.presented.map { "\(type(of: $0))" } ?? "nil")")
             view.connect()
         }
     }
@@ -47,10 +42,6 @@
             super.init(frame: frame)
             isUserInteractionEnabled = false
             accessibilityElementsHidden = true
-            // UIKit's own word on whether the app's window turned dark or light.
-            registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: MenuAnchorView, _) in
-                TemporaryTrace.note("anchor's traits: style \(view.traitCollection.userInterfaceStyle.rawValue)")
-            }
         }
 
         @available(*, unavailable)
@@ -95,6 +86,7 @@
             below?.endEditing(true)
             windowLevel = .alert + 1
             tintColor = appWindow.tintColor
+            follow(environment)
             accessibilityViewIsModal = true
             let host = UIHostingController(rootView: MenuHost(menu: menu, model: model) { [weak self, weak menu] in
                 self?.remove()
@@ -108,6 +100,14 @@
         @available(*, unavailable)
         required init?(coder _: NSCoder) {
             fatalError("MenuWindow is made in code")
+        }
+
+        /// Takes what the app's tree handed over, when the menu opens and at each change.
+        func follow(_ environment: EnvironmentValues) {
+            model.environment = environment
+            // The app's light or dark, for the sheet's background and bars too. It is set on the menu's own window,
+            // which can't reach the app's.
+            overrideUserInterfaceStyle = environment.colorScheme == .dark ? .dark : .light
         }
 
         private func remove() {
@@ -136,33 +136,17 @@
         @State private var isShown = false
 
         var body: some View {
-            let _: Void = TemporaryTrace.note("MenuHost.body")
             Color.clear
                 .ignoresSafeArea()
                 .onAppear { isShown = true }
                 .sheet(isPresented: $isShown, onDismiss: closed) {
                     // shortcut: the system's full height, also for a menu of one row, which the boards draw low.
                     // The task that lets the app pick the sheet's heights settles it.
-                    MenuSheet(menu: menu, model: model) { isShown = false }
+                    MenuView(menu: menu) { isShown = false }
                 }
                 // The app's environment, its own objects too. It is set here, outside `.sheet`, so that the sheet and
                 // what is in it set what belongs to their own trees over it.
                 .environment(\.self, model.environment)
-        }
-    }
-
-    private struct MenuSheet: View {
-        let menu: Shadowfax
-        let model: MenuModel
-        let close: () -> Void
-
-        var body: some View {
-            let _: Void = TemporaryTrace.note("MenuSheet.body, scheme it pins: \(model.environment.colorScheme)")
-            MenuView(menu: menu, close: close)
-                // TEMPORARY: a launch argument leaves the scheme unpinned, to see whether the pin holds the app light.
-                .preferredColorScheme(
-                    UserDefaults.standard.bool(forKey: "ShadowfaxTemporaryNoPin") ? nil : model.environment.colorScheme,
-                )
         }
     }
 #endif

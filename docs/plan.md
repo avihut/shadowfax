@@ -170,7 +170,8 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.2: with several scenes, as on an iPad, the menu opens in the scene attached or updated last, not the one in front.
 - V1.2: `mise run build` does not compile the tap tests, so a mistake in them shows first in the tap run. `xcodebuild build-for-testing` finds it without a simulator.
 - V1.2: a shake while a text field is being edited opens the menu and brings up iOS's "Undo Typing" question too. The question is still there after the menu closes, and the typed text stays. The package leaves shake-to-undo alone, since turning it off would change the app.
-- V1.2: the menu's rows get the app's environment by a copy of all of it, which Apple does not describe as a supported use. In the first tap runs the menu centred wrapped rows, missed changes made while it was open, and was once missing from what VoiceOver reads. How far the copy is behind each is not proven, so it is the first place to look after a new iOS.
+- V1.2: the menu's rows get the app's environment by a copy of all of it, which Apple does not describe as a supported use. SwiftUI runs a view again only for the keys it has read, so the copy is taken in a `transformEnvironment`, which is run on every change. A macOS test holds that. It is the first place to look after a new iOS.
+- V1.2: the menu has no app name over the app's loose rows, which the boards draw. Adding it meant taking the rows out with `Group(sections:)`, and a row taken out and put into a new list wraps its title centred.
 
 ## Done
 

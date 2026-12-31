@@ -36,7 +36,6 @@
         }
 
         func body(content: Content) -> some View {
-            let _: Void = TemporaryTrace.note("TrailLogMenu.body, trips \(store.trips.count)")
             content
                 .debugMenu(menu)
                 // What the rows read is set after `.debugMenu`. A change to it reaches an open menu.
@@ -71,7 +70,6 @@
         @State private var isAsking = false
 
         var body: some View {
-            let _: Void = TemporaryTrace.note("RemoveTripsRow.body, count \(count)")
             Button(role: .destructive) {
                 isAsking = true
             } label: {
@@ -79,11 +77,8 @@
             }
             .accessibilityIdentifier("menu.removeAllTrips")
             .confirmationDialog("Remove all trips?", isPresented: $isAsking, titleVisibility: .visible) {
-                Button("Remove", role: .destructive) {
-                    TemporaryTrace.note("removeAll")
-                    store.removeAll()
-                }
-                .accessibilityIdentifier("menu.removeAllTrips.confirm")
+                Button("Remove", role: .destructive) { store.removeAll() }
+                    .accessibilityIdentifier("menu.removeAllTrips.confirm")
             }
         }
     }

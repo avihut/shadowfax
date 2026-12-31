@@ -41,7 +41,6 @@ extension View {
         @State private var kept = KeptEnvironment()
 
         func body(content: Content) -> some View {
-            let _: Void = TemporaryTrace.note("DebugMenuModifier.body")
             content.background {
                 MenuAnchor(menu: menu, kept: kept)
                     .handingOverEnvironment { kept.take($0, for: menu) }

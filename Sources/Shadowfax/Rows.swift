@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// The app's own rows: any SwiftUI views, with sections of its own where it wants them. Rows given no section
-/// are shown under the app's name.
+/// The app's own rows: any SwiftUI views, with sections of its own where it wants them.
 ///
 /// ```swift
 /// Rows {

@@ -24,6 +24,10 @@
             UserDefaults.standard.bool(forKey: "TrailLogLeft")
         }
 
+        static var canTurnDark: Bool {
+            UserDefaults.standard.bool(forKey: "TrailLogCanTurnDark")
+        }
+
         private let hasField = UserDefaults.standard.bool(forKey: "TrailLogField")
         private let over = UserDefaults.standard.string(forKey: "TrailLogOver")
         @State private var isSheet = false
@@ -34,6 +38,8 @@
 
         func body(content: Content) -> some View {
             withStore(content)
+                // The app's own light or dark, which `menu.turnDark` changes while the menu is up.
+                .preferredColorScheme(TapsScheme.shared.isDark ? .dark : nil)
                 .overlay(alignment: .bottomLeading) { corner }
                 .onAppear {
                     isSheet = over == "sheet"
@@ -87,5 +93,13 @@
                     }
             }
         }
+    }
+
+    /// What the app has chosen for itself, as an app's own settings would hold it.
+    @Observable
+    @MainActor
+    final class TapsScheme {
+        static let shared = TapsScheme()
+        var isDark = false
     }
 #endif

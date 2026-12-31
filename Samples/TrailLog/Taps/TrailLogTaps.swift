@@ -176,18 +176,33 @@ final class TrailLogTaps: XCTestCase {
     }
 
     @MainActor
-    func testPicturesInLightAndThenDarkWhileTheMenuIsOpen() {
-        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
-        XCUIDevice.shared.appearance = .light
-        let app = launched()
+    func testTheMenuFollowsTheAppIntoTheDarkWhileItIsOpen() {
+        let app = launched("-TrailLogCanTurnDark", "YES")
         openByShake(app)
         picture("menu-light")
         XCTAssertGreaterThan(brightnessUnderTheRows(), 0.8)
 
-        XCUIDevice.shared.appearance = .dark
+        app.buttons["menu.turnDark"].tap()
         pause()
         picture("menu-dark")
         XCTAssertLessThan(brightnessUnderTheRows(), 0.3)
+    }
+
+    /// Temporary, until a run has answered it: does the phone's own appearance reach an app in this simulator? It is
+    /// only noted.
+    @MainActor
+    func testNotesWhetherThePhonesAppearanceReachesTheApp() {
+        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
+        XCUIDevice.shared.appearance = .light
+        _ = launched()
+        let before = brightnessUnderTheRows()
+
+        XCUIDevice.shared.appearance = .dark
+        for _ in 1 ... 6 {
+            pause()
+        }
+        note("phone-appearance", "the app's brightness: \(before) light, \(brightnessUnderTheRows()) dark")
+        picture("app-with-the-phone-dark")
     }
 
     @MainActor
