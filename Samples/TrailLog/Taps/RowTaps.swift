@@ -24,7 +24,7 @@ extension TrailLogTaps {
         export.tap()
         let retry = app.buttons["menu.export.retry"]
         XCTAssertTrue(retry.waitForExistence(timeout: 10))
-        XCTAssertTrue(says(any(app, "menu.export"), "Couldn’t export"))
+        XCTAssertTrue(says(element(app, "menu.export"), "Couldn’t export"))
         XCTAssertTrue(app.staticTexts["There are no trips to export."].exists)
         picture("action-failed")
 
@@ -49,7 +49,7 @@ extension TrailLogTaps {
         let wait = app.buttons["menu.wait"]
 
         wait.tap()
-        XCTAssertTrue(says(any(app, "menu.wait"), "Waiting"))
+        XCTAssertTrue(says(element(app, "menu.wait"), "Waiting"))
         picture("action-running")
 
         app.buttons["menu.close"].tap()
@@ -60,20 +60,61 @@ extension TrailLogTaps {
         XCTAssertTrue(says(wait, "Wait a minute"))
     }
 
-    /// Each control is pressed once, from the top of the menu down, and what it did is looked at.
-    func testSwitchSlidersPickerScreenCopyAndTheLowSheet() {
-        let app = launched("-TrailLogPaste", "YES")
+    /// Each control of the map's sections is pressed once, and what it did is looked at.
+    func testASwitchSlidersAndAPickerAndTheNoteThatFollowsThem() {
+        let app = launched()
+        openByShake(app)
+        let tilt = app.sliders["menu.tilt"], width = app.sliders["menu.lineWidth"]
+        let opacity = app.sliders["menu.opacity"]
+        let tiltValue = app.staticTexts["menu.tilt.value"], widthValue = app.staticTexts["menu.lineWidth.value"]
+        let opacityValue = app.staticTexts["menu.opacity.value"]
+        let note = app.staticTexts["menu.mapNote"], route = app.switches["menu.drawRoute"]
+
+        // A list holds nothing for what is off the screen. With the note under them on it, so are the sliders.
+        scroll(app, to: note)
+        flip(route)
+        XCTAssertTrue(says(note, "The route is not drawn."))
+        XCTAssertFalse(tilt.isEnabled)
+        picture("menu-map-off")
+        flip(route)
+        XCTAssertTrue(says(note, "Style: Line"))
+        XCTAssertTrue(tilt.isEnabled)
+
+        XCTAssertEqual(tiltValue.label, "12°")
+        drag(tilt, from: 12.0 / 45, to: 1)
+        XCTAssertTrue(says(tiltValue, "45°"), tiltValue.label)
+        XCTAssertEqual(widthValue.label, "1.50")
+
+        drag(width, from: 0.4, to: 1)
+        XCTAssertTrue(says(widthValue, "3.00"), widthValue.label)
+        // Back to the app's own default, which reads as itself.
+        drag(width, from: 0.95, to: 0.4)
+        XCTAssertTrue(says(widthValue, "1.50"), widthValue.label)
+
+        XCTAssertEqual(opacityValue.label, "80%")
+        drag(opacity, from: 0.78, to: 1)
+        XCTAssertTrue(says(opacityValue, "100%"), opacityValue.label)
+        XCTAssertEqual(tiltValue.label, "45°")
+
+        let dots = element(app, "menu.style.dots")
+        scroll(app, to: dots)
+        dots.tap()
+        XCTAssertTrue(says(note, "Style: Dots"))
+        picture("menu-map-section")
+    }
+
+    func testAScreenOfItsOwnAndARowThatIsOffWithItsReason() {
+        let app = launched()
         openByShake(app)
 
         app.buttons["menu.tripTotals"].tap()
         XCTAssertTrue(app.navigationBars["Trip totals"].waitForExistence(timeout: 5))
+        picture("screen-of-its-own")
         app.navigationBars["Trip totals"].buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Debug"].waitForExistence(timeout: 5))
 
         app.buttons["menu.removeAllTrips"].tap()
         app.buttons["menu.removeAllTrips.confirm"].firstMatch.tap()
-
-        pressTheMapsControls(app)
 
         let bringBack = app.buttons["menu.bringBack"]
         scroll(app, to: bringBack)
@@ -81,28 +122,43 @@ extension TrailLogTaps {
         bringBack.tap()
         XCTAssertTrue(says(bringBack, "No trip was removed"))
         XCTAssertFalse(bringBack.isEnabled)
+        picture("row-off-with-its-reason")
+    }
 
-        let low = app.switches["menu.low"]
-        scroll(app, to: low)
-        flip(low)
+    func testALongPressCopiesTheValueItIsOn() {
+        let app = launched("-TrailLogPaste", "YES")
+        openByShake(app)
 
-        let version = any(app, "menu.version")
+        let version = element(app, "menu.version")
         scroll(app, to: version)
         version.press(forDuration: 1.2)
         let copy = app.buttons["menu.copy"]
         XCTAssertTrue(copy.waitForExistence(timeout: 5))
+        picture("copy")
         copy.tap()
         XCTAssertTrue(copy.waitForNonExistence(timeout: 5))
 
+        // Opened again, the menu is at its top, where the row that reads the pasteboard is.
+        app.buttons["menu.close"].tap()
+        XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
+        openByShake(app)
+        let paste = app.buttons["menu.paste"]
+        paste.tap()
+        XCTAssertTrue(says(paste, "Pasted: 1.0.0 (1)"), paste.label)
+    }
+
+    func testALowSheetLeavesTheAppLiveBehindIt() {
+        let app = launched()
+        openByShake(app)
+
+        let low = app.switches["menu.low"]
+        scroll(app, to: low)
+        flip(low)
         app.buttons["menu.close"].tap()
         XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
         openByShake(app)
 
-        // Low now, with the app live behind it.
         XCTAssertGreaterThan(app.buttons["menu.close"].frame.minY, app.frame.height * 0.4)
-        let paste = app.buttons["menu.paste"]
-        paste.tap()
-        XCTAssertTrue(says(paste, "Pasted: 1.0.0 (1)"), paste.label)
         app.buttons["trips.row.3"].tap()
         XCTAssertTrue(app.navigationBars["Quillwort Marsh"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["menu.close"].exists)
@@ -111,50 +167,12 @@ extension TrailLogTaps {
         XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
     }
 
-    private func pressTheMapsControls(_ app: XCUIApplication) {
-        let tilt = app.sliders["menu.tilt"], width = app.sliders["menu.lineWidth"]
-        let opacity = app.sliders["menu.opacity"]
-        let tiltValue = app.staticTexts["menu.tilt.value"], widthValue = app.staticTexts["menu.lineWidth.value"]
-        let opacityValue = app.staticTexts["menu.opacity.value"]
-        let note = app.staticTexts["menu.mapNote"]
-
-        let route = app.switches["menu.drawRoute"]
-        scroll(app, to: route)
-        scroll(app, to: tilt)
-        flip(route)
-        XCTAssertTrue(says(note, "The route is not drawn."))
-        XCTAssertFalse(tilt.isEnabled)
-        flip(route)
-        XCTAssertTrue(says(note, "The route is drawn."))
-        XCTAssertTrue(tilt.isEnabled)
-
-        XCTAssertEqual(tiltValue.label, "12°")
-        drag(tilt, from: 12.0 / 45, to: 1)
-        XCTAssertTrue(says(tiltValue, "45°"), tiltValue.label)
-
-        scroll(app, to: width)
-        XCTAssertEqual(widthValue.label, "1.50")
-        drag(width, from: 0.4, to: 1)
-        XCTAssertTrue(says(widthValue, "3.00"), widthValue.label)
-        // Back to the app's own default, which reads as itself.
-        drag(width, from: 0.95, to: 0.4)
-        XCTAssertTrue(says(widthValue, "1.50"), widthValue.label)
-
-        scroll(app, to: opacity)
-        XCTAssertEqual(opacityValue.label, "80%")
-        drag(opacity, from: 0.78, to: 1)
-        XCTAssertTrue(says(opacityValue, "100%"), opacityValue.label)
-
-        let dots = app.buttons["menu.style.dots"]
-        scroll(app, to: dots)
-        XCTAssertFalse(dots.isSelected)
-        dots.tap()
-        XCTAssertTrue(dots.isSelected)
-        picture("menu-map-section")
-    }
-
     func testWhatTheAppDoesToItsOwnViewsIsNotDoneToTheMenu() {
-        let app = launched("-TrailLogDisabled", "YES")
+        // Not `launched`: the redaction under test hides the title it waits for.
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-TrailLogDisabled", "YES"]
+        app.launch()
+        XCTAssertTrue(app.buttons["trips.row.1"].waitForExistence(timeout: 30))
         openByShake(app)
 
         XCTAssertTrue(app.buttons["menu.loadSampleTrips"].isEnabled)
@@ -202,14 +220,19 @@ extension TrailLogTaps {
 /// How these tests move about.
 @MainActor
 extension TrailLogTaps {
-    private func any(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
+    private func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
     /// Drags the menu by its margin, where there is no control to move instead.
     private func drag(_ app: XCUIApplication, from: Double, to: Double) {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: from))
-            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: to)))
+        // Slowly, and held at the end: the list then moves as far as the finger and no further.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: from)).press(
+            forDuration: 0.05,
+            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: to)),
+            withVelocity: .slow,
+            thenHoldForDuration: 0.1,
+        )
     }
 
     private func drag(_ slider: XCUIElement, from: Double, to: Double) {

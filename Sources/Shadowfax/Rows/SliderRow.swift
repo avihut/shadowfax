@@ -14,6 +14,7 @@ public struct SliderRow: View {
     private let step: Double?
     private let id: String
     private let text: (Double) -> String
+    @Environment(\.isEnabled) private var isEnabled
 
     /// Makes the row.
     ///
@@ -52,6 +53,7 @@ public struct SliderRow: View {
                     .accessibilityIdentifier("\(id).value")
             } label: {
                 Text(title)
+                    .foregroundStyle(isEnabled ? .primary : .secondary) // pale with its slider
             }
             slider
                 .accessibilityLabel(Text(title))

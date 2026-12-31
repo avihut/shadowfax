@@ -10,6 +10,20 @@ import SwiftUI
 ///
 /// The app's name is the heading over them, unless they begin with a section that has a heading of its own.
 ///
+/// A second, smaller line under a row's title is SwiftUI's own in a `Toggle` and a `LabeledContent`. In the label
+/// of a `NavigationLink` or a `Button` two texts stand side by side, so they go in a `LabeledContent` there:
+///
+/// ```swift
+/// NavigationLink {
+///     TripTotals()
+/// } label: {
+///     LabeledContent {} label: {
+///         Text("Trip totals")
+///         Text("\(count) trips")
+///     }
+/// }
+/// ```
+///
 /// The rows are made when the menu opens. A row that is a view of the app's own reads the environment as it
 /// does anywhere else: `@Environment`, `@Query` and the model context included.
 public struct Rows<Content: View>: DebugExtension {

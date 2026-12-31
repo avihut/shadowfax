@@ -46,8 +46,10 @@
             NavigationLink {
                 TripTotals(store: store)
             } label: {
-                Text("Trip totals")
-                Text("\(store.trips.count) trips")
+                LabeledContent {} label: {
+                    Text("Trip totals")
+                    Text("\(store.trips.count) trips")
+                }
             }
             .accessibilityIdentifier("menu.tripTotals")
         }
@@ -90,20 +92,27 @@
                     SliderRow("Opacity", value: $settings.opacity, in: 0 ... 1, step: 0.05, id: "menu.opacity") {
                         $0.formatted(.percent.precision(.fractionLength(0)))
                     }
-                    Picker("Style", selection: $settings.style) {
-                        ForEach(RouteStyle.allCases, id: \.self) { style in
-                            Text(style.rawValue)
-                                .accessibilityIdentifier("menu.style.\(style)")
-                        }
-                    }
-                    .pickerStyle(.inline)
                 }
                 .disabled(!settings.drawsRoute)
             } header: {
                 Text("The map")
             } footer: {
-                Text(settings.drawsRoute ? "The route is drawn." : "The route is not drawn.")
+                Text(settings.drawsRoute
+                    ? "The route is drawn. Style: \(settings.style.rawValue)."
+                    : "The route is not drawn.")
                     .accessibilityIdentifier("menu.mapNote")
+            }
+
+            // A picker with one choice marked is SwiftUI's own.
+            Section {
+                Picker("Style", selection: $settings.style) {
+                    ForEach(RouteStyle.allCases, id: \.self) { style in
+                        Text(style.rawValue)
+                            .accessibilityIdentifier("menu.style.\(style)")
+                    }
+                }
+                .pickerStyle(.inline)
+                .disabled(!settings.drawsRoute)
             }
 
             Section("This menu") {
@@ -115,8 +124,10 @@
                 Button {
                     store.loadSamples()
                 } label: {
-                    Text("Bring back removed trips")
-                    Text(store.trips.isEmpty ? "Puts the samples back" : "No trip was removed")
+                    LabeledContent {} label: {
+                        Text("Bring back removed trips")
+                        Text(store.trips.isEmpty ? "Puts the samples back" : "No trip was removed")
+                    }
                 }
                 .disabled(!store.trips.isEmpty)
                 .accessibilityIdentifier("menu.bringBack")

@@ -11,8 +11,10 @@
                 NavigationLink {
                     Text("Nothing here yet")
                 } label: {
-                    Text("Report an issue")
-                    Text("A picture of this screen, and what you add")
+                    LabeledContent {} label: {
+                        Text("Report an issue")
+                        Text("A picture of this screen, and what you add")
+                    }
                 }
                 NavigationLink {
                     Text("Nothing here yet")
@@ -41,8 +43,10 @@
                 NavigationLink {
                     Text("Nothing here yet")
                 } label: {
-                    Text("Scenarios")
-                    Text("Aleksandra Wiśniewska-Kowalczyk’s 3,412 trips, imported twice")
+                    LabeledContent {} label: {
+                        Text("Scenarios")
+                        Text("Aleksandra Wiśniewska-Kowalczyk’s 3,412 trips, imported twice")
+                    }
                 }
             }
             Section("Build") {
