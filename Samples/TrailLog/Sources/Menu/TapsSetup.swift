@@ -233,11 +233,13 @@
 
         static func start() {
             guard observer == nil else { return }
-            let activities = CFRunLoopActivity.afterWaiting.rawValue | CFRunLoopActivity.beforeWaiting.rawValue
-            observer = CFRunLoopObserverCreateWithHandler(nil, activities, true, 0) { _, activity in
+            // The mode's entry and exit are ends of a stretch too: without the exit, the pause between two drags
+            // would be counted as standing still.
+            let activities: CFRunLoopActivity = [.entry, .afterWaiting, .beforeWaiting, .exit]
+            observer = CFRunLoopObserverCreateWithHandler(nil, activities.rawValue, true, 0) { _, activity in
                 MainActor.assumeIsolated {
                     let now = ProcessInfo.processInfo.systemUptime
-                    if activity == .afterWaiting {
+                    if activity == .afterWaiting || activity == .entry {
                         woke = now
                     } else if woke > 0 {
                         longest = max(longest, now - woke)

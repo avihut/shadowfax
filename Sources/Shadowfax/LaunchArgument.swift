@@ -8,6 +8,7 @@ import Foundation
 /// ```
 ///
 /// iOS reads launch arguments in pairs, so give it a value, as above: alone it takes the argument after it for its own.
+/// With `NO`, `false` or `0` for its value the menu stays shut.
 ///
 /// The menu opens once in a launch, when the second lock lets the package start: in a TestFlight build a moment after
 /// the launch, and in a customer's install never.
@@ -29,7 +30,9 @@ public struct LaunchArgument: DebugExtension {
 
     /// Opens the menu, where the app was launched with the argument.
     public func attach(to menu: Shadowfax) {
-        guard arguments.contains(argument) else { return }
+        guard let at = arguments.firstIndex(of: argument) else { return }
+        let value = arguments.dropFirst(at + 1).first?.lowercased() ?? ""
+        guard !["no", "false", "0"].contains(value) else { return }
         // Once the menu has started the rest of its extensions, and the app's view has settled.
         Task { [weak menu] in
             menu?.open()

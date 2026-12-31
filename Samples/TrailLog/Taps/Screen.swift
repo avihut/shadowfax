@@ -41,8 +41,17 @@ extension XCTestCase {
 
     /// Every window's speed is a fifth.
     func isSlowed(_ speeds: XCUIElement) -> Bool {
+        reads(speeds, "0.2")
+    }
+
+    /// Every window's speed is the system's.
+    func isAsUsual(_ speeds: XCUIElement) -> Bool {
+        reads(speeds, "1")
+    }
+
+    private func reads(_ speeds: XCUIElement, _ speed: String) -> Bool {
         let read = speeds.label.split(separator: " ").dropFirst()
-        return !read.isEmpty && read.allSatisfy { $0 == "0.2" }
+        return !read.isEmpty && read.allSatisfy { $0 == speed }
     }
 
     /// The image's pixels from black, 0, to white, row by row from the top.

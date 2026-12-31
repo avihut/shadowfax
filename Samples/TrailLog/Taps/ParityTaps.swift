@@ -98,7 +98,7 @@ extension ParityTaps {
         pullUp(app, "Trail tools")
         let speeds = app.buttons["tools.speeds"]
         speeds.tap()
-        XCTAssertFalse(speeds.label.contains("0.2"), speeds.label)
+        XCTAssertTrue(isAsUsual(speeds), speeds.label)
 
         // The other switch first: everything after the slow one takes five times as long.
         let markers = app.switches["tools.markers"]
@@ -161,7 +161,7 @@ extension ParityTaps {
         pause()
         pullUp(app, "Trail tools")
         app.buttons["tools.speeds"].tap()
-        XCTAssertFalse(app.buttons["tools.speeds"].label.contains("0.2"), app.buttons["tools.speeds"].label)
+        XCTAssertTrue(isAsUsual(app.buttons["tools.speeds"]), app.buttons["tools.speeds"].label)
         XCTAssertTrue(says(app.switches["menu.slowAnimations"], "0"))
     }
 

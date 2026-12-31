@@ -18,7 +18,10 @@ struct LaunchArgumentTests {
         #expect(stage.shown == 1)
     }
 
-    @Test(arguments: [["app"], ["app", "-showToolsNow"]])
+    @Test(arguments: [
+        ["app"], ["app", "-showToolsNow"], ["app", "-showTools", "NO"], ["app", "-showTools", "false"],
+        ["app", "-showTools", "0"],
+    ])
     func `launched without it, nothing opens`(arguments: [String]) async {
         stage.attach(menu(.simulator, launchedWith: arguments))
         await settle()

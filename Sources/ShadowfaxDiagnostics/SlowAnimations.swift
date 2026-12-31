@@ -17,8 +17,9 @@ import SwiftUI
 /// it hears of a window that comes up, to slow it too, and runs at no other time.
 ///
 /// It sets the speed of each window's layer, and not everything goes by that. Measured on an iOS 27.2 simulator, a view
-/// moved by `withAnimation` keeps its speed, and so does whatever is drawn frame by frame. That was one kind of
-/// animation in one test, not all of SwiftUI.
+/// moved by `withAnimation` keeps its speed. That was one kind of animation in one test, not all of SwiftUI. Whatever
+/// is drawn frame by frame is to be expected to keep its speed too, which was not measured. No test times a sheet or a
+/// push: the tap tests read the speed that was set.
 ///
 /// In a customer's install nothing is read and nothing is slowed, whatever was left on.
 public struct SlowAnimations: DebugExtension {

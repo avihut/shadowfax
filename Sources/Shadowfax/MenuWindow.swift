@@ -187,8 +187,9 @@
     }
 
     private extension UIViewController {
-        /// Whether this one, or any it holds, has put something up. A question is not always put up by the sheet
-        /// itself: a controller inside it may do it, and the sheet's own `presentedViewController` then says nothing.
+        /// Whether this one, or any it holds, has put something up. By UIKit's header the root puts a question up
+        /// unless a controller in between asks to. Whether the sheet's own `presentedViewController` misses one of
+        /// the menu's isn't known, so every controller is asked.
         var hasPutSomethingUp: Bool {
             presentedViewController != nil || children.contains { $0.hasPutSomethingUp }
         }
