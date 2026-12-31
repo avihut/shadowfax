@@ -242,7 +242,11 @@ extension TrailLogTaps {
 
     /// Down the menu until `element` can be pressed. It never goes up: that would take the sheet with it.
     func scroll(_ app: XCUIApplication, to element: XCUIElement) {
-        for _ in 1 ... 12 where !(element.exists && element.isHittable) {
+        // It stops there: a `where` on the loop would go on asking all twelve times, right before the press.
+        for _ in 1 ... 12 {
+            if element.exists, element.isHittable {
+                break
+            }
             drag(app, from: 0.8, to: 0.5)
         }
         XCTAssertTrue(element.isHittable, "\(element) is not on the screen")

@@ -98,7 +98,10 @@ extension TrailLogTaps {
 
         // Scrolled away and back, it is the same run.
         scroll(app, to: element(app, "menu.version"))
-        for _ in 1 ... 12 where !(stop.exists && stop.isHittable) {
+        for _ in 1 ... 12 {
+            if stop.exists, stop.isHittable {
+                break
+            }
             drag(app, from: 0.5, to: 0.8)
         }
         XCTAssertTrue(says(count, "of 60"), count.label)
