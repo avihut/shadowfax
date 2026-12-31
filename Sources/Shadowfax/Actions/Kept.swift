@@ -5,7 +5,11 @@ import Foundation
 ///
 /// A file that can't be read counts as empty, and nothing here ever stops the app. Nothing is read or written until
 /// it is asked for. Whoever asks holds to the second lock: nothing here before it is open.
-struct Kept: Sendable {
+///
+/// It is on the main actor because a write reads the file, changes it and writes it whole: two at once could lose
+/// each other's key.
+@MainActor
+struct Kept {
     static let standard = Kept(folder: URL.applicationSupportDirectory.appending(path: "Shadowfax"))
 
     let folder: URL

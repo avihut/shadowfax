@@ -3,10 +3,12 @@ import Foundation
 import Testing
 
 /// A folder of the test's own, which is not there yet.
+@MainActor
 func emptyKept() -> Kept {
     Kept(folder: FileManager.default.temporaryDirectory.appending(path: "kept-\(UUID().uuidString)/Shadowfax"))
 }
 
+@MainActor
 struct KeptTests {
     private let kept = emptyKept()
 
