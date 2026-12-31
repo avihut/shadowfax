@@ -7,11 +7,41 @@
     "A sheet" : {
 
     },
+    "Address" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כתובת"
+          }
+        }
+      }
+    },
     "An alert" : {
 
     },
     "Climb" : {
 
+    },
+    "Close and start over" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לסגור ולהתחיל מחדש"
+          }
+        }
+      }
+    },
+    "Count the trips" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לספור את הטיולים"
+          }
+        }
+      }
     },
     "Date" : {
 
@@ -19,20 +49,97 @@
     "Debug menu" : {
 
     },
+    "Display" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "תצוגה"
+          }
+        }
+      }
+    },
     "Distance" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מרחק"
+          }
+        }
+      }
     },
     "Done" : {
 
     },
+    "Flag each trip" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "דגל לכל טיול"
+          }
+        }
+      }
+    },
+    "Flagged" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מסומן"
+          }
+        }
+      }
+    },
     "Held by this row: %lld" : {
 
+    },
+    "Kilometres" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "קילומטרים"
+          }
+        }
+      }
     },
     "Left: %lld" : {
 
     },
     "Load sample trips" : {
 
+    },
+    "Load them again" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לטעון אותם שוב"
+          }
+        }
+      }
+    },
+    "Look" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מראה"
+          }
+        }
+      }
+    },
+    "Miles" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מיילים"
+          }
+        }
+      }
     },
     "No trips" : {
 
@@ -41,10 +148,27 @@
 
     },
     "Notes" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הערות"
+          }
+        }
+      }
     },
     "Notes kept: %lld" : {
 
+    },
+    "Nothing here leaves the phone." : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שום דבר כאן לא יוצא מהטלפון."
+          }
+        }
+      }
     },
     "OK" : {
 
@@ -58,11 +182,151 @@
     "Remove all trips?" : {
 
     },
+    "Sample trips" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "טיולים לדוגמה"
+          }
+        }
+      }
+    },
+    "Screens" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מסכים"
+          }
+        }
+      }
+    },
+    "Server" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שרת"
+          }
+        }
+      }
+    },
+    "Start over" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "להתחיל מחדש"
+          }
+        }
+      }
+    },
+    "Start over from a sheet" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "להתחיל מחדש מגיליון"
+          }
+        }
+      }
+    },
+    "Start the screens over" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "להתחיל את המסכים מחדש"
+          }
+        }
+      }
+    },
+    "Start the screens over?" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "להתחיל את המסכים מחדש?"
+          }
+        }
+      }
+    },
+    "The app’s own look" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המראה של האפליקציה"
+          }
+        }
+      }
+    },
+    "These rows are Trail Log’s own." : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "השורות האלה הן של Trail Log."
+          }
+        }
+      }
+    },
+    "Totals" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "סיכומים"
+          }
+        }
+      }
+    },
+    "Trail tools" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כלי שביל"
+          }
+        }
+      }
+    },
     "Trips" : {
 
     },
+    "Trips list" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "רשימת הטיולים"
+          }
+        }
+      }
+    },
     "Turn dark" : {
 
+    },
+    "Units" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "יחידות"
+          }
+        }
+      }
+    },
+    "Zoom" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הגדלה"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
