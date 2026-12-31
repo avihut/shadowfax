@@ -195,7 +195,7 @@ struct ActionRunTests {
         final class Held {}
         let run = aRun()
         var held: Held? = Held()
-        weak var watched = held
+        weak let watched = held
         run.start { [held] _ in
             _ = held
             return .done

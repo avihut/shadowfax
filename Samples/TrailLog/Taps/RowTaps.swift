@@ -157,11 +157,11 @@ extension TrailLogTaps {
         XCTAssertTrue(app.buttons["menu.close"].exists)
         picture("menu-low-sheet-app-live")
         // Dragged up by its bar, it goes to a higher one.
-        let low = app.buttons["menu.close"].frame.minY
+        let lowest = app.buttons["menu.close"].frame.minY
         app.navigationBars["Debug"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
         pause()
-        XCTAssertLessThan(app.buttons["menu.close"].frame.minY, low - 100)
+        XCTAssertLessThan(app.buttons["menu.close"].frame.minY, lowest - 100)
         picture("menu-low-sheet-dragged-up")
         app.buttons["menu.close"].tap()
         XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
