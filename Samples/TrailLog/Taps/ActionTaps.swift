@@ -5,12 +5,17 @@ import XCTest
 @MainActor
 extension TrailLogTaps {
     func testALongActionShowsItsProgressIsStoppedAndEndsInAFile() {
-        let app = launched("-TrailLogExportSeconds", "2")
+        // Long enough a trip for Stop to be pressed well before the last one, on a slow runner too.
+        let app = launched("-TrailLogExportSeconds", "3")
         openByShake(app)
         let export = element(app, "menu.export"), stop = app.buttons["menu.export.stop"]
 
         export.tap()
-        XCTAssertTrue(says(export, "of 5 trips"), export.label)
+        // Asked as one query and not with `says`: the row is a button before the tap and text while it runs, and the
+        // first count comes only after a trip, so on a slow runner the few looks `says` takes are over too soon.
+        let counted = NSPredicate(format: "identifier == 'menu.export' AND label CONTAINS 'of 5 trips'")
+        let progressed = app.staticTexts.matching(counted).firstMatch
+        XCTAssertTrue(progressed.waitForExistence(timeout: 15), export.label)
         XCTAssertTrue(element(app, "menu.export.progress").exists)
         picture("action-progress")
         stop.tap()
@@ -187,12 +192,9 @@ extension TrailLogTaps {
         let sheet = app.otherElements["ActivityListView"]
         XCTAssertTrue(sheet.waitForExistence(timeout: 10))
         pause() // for the sheet to come to rest
-        let close = app.buttons["header.closeButton"]
-        if close.exists {
-            close.tap()
-        } else {
-            sheet.buttons["Close"].firstMatch.tap()
-        }
+        // It comes as a floating panel with no close button: a tap outside it closes it.
+        let outside = app.otherElements["PopoverDismissRegion"]
+        outside.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 10))
     }
 }

@@ -1,6 +1,5 @@
 import Foundation
 #if canImport(UIKit)
-    import SwiftUI
     import UIKit
 
     /// A window of the package's own over everything, the menu too, for what must be seen whether the menu is up or
@@ -117,45 +116,27 @@ struct Ending {
         ([String(localized: Words.missing)] + missing).joined(separator: "\n")
     }
 
+    /// UIKit's alert and not SwiftUI's, whose buttons don't keep their identifiers.
+    ///
     /// - Parameter share: Run when the person asks to share the file.
     @MainActor
     func say(share: @escaping @MainActor () -> Void) {
         #if canImport(UIKit)
-            let host = UIHostingController(rootView: AnyView(EmptyView()))
-            guard let window = OverWindow.make(root: host) else { return }
-            host.rootView = AnyView(EndingAlert(ending: self, share: {
-                window.remove()
-                share()
-            }, done: { window.remove() }))
+            let root = UIViewController()
+            guard let window = OverWindow.make(root: root) else { return }
+            let alert = UIAlertController(title: String(localized: title), message: message, preferredStyle: .alert)
+            if file != nil {
+                let action = UIAlertAction(title: String(localized: Words.share), style: .default) { _ in
+                    window.remove()
+                    share()
+                }
+                action.accessibilityIdentifier = "\(id).alert.share"
+                alert.addAction(action)
+            }
+            let ok = UIAlertAction(title: String(localized: Words.ok), style: .cancel) { _ in window.remove() }
+            ok.accessibilityIdentifier = "\(id).alert.ok"
+            alert.addAction(ok)
+            root.present(alert, animated: true)
         #endif
     }
 }
-
-#if canImport(UIKit)
-    private struct EndingAlert: View {
-        let ending: Ending
-        let share: () -> Void
-        let done: () -> Void
-        @State private var isShown = false
-
-        var body: some View {
-            Color.clear
-                .ignoresSafeArea()
-                .onAppear { isShown = true }
-                .alert(Text(ending.title), isPresented: $isShown) {
-                    if ending.file != nil {
-                        Button(action: share) {
-                            Text(Words.share)
-                        }
-                        .accessibilityIdentifier("\(ending.id).alert.share")
-                    }
-                    Button(role: .cancel, action: done) {
-                        Text(Words.ok)
-                    }
-                    .accessibilityIdentifier("\(ending.id).alert.ok")
-                } message: {
-                    Text(verbatim: ending.message)
-                }
-        }
-    }
-#endif
