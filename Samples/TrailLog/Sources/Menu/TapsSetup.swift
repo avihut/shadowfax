@@ -6,9 +6,9 @@
     /// `-TrailLogOver sheet|cover|alert` puts that over the trips at launch. `-TrailLogNoShake YES` and
     /// `-TrailLogNoRows YES` leave the shake or the rows out of the menu. `-TrailLogField YES` puts a text field
     /// over the trips, `-TrailLogData YES` gives the app a SwiftData store and the menu a row that uses it, and
-    /// `-TrailLogLeft YES` counts what a closed menu leaves in memory. `-TrailLogWakes YES` counts how often the
-    /// app wakes while nothing is going on, `-TrailLogNoMenu YES` leaves `.debugMenu` off to show what that is
-    /// without the package, and `-TrailLogWakesControl YES` gives the app a timer of its own to count.
+    /// `-TrailLogLeft YES` counts what a closed menu leaves in memory. `-TrailLogWakes YES` keeps when the app
+    /// wakes while nothing is going on, `-TrailLogNoMenu YES` leaves `.debugMenu` off to show what that is
+    /// without the package, and `-TrailLogWakesControl YES` gives the app a timer of its own to be seen.
     struct TapsSetup: ViewModifier {
         static var hasNoShake: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogNoShake")
@@ -45,7 +45,7 @@
         @State private var isAlert = false
         @State private var text = ""
         @State private var left = -1
-        @State private var wakes = -1
+        @State private var wakes = "not counted"
 
         func body(content: Content) -> some View {
             withStore(content)
@@ -94,10 +94,13 @@
                     .accessibilityIdentifier("trips.countLeft")
             }
             if Self.countsWakes {
-                Button("Wakes: \(wakes)") {
-                    wakes = -1 // so an old count is never read for a new one
-                    Task { wakes = await TapsWakes.count() }
+                Button {
+                    wakes = "counting" // so an old result is never read for a new one
+                    Task { wakes = await TapsWakes.report() }
+                } label: {
+                    Text(verbatim: "Wakes")
                 }
+                .accessibilityLabel(Text(verbatim: wakes))
                 .buttonStyle(.glass)
                 .padding()
                 .accessibilityIdentifier("trips.countWakes")
@@ -115,25 +118,31 @@
         }
     }
 
-    /// Counts how often the main run loop wakes in ten seconds. It waits three seconds first, for what the tap
-    /// that asked has set going to be over.
+    /// Keeps when the main run loop wakes over twenty seconds, and says the longest stretch without a wake. It waits
+    /// ten seconds first, for what iOS does after a launch to be over.
     @MainActor
     enum TapsWakes {
-        static func count() async -> Int {
-            try? await Task.sleep(for: .seconds(3))
-            // One wake a second, to show that the count sees as little as that.
+        static func report() async -> String {
+            try? await Task.sleep(for: .seconds(10))
+            // One wake a second, to show that such a timer cuts every stretch to its own length.
             let control = UserDefaults.standard.bool(forKey: "TrailLogWakesControl")
                 ? Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in }
                 : nil
-            var wakes = 0
+            let start = ProcessInfo.processInfo.systemUptime
+            var times: [TimeInterval] = []
             let observer = CFRunLoopObserverCreateWithHandler(
                 nil, CFRunLoopActivity.afterWaiting.rawValue, true, 0,
-            ) { _, _ in wakes += 1 }
+            ) { _, _ in times.append(ProcessInfo.processInfo.systemUptime - start) }
             CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
-            try? await Task.sleep(for: .seconds(10))
+            try? await Task.sleep(for: .seconds(20))
             CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes)
             control?.invalidate()
-            return wakes
+
+            // The start and the end of the twenty seconds are edges of a stretch too.
+            let edges = [0] + times + [ProcessInfo.processInfo.systemUptime - start]
+            let longest = zip(edges, edges.dropFirst()).map { $1 - $0 }.max() ?? 0
+            let list = times.map { $0.formatted(.number.precision(.fractionLength(1))) }.joined(separator: " ")
+            return "gap \(Int((longest * 10).rounded())) tenths, \(times.count) wakes at \(list)"
         }
     }
 

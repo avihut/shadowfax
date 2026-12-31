@@ -106,7 +106,10 @@ final class TrailLogTaps: XCTestCase {
         shake()
 
         XCTAssertTrue(app.staticTexts["No rows yet"].waitForExistence(timeout: 10))
+        pause() // for the sheet to come to rest
         picture("menu-no-rows")
+        // The grey of a list, as with rows: not white.
+        XCTAssertLessThan(brightnessUnderTheRows(), 0.98)
         app.buttons["menu.close"].tap()
         XCTAssertTrue(app.staticTexts["No rows yet"].waitForNonExistence(timeout: 10))
     }
@@ -244,15 +247,16 @@ final class TrailLogTaps: XCTestCase {
 /// What runs while the menu is closed.
 @MainActor
 extension TrailLogTaps {
-    /// Nothing of the package wakes the app while the menu is closed, attached and never opened, or closed again.
-    /// The app counts how often its main run loop wakes in ten quiet seconds, and this test only sleeps meanwhile,
-    /// since every question it asks wakes the app. The measure of a quiet app is the same app with no menu attached.
-    /// That app with a timer of one a second is counted too, so the count is known to see as little as that.
+    /// Nothing of the package keeps waking the app while the menu is closed, attached and never opened, or closed
+    /// again. The app notes when its main run loop wakes over twenty seconds, and this test only sleeps meanwhile,
+    /// since every question it asks wakes the app. A quiet app wakes by chance too, but leaves long stretches alone,
+    /// where a timer cuts every stretch to its own length. So each must have 3 seconds or more without a wake, and
+    /// the app with a timer of one a second, under 1.5. The app with no menu is only noted, to compare.
     ///
-    /// It can't see a timer slower than about one in two seconds, work on another thread, an observer that is never
-    /// called, or work done once and over before the counting starts.
+    /// It sees what repeats faster than about every 3 seconds. It can't see anything slower, work on another thread,
+    /// an observer that is never called, or work done once and over before the counting starts.
     func testNothingWakesTheAppWhileTheMenuIsClosed() {
-        let quiet = wakes(launched("-TrailLogWakes", "YES", "-TrailLogNoMenu", "YES"))
+        let noMenu = wakes(launched("-TrailLogWakes", "YES", "-TrailLogNoMenu", "YES"))
 
         let app = launched("-TrailLogWakes", "YES")
         let neverOpened = wakes(app)
@@ -267,22 +271,26 @@ extension TrailLogTaps {
         ))
 
         note("wakes", """
-        no menu: \(quiet), never opened: \(neverOpened), closed again: \(closedAgain), \
-        no menu with a timer: \(withATimer)
+        no menu: \(noMenu.report)
+        never opened: \(neverOpened.report)
+        closed again: \(closedAgain.report)
+        no menu with a timer: \(withATimer.report)
         """)
-        XCTAssertLessThanOrEqual(neverOpened, quiet + 5)
-        XCTAssertLessThanOrEqual(closedAgain, quiet + 5)
-        XCTAssertGreaterThan(withATimer, quiet + 5)
+        // In tenths of a second, and -1 where there is no result.
+        XCTAssertGreaterThanOrEqual(neverOpened.gap, 30)
+        XCTAssertGreaterThanOrEqual(closedAgain.gap, 30)
+        XCTAssertGreaterThanOrEqual(withATimer.gap, 0)
+        XCTAssertLessThan(withATimer.gap, 15)
     }
 
-    private func wakes(_ app: XCUIApplication) -> Int {
+    private func wakes(_ app: XCUIApplication) -> (gap: Int, report: String) {
         let button = app.buttons["trips.countWakes"]
         XCTAssertTrue(button.waitForExistence(timeout: 10))
         button.tap()
-        Thread.sleep(forTimeInterval: 17)
-        let count = Int(button.label.split(separator: " ").last ?? "") ?? -1
-        XCTAssertGreaterThanOrEqual(count, 0, "no count: \(button.label)")
-        return count
+        Thread.sleep(forTimeInterval: 36) // 10 s for the app to settle, 20 s of counting, and some to spare
+        let report = button.label
+        let words = report.split(separator: " ")
+        return (words.first == "gap" ? Int(words[1]) ?? -1 : -1, report)
     }
 }
 

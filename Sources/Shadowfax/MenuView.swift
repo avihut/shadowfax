@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+    import UIKit
+#endif
 
 /// What the sheet holds: the title, the close button and every extension's rows, or the empty menu.
 struct MenuView: View {
@@ -13,19 +16,20 @@ struct MenuView: View {
             // needs no row taken out.
             Group(sections: rows) { sections in
                 if sections.isEmpty {
-                    // Over an empty list, so it sits on the same background as a menu with rows.
-                    List {}
-                        .overlay {
-                            ContentUnavailableView {
-                                Label {
-                                    Text(Words.noRows)
-                                } icon: {
-                                    Image(systemName: "text.alignleft")
-                                }
-                            } description: {
-                                Text(Words.noRowsDetail)
-                            }
+                    ContentUnavailableView {
+                        Label {
+                            Text(Words.noRows)
+                        } icon: {
+                            Image(systemName: "text.alignleft")
                         }
+                    } description: {
+                        Text(Words.noRowsDetail)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    #if canImport(UIKit)
+                        // The background of a list, so the empty menu looks like one with rows.
+                        .background(Color(uiColor: .systemGroupedBackground))
+                    #endif
                 } else {
                     List { rows }
                 }
