@@ -36,8 +36,7 @@
         }
 
         func body(content: Content) -> some View {
-            content
-                .debugMenu(menu)
+            attached(content)
                 // What the rows read is set after `.debugMenu`. A change to it reaches an open menu.
                 .environment(\.tripCount, store.trips.count)
                 // A button of the app's own, to open the menu from code.
@@ -50,6 +49,15 @@
                         .accessibilityIdentifier("trips.openMenu")
                 }
                 .modifier(TapsSetup())
+        }
+
+        @ViewBuilder
+        private func attached(_ content: Content) -> some View {
+            if TapsSetup.hasNoMenu {
+                content // for the tap test that needs a measure of the app without the package
+            } else {
+                content.debugMenu(menu)
+            }
         }
     }
 

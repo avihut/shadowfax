@@ -245,13 +245,15 @@ final class TrailLogTaps: XCTestCase {
 @MainActor
 extension TrailLogTaps {
     /// Nothing of the package wakes the app while the menu is closed, attached and never opened, or closed again.
-    /// The app counts how often its main run loop wakes in three quiet seconds, and this test only sleeps meanwhile,
-    /// since every question it asks wakes the app. A timer of 20 a second is counted too, so the count is known to
-    /// go up: the limits sit far from its 60, and from the few wakes of a quiet app.
+    /// The app counts how often its main run loop wakes in ten quiet seconds, and this test only sleeps meanwhile,
+    /// since every question it asks wakes the app. The measure of a quiet app is the same app with no menu attached.
+    /// That app with a timer of one a second is counted too, so the count is known to see as little as that.
     ///
-    /// It can't see work on another thread, an observer that is never called, or work done once and over before the
-    /// counting starts.
+    /// It can't see a timer slower than about one in two seconds, work on another thread, an observer that is never
+    /// called, or work done once and over before the counting starts.
     func testNothingWakesTheAppWhileTheMenuIsClosed() {
+        let quiet = wakes(launched("-TrailLogWakes", "YES", "-TrailLogNoMenu", "YES"))
+
         let app = launched("-TrailLogWakes", "YES")
         let neverOpened = wakes(app)
 
@@ -260,19 +262,24 @@ extension TrailLogTaps {
         XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
         let closedAgain = wakes(app)
 
-        let withATimer = wakes(launched("-TrailLogWakes", "YES", "-TrailLogWakesControl", "YES"))
+        let withATimer = wakes(launched(
+            "-TrailLogWakes", "YES", "-TrailLogNoMenu", "YES", "-TrailLogWakesControl", "YES",
+        ))
 
-        note("wakes", "never opened: \(neverOpened), closed again: \(closedAgain), with a timer: \(withATimer)")
-        XCTAssertLessThan(neverOpened, 20)
-        XCTAssertLessThan(closedAgain, 20)
-        XCTAssertGreaterThan(withATimer, 40)
+        note("wakes", """
+        no menu: \(quiet), never opened: \(neverOpened), closed again: \(closedAgain), \
+        no menu with a timer: \(withATimer)
+        """)
+        XCTAssertLessThanOrEqual(neverOpened, quiet + 5)
+        XCTAssertLessThanOrEqual(closedAgain, quiet + 5)
+        XCTAssertGreaterThan(withATimer, quiet + 5)
     }
 
     private func wakes(_ app: XCUIApplication) -> Int {
         let button = app.buttons["trips.countWakes"]
         XCTAssertTrue(button.waitForExistence(timeout: 10))
         button.tap()
-        Thread.sleep(forTimeInterval: 10)
+        Thread.sleep(forTimeInterval: 17)
         let count = Int(button.label.split(separator: " ").last ?? "") ?? -1
         XCTAssertGreaterThanOrEqual(count, 0, "no count: \(button.label)")
         return count

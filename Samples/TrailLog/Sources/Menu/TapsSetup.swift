@@ -7,7 +7,8 @@
     /// `-TrailLogNoRows YES` leave the shake or the rows out of the menu. `-TrailLogField YES` puts a text field
     /// over the trips, `-TrailLogData YES` gives the app a SwiftData store and the menu a row that uses it, and
     /// `-TrailLogLeft YES` counts what a closed menu leaves in memory. `-TrailLogWakes YES` counts how often the
-    /// app wakes while nothing is going on, and `-TrailLogWakesControl YES` gives it a timer of its own to count.
+    /// app wakes while nothing is going on, `-TrailLogNoMenu YES` leaves `.debugMenu` off to show what that is
+    /// without the package, and `-TrailLogWakesControl YES` gives the app a timer of its own to count.
     struct TapsSetup: ViewModifier {
         static var hasNoShake: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogNoShake")
@@ -27,6 +28,10 @@
 
         static var countsWakes: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogWakes")
+        }
+
+        static var hasNoMenu: Bool {
+            UserDefaults.standard.bool(forKey: "TrailLogNoMenu")
         }
 
         static var canTurnDark: Bool {
@@ -110,22 +115,22 @@
         }
     }
 
-    /// Counts how often the main run loop wakes in three seconds. It waits three seconds first, for what the tap
+    /// Counts how often the main run loop wakes in ten seconds. It waits three seconds first, for what the tap
     /// that asked has set going to be over.
     @MainActor
     enum TapsWakes {
         static func count() async -> Int {
             try? await Task.sleep(for: .seconds(3))
-            // Twenty wakes a second, to show that the count can go up.
+            // One wake a second, to show that the count sees as little as that.
             let control = UserDefaults.standard.bool(forKey: "TrailLogWakesControl")
-                ? Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in }
+                ? Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in }
                 : nil
             var wakes = 0
             let observer = CFRunLoopObserverCreateWithHandler(
                 nil, CFRunLoopActivity.afterWaiting.rawValue, true, 0,
             ) { _, _ in wakes += 1 }
             CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(10))
             CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes)
             control?.invalidate()
             return wakes
