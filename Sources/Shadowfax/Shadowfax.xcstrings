@@ -1,8 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Copy" : {
+      "comment" : "The action on a long press of a value, which puts it on the pasteboard.",
+      "extractionState" : "manual"
+    },
     "Debug" : {
       "comment" : "The menu's title, when the app gives none.",
+      "extractionState" : "manual"
+    },
+    "Done" : {
+      "comment" : "Read by VoiceOver for the checkmark of an action that finished.",
       "extractionState" : "manual"
     },
     "No rows yet" : {
@@ -11,6 +19,10 @@
     },
     "This build opens the menu, and the app hasn’t put anything in it." : {
       "comment" : "Under the heading of a menu that holds nothing.",
+      "extractionState" : "manual"
+    },
+    "Try again" : {
+      "comment" : "The button on an action that failed.",
       "extractionState" : "manual"
     }
   },
