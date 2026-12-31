@@ -244,7 +244,7 @@ extension XCTestCase {
         )
     }
 
-    private func drag(_ slider: XCUIElement, from: Double, to: Double) {
+    fileprivate func drag(_ slider: XCUIElement, from: Double, to: Double) {
         slider.coordinate(withNormalizedOffset: CGVector(dx: from, dy: 0.5))
             .press(forDuration: 0.2, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.5)))
     }
