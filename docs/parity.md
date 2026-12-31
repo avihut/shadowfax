@@ -13,7 +13,7 @@ What an app with a debug menu of its own had, and what shows that the package do
 | Goes on when the menu is closed, or the row is scrolled away, and the row shows it again | tap `testAnActionGoesOnWhileTheMenuIsClosedAndTheScreenIsHeldOn` |
 | A second start while it runs does nothing | test `a second start while a run is going does nothing` |
 | Nothing of the package's is left once it has ended | test `when an action has ended, nothing of it is held` |
-| The screen doesn't lock while it runs, and the setting is then as before | tests `the screen is held on from start to ending, and is then as before` (done, failed, stopped, finished after Stop), `with two at once, it is held until the last one ends`, `a plain action leaves the setting alone`; the same tap reads the setting |
+| The screen doesn't lock while it runs, and the setting is then as before, or off if the app turned it off meanwhile | tests `the screen is held on from start to ending, and is then as before` (done, failed, stopped, finished after Stop), `a setting the app turns off during a run stays off`, `with two at once, it is held until the last one ends`, `a plain action leaves the setting alone`; the same tap reads the setting |
 | Done | tap `testAnActionEndsDoneOrFailedAndAsksWhatIsTrueThen` |
 | Done, with a list of what is missing | tap `testALongActionShowsItsProgressIsStoppedAndEndsInAFile`, the export of the tracks |
 | Failed, with the reason and "Try again" | tap `testAnActionEndsDoneOrFailedAndAsksWhatIsTrueThen` |

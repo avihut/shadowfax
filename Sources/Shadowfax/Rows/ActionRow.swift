@@ -112,6 +112,9 @@ public struct ActionRow: View {
     /// The parameters are those of the short action's row, and `action` is handed its progress and says how it
     /// ended. The button that stops it is `<id>.stop` and the one that shares its file `<id>.share`. Over the app,
     /// when the menu is gone, they are `<id>.alert.share` and `<id>.alert.ok`.
+    ///
+    /// If the screen could lock by itself when the action began, an app that holds it on during the run for a reason
+    /// of its own finds that undone once the action has ended.
     public init(
         _ title: LocalizedStringResource,
         id: String,

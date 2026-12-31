@@ -159,14 +159,18 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.5, `Sheet.swift` and `MenuWindow.swift`, due with V1.6: keep the sheet's heights in the window at opening, as `isLiveBehind` is, so that a change can't reach an open menu in part.
 - V1.5, `MenuWindow.swift`, due with V1.6: VoiceOver and touches should reach the app at the lowest height only, and not under a question. Today VoiceOver reaches it at medium and large too, and while a question is open.
 - V1.5, `Sheet.swift`, due with V1.6: the lowest height is taken to be the first, so `[.large, .points(320)]` leaves the app live up to large. Take heights in any order.
-- V1.5, `Rows/ActionRow.swift`, due with V1.8: `start` doesn't look whether a run is going, so a second start runs the action twice and loses hold of the first task. The one a person can reach is across two menus: close on an action that ignores cancellation, open again and press it. A guard in `start` alone doesn't stop that.
-- V1.5, `RowTaps.swift`, due with V1.8: a running row scrolled away and back should keep its run. A tap test would settle it. A row inside a stack within a row of the list is the case expected to fail.
-- V1.5, `RowTaps.swift`, due with V1.8: no test puts a question away and sees that nothing ran, shows a question with a message, or drags the low sheet up.
 - V1.5, `RowTaps.swift`, due with V1.6: the right-to-left check of a slider's value can't fail for the direction, since it reads the label and not the drawn text. Only the picture shows it.
-- V1.5, `Rows/Copies.swift`, due with V1.8: `.copies(_:)` on a button or a link is untried.
-- V1.5, `RowTaps.swift`, due with V1.8: the copy test may fail on its second run on one simulator, if the pasteboard outlives the first. Let the sample put another text there first. GitHub's run starts clean.
-- V1.5, `Samples/TrailLog/Sources/Menu/TripRows.swift`, due with V1.8: the comment on `LabeledContent` in a button's label holds for a label with two lines only.
+- V1.5, `Rows/Copies.swift`, due with V1.7: `.copies(_:)` on a button or a link is untried.
 - V1.2, `Sheet.swift`, due with V1.6: the boards Menu-one-row and Menu-no-rows draw a short menu low, and it opens at full height. When the app gives no heights and the rows fit, the sheet rests at the height they need and can be dragged to full; when they don't fit, full as today. Heights from the app always win. It opens at that height at once, with no jump and no second animation; if measuring can't do that, the system's medium when the rows fit in it, else full. At the largest text size the same rule holds. Proof: pictures of one row and of none, at the normal and the largest size, with the long menu unchanged beside them.
+- V1.8, `Actions/OverTheApp.swift:59`, due before the owner's two apps adopt: after an action is chosen in the share sheet and backed out of, as with Mail or Save to Files, a second call when the sheet closes is counted on. If it doesn't come, a file isn't removed and a clear window may stay over the app and take every touch. Not tried.
+- V1.8, `Actions/OverTheApp.swift:62`, due before the owner's two apps adopt, on an iPhone: a file to be removed goes as soon as the sheet says it is done. A large one by AirDrop or Save to Files is untried.
+- V1.8, `Actions/ActionRuns.swift:229`, due with V1.7: an ending that comes while the menu is up and its row is out of sight, scrolled away or under a pushed screen, is not said when the menu then closes. It shows when the row is next on the screen.
+- V1.8, `Rows/ActionRow.swift:220`, due with V1.7: an ending counts as seen by the row's `onAppear`. An action run again from its done row that ends at once may not set it off, and whether a row just out of sight does is not shown by any test.
+- V1.8, `Actions/ActionRuns.swift:132`, due with V1.7: the note of what was cut off is wiped when the first row of any id asks. If the cut-off row is not shown in that launch, the next one says nothing.
+- V1.8, `Rows/ActionRow.swift:242` and `:295`, due with V1.7: the answer of `ShareSheet.show` is dropped, so Share on a row whose file is gone does nothing and says nothing.
+- V1.8, `Actions/OverTheApp.swift:13`, in the production pass: any scene in front is taken. On an iPad with two windows, or with a scene of the app's on an external display, the sheet or the alert can come up in the other one.
+- V1.8, `Actions/ActionRuns.swift:179` and `:237`, in the production pass: an iPad window closed with the menu up leaves `close` set, so later endings are not said over the app, and an error that closes the menu waits for good.
+- V1.8, `Actions/ActionRuns.swift:218`, due with whoever brings V1.6 and V1.8 together: an ending that comes while the menu is closing counts as seen, a failure or a file not yet shared too. `menu.close { }` is the place to settle it.
 
 ## Found while building
 

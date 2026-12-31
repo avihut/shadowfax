@@ -21,6 +21,8 @@ extension TrailLogTaps {
         stop.tap()
         XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
         XCTAssertTrue(app.buttons["menu.export"].waitForExistence(timeout: 5))
+        // Stopped, not finished: a row that is done has a `menu.export` button too.
+        XCTAssertFalse(app.buttons["menu.export.share"].exists)
 
         export.tap()
         let share = app.buttons["menu.export.share"]

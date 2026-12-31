@@ -4,7 +4,7 @@
 
 /// Keeps the screen from locking by itself while a long action runs: a locked phone suspends the app and cuts the
 /// action off. Afterwards the app's setting is what it was before, and two actions at once keep it until the last
-/// has ended.
+/// has ended. An app that turns it off meanwhile keeps it off.
 @MainActor
 final class Awake {
     static let screen = Awake(
@@ -42,7 +42,7 @@ final class Awake {
 
     func release() {
         holds -= 1
-        if holds == 0 {
+        if holds == 0, isOn() {
             turn(before)
         }
     }

@@ -202,6 +202,21 @@ struct AwakeTests {
         #expect(setting.isOn == before)
     }
 
+    @Test func `a setting the app turns off during a run stays off`() async {
+        let setting = Setting(true)
+        let run = aRun()
+        run.start(awake: setting.awake) { _ in
+            try await gate.pass()
+            return .done
+        }
+
+        setting.isOn = false
+        gate.isOpen = true
+
+        #expect(await soon { run.task == nil })
+        #expect(!setting.isOn)
+    }
+
     @Test func `with two at once, it is held until the last one ends`() async {
         let setting = Setting(false)
         let first = aRun(), second = aRun()

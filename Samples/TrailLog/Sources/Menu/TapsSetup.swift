@@ -86,6 +86,10 @@
                 .preferredColorScheme(TapsScheme.shared.isDark ? .dark : nil)
                 .overlay(alignment: .bottomLeading) { corner }
                 .onAppear {
+                    // At each launch, so that a version an earlier run left on the pasteboard can't pass for a copy.
+                    if Self.readsPasteboard {
+                        UIPasteboard.general.string = "not the version"
+                    }
                     isSheet = over == "sheet"
                     isCover = over == "cover"
                     isAlert = over == "alert"

@@ -134,7 +134,7 @@
                 Button {
                     store.loadSamples()
                 } label: {
-                    // Not a LabeledContent: in a button's label it takes away the tint and the pale look when off.
+                    // Not a LabeledContent: its two lines lose a button's tint, and the pale look when off.
                     VStack(alignment: .leading) {
                         Text("Bring back removed trips")
                         Text(store.trips.isEmpty ? "Puts the samples back" : "No trip was removed")

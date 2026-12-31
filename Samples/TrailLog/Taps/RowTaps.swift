@@ -119,8 +119,7 @@ extension TrailLogTaps {
         // What the pasteboard holds before, so that a version left there can't pass for this copy.
         let before = app.buttons["menu.paste"]
         before.tap()
-        XCTAssertFalse(before.label.contains("not read"), before.label)
-        XCTAssertFalse(before.label.contains("1.0.0 (1)"), before.label)
+        XCTAssertTrue(says(before, "Pasted: not the version"), before.label)
 
         let version = element(app, "menu.version")
         scroll(app, to: version)
