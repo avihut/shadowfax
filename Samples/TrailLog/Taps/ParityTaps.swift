@@ -279,7 +279,11 @@ extension TrailLogTaps {
 
     /// Down a low menu, by a drag that stays inside it.
     func scroll(_ app: XCUIApplication, to element: XCUIElement, from: Double, to: Double) {
-        for _ in 1 ... 20 where !(element.exists && element.isHittable) {
+        // It stops at the first yes: a `for … where` would ask all 20 times, and drag only on a no.
+        for _ in 1 ... 20 {
+            if element.exists, element.isHittable {
+                break
+            }
             drag(app, from: from, to: to)
         }
         XCTAssertTrue(element.isHittable, "\(element) is not on the screen")
