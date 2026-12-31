@@ -26,6 +26,8 @@ final class SecondLock {
     /// Held only while there is no answer.
     private var listener: (any NSObjectProtocol)?
     private var opened: () -> Void = {}
+    /// The calls to the system that have not come back.
+    private var unanswered = 0
 
     init(startsForCustomers: Bool, source: Source = .system) {
         self.startsForCustomers = startsForCustomers
@@ -57,8 +59,14 @@ final class SecondLock {
     /// up no later one.
     func ask() {
         guard isOpen == nil else { return }
+        // A call that never comes back ends nowhere, so the next ask is what can say so.
+        if unanswered > 0 {
+            source.log.say("Shut: the system hasn't answered yet.")
+        }
+        unanswered += 1
         Task { [weak self, asked = source.asked] in
             let kind = await asked()
+            self?.unanswered -= 1
             self?.hear(kind)
         }
     }
@@ -111,7 +119,8 @@ extension SecondLock.Source {
     }
 }
 
-/// Says in Apple's log why the package is shut: one line in a launch, with nothing of the phone or the person.
+/// Says in Apple's log why the package is shut: one line in a launch for each reason, so that no reason hides
+/// another, with nothing of the phone or the person.
 @MainActor
 final class ShutLog {
     static let launch = ShutLog {
@@ -119,15 +128,14 @@ final class ShutLog {
     }
 
     private let write: (String) -> Void
-    private var isSaid = false
+    private var said: Set<String> = []
 
     init(_ write: @escaping (String) -> Void) {
         self.write = write
     }
 
     func say(_ line: String) {
-        guard !isSaid else { return }
-        isSaid = true
+        guard said.insert(line).inserted else { return }
         write(line)
     }
 }

@@ -2,7 +2,7 @@
 
 Your app keeps Shadowfax out of its store build ([keeping it out](keeping-it-out.md)). Should it get there all the same, the second lock holds: in a customer's install the package stays shut. A customer's install is one from the App Store, another marketplace or the web. There is nothing to set up.
 
-**No answer counts as a customer's.** Where the app itself can't tell, the package asks the system, and until an answer is there nothing of the menu starts: no shake, and `open()` shows nothing. An `open()` in that time runs once the answer is yes. A call that fails or never comes back leaves the package shut. It asks again at each `open()` and when the app comes to the front. The answer is never kept for a later launch, since the build a tester had can be the very one that goes to the store. A line in Apple's log, once a launch, says why it is shut (subsystem `Shadowfax`).
+**No answer counts as a customer's.** Where the app itself can't tell, the package asks the system, and until an answer is there nothing of the menu starts: no shake, and `open()` shows nothing. An `open()` in that time runs once the answer is yes. A call that fails or never comes back leaves the package shut. It asks again at each `open()` and when the app comes to the front. The answer is never kept for a later launch, since the build a tester had can be the very one that goes to the store. Apple's log says why it is shut (subsystem `Shadowfax`), in one line a launch for each reason: a customer's install, the system couldn't say, or the system hasn't answered yet.
 
 To open it for customers too, say so: `Shadowfax(startsForCustomers: true) { … }`. You then take it on that anyone who has the app can open the menu and use what is in it.
 

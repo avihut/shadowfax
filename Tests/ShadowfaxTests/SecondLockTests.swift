@@ -93,6 +93,9 @@ private final class Phone {
     }
 }
 
+private let notYet = "Shut: the system hasn't answered yet."
+private let couldNotSay = "Shut: the system didn't say how this app was installed."
+
 @MainActor
 struct SecondLockTests {
     private let phone = Phone()
@@ -150,7 +153,7 @@ struct SecondLockTests {
         #expect(phone.bell.attachments == 1)
         #expect(phone.shown == 1)
         #expect(phone.center.listeners == 0)
-        #expect(phone.lines.isEmpty)
+        #expect(phone.lines == [notYet])
     }
 
     @Test func `a yes with no open before it shows nothing by itself`() async {
@@ -181,7 +184,7 @@ struct SecondLockTests {
         await phone.asked(2)
         #expect(phone.bell.attachments == 0)
         #expect(phone.shown == 0)
-        #expect(phone.lines == ["Shut: a customer's install (\(kind))."])
+        #expect(phone.lines == [notYet, "Shut: a customer's install (\(kind))."])
     }
 
     @Test func `with no answer it stays shut, and asks again at open and at the app coming to the front`() async {
@@ -200,7 +203,7 @@ struct SecondLockTests {
         phone.comeToFront()
         await phone.asked(3)
         #expect(phone.shown == 0)
-        #expect(phone.lines == ["Shut: the system didn't say how this app was installed."]) // once in a launch
+        #expect(phone.lines == [couldNotSay]) // once in a launch
 
         await phone.answer(.testFlight, to: 2)
 
@@ -228,10 +231,29 @@ struct SecondLockTests {
         #expect(phone.center.listeners == 0)
         // The first comes back long after, and changes nothing.
         await phone.answer(.appStore, to: 0)
-        #expect(phone.lines.isEmpty)
+        #expect(phone.lines == [notYet])
         menu.closed()
         phone.bell.ring()
         #expect(phone.shown == 2)
+    }
+
+    @Test func `each reason it is shut gets a line of its own, once`() async {
+        defer { phone.end() }
+        let menu = phone.menu()
+        menu.attach()
+        await phone.asked(1)
+        #expect(phone.lines.isEmpty) // the first ask alone has nothing to say yet
+
+        // The first call never comes back: asked again twice.
+        menu.open()
+        phone.comeToFront()
+        await phone.asked(3)
+        #expect(phone.lines == [notYet])
+
+        await phone.answer(nil, to: 1)
+        #expect(phone.lines == [notYet, couldNotSay])
+        await phone.answer(.appStore, to: 2)
+        #expect(phone.lines == [notYet, couldNotSay, "Shut: a customer's install (appStore)."])
     }
 
     @Test func `attaching again asks nothing again`() async {
@@ -257,10 +279,11 @@ struct SecondLockTests {
         #expect(menu == nil && phone.center.listeners == 0)
     }
 
-    @Test func `the log says why it is shut once in a launch, whatever asks to say it`() {
+    @Test func `the log says each line once in a launch, and no line swallows another`() {
         phone.log.say("first")
         phone.log.say("second")
+        phone.log.say("first")
 
-        #expect(phone.lines == ["first"])
+        #expect(phone.lines == ["first", "second"])
     }
 }
