@@ -2,8 +2,6 @@ import Foundation
 @testable import Shadowfax
 import Testing
 
-private struct Refusal: Error {}
-
 /// What a view would be told: that something it read has changed.
 @MainActor
 private final class Told {
