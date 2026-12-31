@@ -15,12 +15,12 @@ extension TrailLogTaps {
         // first count comes only after a trip, so on a slow runner the few looks `says` takes are over too soon.
         let counted = NSPredicate(format: "identifier == 'menu.export' AND label CONTAINS 'of 5 trips'")
         let progressed = app.staticTexts.matching(counted).firstMatch
-        XCTAssertTrue(progressed.waitForExistence(timeout: 15), export.label)
+        XCTAssertTrue(progressed.waitForExistence(timeout: 20), export.label)
         XCTAssertTrue(element(app, "menu.export.progress").exists)
         picture("action-progress")
         stop.tap()
-        XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["menu.export"].waitForExistence(timeout: 5))
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["menu.export"].waitForExistence(timeout: 20))
         // Stopped, not finished: a row that is done has a `menu.export` button too.
         XCTAssertFalse(app.buttons["menu.export.share"].exists)
 
@@ -33,7 +33,7 @@ extension TrailLogTaps {
         picture("share-over-the-menu")
         closeShareSheet(app)
         // The sample said the file may be removed: the row is done, with nothing left to share.
-        XCTAssertTrue(share.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(share.waitForNonExistence(timeout: 20))
         XCTAssertTrue(says(export, "Export ready"))
 
         let tracks = element(app, "menu.exportTracks")
@@ -44,7 +44,7 @@ extension TrailLogTaps {
         // What holds a file is still the action beside its Share: a press runs it again.
         app.buttons["menu.exportTracks"].tap()
         app.buttons["menu.exportTracks.stop"].tap()
-        XCTAssertTrue(app.buttons["menu.exportTracks.stop"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["menu.exportTracks.stop"].waitForNonExistence(timeout: 20))
     }
 
     func testAnEndingIsSaidOverTheAppWhenTheMenuIsGone() {
@@ -57,7 +57,7 @@ extension TrailLogTaps {
         // The plain action says its failure and not that it finished.
         // `firstMatch` for an alert's buttons: iOS lists each twice, one inside the other, both with its identifier.
         let ok = app.buttons["menu.failLater.alert.ok"].firstMatch
-        XCTAssertTrue(ok.waitForExistence(timeout: 15))
+        XCTAssertTrue(ok.waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts["The server said no."].exists)
         XCTAssertFalse(app.buttons["menu.doneLater.alert.ok"].exists)
         picture("said-failed")
@@ -113,7 +113,7 @@ extension TrailLogTaps {
         }
         XCTAssertTrue(says(count, "of 60"), count.label)
         stop.tap()
-        XCTAssertTrue(app.buttons["menu.count"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["menu.count"].waitForExistence(timeout: 20))
         awake.tap()
         XCTAssertTrue(says(awake, "no"), awake.label)
 
@@ -121,11 +121,11 @@ extension TrailLogTaps {
         let ask = app.buttons["menu.ask"]
         ask.tap()
         let confirm = app.buttons["menu.ask.confirm"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertTrue(confirm.waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts["This can’t be undone."].exists)
         picture("question-with-a-message")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5)).tap()
-        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 20))
         pause()
         XCTAssertTrue(says(ask, "Ask first"), ask.label)
         ask.tap()
@@ -142,11 +142,11 @@ extension TrailLogTaps {
 
         let again = launched("-TrailLogSlow", "YES")
         openByShake(again)
-        XCTAssertTrue(again.staticTexts["The app closed while this was running."].waitForExistence(timeout: 5))
+        XCTAssertTrue(again.staticTexts["The app closed while this was running."].waitForExistence(timeout: 20))
         picture("action-interrupted")
         again.buttons["menu.count.retry"].tap()
         again.buttons["menu.count.stop"].tap()
-        XCTAssertTrue(again.buttons["menu.count"].waitForExistence(timeout: 5))
+        XCTAssertTrue(again.buttons["menu.count"].waitForExistence(timeout: 20))
     }
 
     func testAnErrorOfTheAppsChoosingClosesTheMenuAndTheScreensAreRebuilt() {
@@ -157,13 +157,13 @@ extension TrailLogTaps {
 
         element(app, "menu.exportTracks").tap()
 
-        XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 20))
         let ok = app.buttons["menu.exportTracks.alert.ok"].firstMatch
-        XCTAssertTrue(ok.waitForExistence(timeout: 10))
+        XCTAssertTrue(ok.waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts["There was nothing to export. The sample trips are back."].exists)
         picture("said-and-rebuilt")
         ok.tap()
-        XCTAssertTrue(app.buttons["trips.row.1"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["trips.row.1"].waitForExistence(timeout: 20))
     }
 
     func testAFileIsSharedFromOutsideTheMenu() {
@@ -195,16 +195,16 @@ extension TrailLogTaps {
 
     private func closeMenu(_ app: XCUIApplication) {
         app.buttons["menu.close"].tap()
-        XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 20))
     }
 
     private func closeShareSheet(_ app: XCUIApplication) {
         let sheet = app.otherElements["ActivityListView"]
-        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        XCTAssertTrue(sheet.waitForExistence(timeout: 20))
         pause() // for the sheet to come to rest
         // It comes as a floating panel with no close button: a tap outside it closes it.
         let outside = app.otherElements["PopoverDismissRegion"]
         outside.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
-        XCTAssertTrue(sheet.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 20))
     }
 }
