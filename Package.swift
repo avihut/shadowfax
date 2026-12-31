@@ -9,7 +9,10 @@ let package = Package(
         .library(name: "Shadowfax", targets: ["Shadowfax"]),
     ],
     targets: [
-        .target(name: "Shadowfax", resources: [.process("Localizable.xcstrings")]),
+        // NO TARGET OF THIS PACKAGE MAY HAVE RESOURCES. An app that links a target by its object file, the way that
+        // keeps it out of a store build (docs/keeping-it-out.md), gets no resource bundle copied, and code that looks
+        // for its bundle stops the app. Words go through Words.swift. A test fails if one is given any.
+        .target(name: "Shadowfax", exclude: ["Shadowfax.xcstrings"]),
         .testTarget(name: "ShadowfaxTests", dependencies: ["Shadowfax"]),
         // Not a product yet: the composer's task adds it, and until then no app can link it.
         .target(name: "ShadowfaxReports", dependencies: ["Shadowfax"]),

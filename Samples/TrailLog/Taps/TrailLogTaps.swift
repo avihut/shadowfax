@@ -99,6 +99,9 @@ final class TrailLogTaps: XCTestCase {
         XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
     }
 
+    /// The package's words reach the screen in the second way's test configuration, where only a linker flag links
+    /// it and no bundle of its own is copied. The heading is the package's English. The line under it is Trail Log's
+    /// own, from its `Shadowfax.xcstrings`, in place of the package's.
     @MainActor
     func testAMenuWithNoRowsSaysSo() {
         let app = launched("-TrailLogNoRows", "YES")
@@ -106,6 +109,8 @@ final class TrailLogTaps: XCTestCase {
         shake()
 
         XCTAssertTrue(app.staticTexts["No rows yet"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Trail Log has put no rows in its menu."].exists)
+        XCTAssertTrue(app.navigationBars["Debug"].exists)
         pause() // for the sheet to come to rest
         picture("menu-no-rows")
         // The grey of a list, as with rows: not white.

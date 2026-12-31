@@ -1,5 +1,5 @@
 // Everything of Trail Log's that uses Shadowfax is in this folder, and each file is whole behind the app's own
-// flag, which only the Debug configuration sets.
+// flag, which only the test builds set (project.yml).
 #if TRAIL_LOG_MENU
     import Shadowfax
     import SwiftUI

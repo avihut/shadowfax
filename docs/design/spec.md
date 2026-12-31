@@ -346,7 +346,7 @@ The package asks for nothing the platform doesn’t ask for, and it puts the per
 - **Where a key comes from is the app’s choice.** A destination asks for its key when a report is sent, and there are three sources. The tester pastes it once, and it stays in that phone’s keychain. Or the app provides it, from its own sign-in or from the build itself, and the tester types nothing. Or no key is on the phone at all: the report goes to the developer’s own server, which holds the key to the outside system. A key that ships inside a build should reach as little as possible, one repository and only what a report needs, because everyone who receives the build holds it.
 - **Trimming rules.** The app says what is never collected, per extension and per screen: no picture on these screens, these log lines out, these fields masked. The rules run before the composer opens.
 - **Stored reports are protected.** The outbox is locked by the system while the phone is locked, kept out of backups, iCloud’s included, and emptied after a successful send.
-- **A privacy manifest** comes with the package, so Apple’s checks on an upload find its use of the system declared.
+- **Nothing to declare.** The package uses none of the system interfaces Apple asks a reason for, so an app that adds it changes nothing in its own privacy manifest. The gate checks it.
 
 **The extra mile** (proposed, each optional)
 

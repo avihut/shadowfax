@@ -1,22 +1,24 @@
 import Foundation
 
-/// Every word the package shows, read from its String Catalog here and nowhere else.
+/// Every word the package shows, and nowhere else.
 ///
-/// An app replaces the title with `Shadowfax(title:)`.
-/// shortcut: the other words can't be replaced yet. The real thing takes the app's own strings for them.
+/// The package carries no resource bundle: an app that builds it without linking it in the usual way gets no bundle
+/// copied, and code that looks for a missing one stops the app (docs/keeping-it-out.md). So each word is looked up in
+/// the **app's** String Catalog named `Shadowfax`, and is the English written here where the app has none. An app
+/// replaces or translates them by copying `Shadowfax.xcstrings`, beside this file, into its test builds. The title
+/// it can also give as `Shadowfax(title:)`.
 enum Words {
     static var title: LocalizedStringResource {
-        LocalizedStringResource("Debug", bundle: #bundle)
+        LocalizedStringResource("Debug", table: table)
     }
 
     static var noRows: LocalizedStringResource {
-        LocalizedStringResource("No rows yet", bundle: #bundle)
+        LocalizedStringResource("No rows yet", table: table)
     }
 
     static var noRowsDetail: LocalizedStringResource {
-        LocalizedStringResource(
-            "This build opens the menu, and the app hasn’t put anything in it.",
-            bundle: #bundle,
-        )
+        LocalizedStringResource("This build opens the menu, and the app hasn’t put anything in it.", table: table)
     }
+
+    private static let table = "Shadowfax"
 }
