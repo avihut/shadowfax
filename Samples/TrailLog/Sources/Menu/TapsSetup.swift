@@ -9,6 +9,9 @@
     /// `-TrailLogLeft YES` counts what a closed menu leaves in memory. `-TrailLogWakes YES` keeps when the app
     /// wakes while nothing is going on, `-TrailLogNoMenu YES` leaves `.debugMenu` off to show what that is
     /// without the package, and `-TrailLogWakesControl YES` gives the app a timer of its own to be seen.
+    /// `-TrailLogSlow YES` adds an action that takes a minute, `-TrailLogDisabled YES` turns the app's own views
+    /// off and redacts them, `-TrailLogPaste YES` adds a row that reads the pasteboard, and `-TrailLogWorst YES`
+    /// swaps the rows for the design's worst case.
     struct TapsSetup: ViewModifier {
         static var hasNoShake: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogNoShake")
@@ -34,6 +37,22 @@
             UserDefaults.standard.bool(forKey: "TrailLogNoMenu")
         }
 
+        static var hasSlowAction: Bool {
+            UserDefaults.standard.bool(forKey: "TrailLogSlow")
+        }
+
+        static var isDisabled: Bool {
+            UserDefaults.standard.bool(forKey: "TrailLogDisabled")
+        }
+
+        static var readsPasteboard: Bool {
+            UserDefaults.standard.bool(forKey: "TrailLogPaste")
+        }
+
+        static var isWorstCase: Bool {
+            UserDefaults.standard.bool(forKey: "TrailLogWorst")
+        }
+
         static var canTurnDark: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogCanTurnDark")
         }
@@ -49,6 +68,9 @@
 
         func body(content: Content) -> some View {
             withStore(content)
+                // What an app does to its own views. None of it is meant for the menu.
+                .disabled(Self.isDisabled)
+                .redacted(reason: Self.isDisabled ? .placeholder : [])
                 // The app's own light or dark, which `menu.turnDark` changes while the menu is up.
                 .preferredColorScheme(TapsScheme.shared.isDark ? .dark : nil)
                 .overlay(alignment: .bottomLeading) { corner }

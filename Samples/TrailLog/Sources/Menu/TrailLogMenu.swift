@@ -20,23 +20,38 @@
         init(store: TripStore) {
             self.store = store
             _menu = State(initialValue: Shadowfax {
+                // An extension of the app's own, empty unless a tap test asks. First, so that a test finds its rows
+                // without scrolling to them.
+                TapsRows()
                 if !TapsSetup.hasNoShake {
                     Shake() // how it opens
                 }
-                if !TapsSetup.hasNoRows {
+                if TapsSetup.isWorstCase {
+                    WorstReportRows()
+                    Rows { WorstOwnRows() }
+                } else if !TapsSetup.hasNoRows {
                     Rows { // what it shows: any SwiftUI rows
                         LoadTripsRow()
+                        TripActions(store: store)
+                        // What destroys something is in a section of its own, clear of what doesn't.
                         Section {
                             RemoveTripsRow(store: store)
+                            StartOverRow(store: store)
+                        } footer: {
+                            Text("Both change the trips on this phone.")
                         }
+                        MapSections(store: store)
                     }
                 }
-                TapsRows() // the app's own extension, empty unless a tap test asks
             })
         }
 
         func body(content: Content) -> some View {
             attached(content)
+                // A low sheet, with the app live behind it, while the menu's own switch asks for one.
+                .onChange(of: TrailSettings.shared.opensLow) { _, low in
+                    menu.sheet(heights: low ? [.points(320), .medium, .large] : [], liveBehindLowest: true)
+                }
                 // What the rows read is set after `.debugMenu`. A change to it reaches an open menu.
                 .environment(\.tripCount, store.trips.count)
                 // A button of the app's own, to open the menu from code.

@@ -12,8 +12,6 @@ struct MenuView: View {
         NavigationStack {
             // `Group(sections:)` only tells whether there is any row. The list gets the rows as the extensions wrote
             // them: a row taken out here and put into a new list wraps its title centred.
-            // shortcut: no app name over the loose rows, which the boards draw. The real thing is a heading that
-            // needs no row taken out.
             Group(sections: rows) { sections in
                 if sections.isEmpty {
                     ContentUnavailableView {

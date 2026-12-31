@@ -14,10 +14,63 @@
             if TapsSetup.countsLeftovers {
                 TapsHeldRow()
             }
+            if TapsSetup.hasSlowAction {
+                TapsSlowRows()
+            }
+            if TapsSetup.isDisabled {
+                TapsRedactionRow()
+            }
+            if TapsSetup.readsPasteboard {
+                TapsPasteRow()
+            }
             if TapsSetup.canTurnDark {
                 Button("Turn dark") { TapsScheme.shared.isDark = true }
                     .accessibilityIdentifier("menu.turnDark")
             }
+        }
+    }
+
+    /// How the last wait of `-TrailLogSlow YES` ended.
+    @Observable
+    @MainActor
+    final class TapsWait {
+        static let shared = TapsWait()
+        var ending = "none"
+    }
+
+    /// An action that takes a minute, to be closed on.
+    private struct TapsSlowRows: View {
+        var body: some View {
+            ActionRow("Wait a minute", id: "menu.wait", running: "Waiting") {
+                do {
+                    try await Task.sleep(for: .seconds(60))
+                } catch {
+                    TapsWait.shared.ending = "stopped"
+                    throw error
+                }
+            }
+            Text("Last wait: \(TapsWait.shared.ending)")
+                .accessibilityIdentifier("menu.waitEnding")
+        }
+    }
+
+    /// Says whether what the app redacts reaches the menu's rows.
+    private struct TapsRedactionRow: View {
+        @Environment(\.redactionReasons) private var reasons
+
+        var body: some View {
+            Text("Redacted: \(reasons.isEmpty ? "no" : "yes")")
+                .accessibilityIdentifier("menu.redaction")
+        }
+    }
+
+    /// Shows what is on the pasteboard, read by the app that wrote it, so that iOS asks nothing.
+    private struct TapsPasteRow: View {
+        @State private var pasted = "not read"
+
+        var body: some View {
+            Button("Pasted: \(pasted)") { pasted = UIPasteboard.general.string ?? "nothing" }
+                .accessibilityIdentifier("menu.paste")
         }
     }
 

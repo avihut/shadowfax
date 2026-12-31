@@ -15,7 +15,9 @@ private struct Catalog: Decodable {
 }
 
 struct WordsTests {
-    private let words = [Words.title, Words.noRows, Words.noRowsDetail]
+    private let words = [
+        Words.title, Words.noRows, Words.noRowsDetail, Words.tryAgain, Words.done, Words.copy,
+    ]
 
     @Test func `the catalog an app copies holds exactly the words the package asks for`() throws {
         let held = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: catalog))

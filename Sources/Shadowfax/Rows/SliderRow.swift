@@ -1,0 +1,78 @@
+import SwiftUI
+
+/// A slider with its title and its value, written by the app.
+///
+/// ```swift
+/// SliderRow("Smoothing", value: $values.smoothing, in: 1...30, step: 1, id: "menu.smoothing") {
+///     "\(Int($0))°"
+/// }
+/// ```
+public struct SliderRow: View {
+    private let title: LocalizedStringResource
+    @Binding private var value: Double
+    private let range: ClosedRange<Double>
+    private let step: Double?
+    private let id: String
+    private let text: (Double) -> String
+
+    /// Makes the row.
+    ///
+    /// - Parameters:
+    ///   - title: What the value is.
+    ///   - value: The app's value. It is written only when the slider is moved.
+    ///   - range: The ends of the slider.
+    ///   - step: The distance between two places the slider stops at. It moves freely without one.
+    ///   - id: The slider's identifier for UI tests, such as `menu.smoothing`. The value's is `<id>.value`.
+    ///   - text: Writes the value as the row shows it: `12°`, `1.50`, `80%`. It reads left to right.
+    public init(
+        _ title: LocalizedStringResource,
+        value: Binding<Double>,
+        in range: ClosedRange<Double>,
+        step: Double? = nil,
+        id: String,
+        text: @escaping (Double) -> String,
+    ) {
+        self.title = title
+        _value = value
+        self.range = range
+        self.step = step
+        self.id = id
+        self.text = text
+    }
+
+    /// The title and the value, over the slider.
+    public var body: some View {
+        let written = text(value)
+        VStack(alignment: .leading) {
+            LabeledContent {
+                // Isolated as left to right, so that in a right-to-left row the sign stays where the app put it.
+                Text(verbatim: "\u{2066}\(written)\u{2069}")
+                    .monospacedDigit()
+                    .accessibilityLabel(written)
+                    .accessibilityIdentifier("\(id).value")
+            } label: {
+                Text(title)
+            }
+            slider
+                .accessibilityLabel(Text(title))
+                .accessibilityValue(written)
+                .accessibilityIdentifier(id)
+        }
+    }
+
+    @ViewBuilder
+    private var slider: some View {
+        let moved = Binding(get: { value }, set: { value = Self.rounded($0) })
+        if let step {
+            Slider(value: moved, in: range, step: step)
+        } else {
+            Slider(value: moved, in: range)
+        }
+    }
+
+    /// Takes off what binary arithmetic leaves behind, so that a slider moved back to the app's own default writes
+    /// that number again: 0.3 and not 0.30000000000000004.
+    static func rounded(_ value: Double) -> Double {
+        (value * 1e10).rounded() / 1e10
+    }
+}

@@ -21,6 +21,9 @@ import SwiftUI
 public final class Shadowfax {
     let title: LocalizedStringResource
     let extensions: [any DebugExtension]
+    /// Set by ``sheet(heights:liveBehindLowest:)``.
+    var heights: [SheetHeight] = []
+    var isLiveBehind = false
     /// Set by the view the menu is attached to: puts the menu on the screen and returns what holds it there.
     var present: ((Shadowfax) -> AnyObject?)?
     /// What holds the menu on the screen. It is nil while the menu is closed.

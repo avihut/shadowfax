@@ -302,7 +302,7 @@ extension TrailLogTaps {
 /// What the tests share.
 extension TrailLogTaps {
     @MainActor
-    private func openByShake(_ app: XCUIApplication) {
+    func openByShake(_ app: XCUIApplication) {
         shake()
         XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10))
         pause() // for the sheet to come to rest
@@ -311,10 +311,10 @@ extension TrailLogTaps {
     /// How light the screen is near its foot, under the rows, where the menu shows only its background: from 0,
     /// black, to 1, white.
     @MainActor
-    private func brightnessUnderTheRows() -> Double {
+    func brightnessUnderTheRows() -> Double {
         guard let screen = XCUIScreen.main.screenshot().image.cgImage,
               let spot = screen.cropping(to: CGRect(
-                  x: screen.width / 2,
+                  x: screen.width / 50, // the margin, where there is never a row
                   y: screen.height * 9 / 10,
                   width: 1,
                   height: 1,
@@ -336,7 +336,7 @@ extension TrailLogTaps {
 
     /// Keeps a line with the test's results: something seen that the test doesn't hold the app to.
     @MainActor
-    private func note(_ name: String, _ text: String) {
+    func note(_ name: String, _ text: String) {
         let attachment = XCTAttachment(string: text)
         attachment.name = name
         attachment.lifetime = .keepAlways
@@ -346,7 +346,7 @@ extension TrailLogTaps {
 
     /// Keeps a picture of the screen with the test's results, to be looked at.
     @MainActor
-    private func picture(_ name: String) {
+    func picture(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
@@ -355,17 +355,17 @@ extension TrailLogTaps {
 
     /// A shake as the Simulator's menu sends it. The test runner is inside the simulator, so this reaches the
     /// app in front.
-    private func shake() {
+    func shake() {
         notify_post("com.apple.UIKit.SimulatorShake")
     }
 
     /// Time for something that must not happen to have happened.
-    private func pause() {
+    func pause() {
         _ = XCTWaiter.wait(for: [expectation(description: "a pause")], timeout: 1.5)
     }
 
     @MainActor
-    private func says(_ element: XCUIElement, _ text: String) -> Bool {
+    func says(_ element: XCUIElement, _ text: String) -> Bool {
         let predicate = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)
         let expected = XCTNSPredicateExpectation(predicate: predicate, object: element)
         return XCTWaiter.wait(for: [expected], timeout: 5) == .completed
@@ -373,7 +373,7 @@ extension TrailLogTaps {
 
     /// Trail Log in English whatever the simulator's language, since the tests read its words.
     @MainActor
-    private func launched(_ arguments: String...) -> XCUIApplication {
+    func launched(_ arguments: String...) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + arguments
         app.launch()
