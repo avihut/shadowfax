@@ -11,8 +11,9 @@ public extension Shadowfax {
         case large
     }
 
-    /// The heights the menu's sheet rests at. With none given it has the large one alone. A change counts from the
-    /// next time the menu opens.
+    /// The heights the menu's sheet rests at. With none given it has the large one alone. A menu that is already open
+    /// may take new heights when something in the app's environment changes, but it keeps from its opening whether
+    /// touches go on to the app.
     ///
     /// ```swift
     /// static let menu = Shadowfax { … }

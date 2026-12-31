@@ -11,7 +11,7 @@ import SwiftUI
 /// The app's name is the heading over them, unless they begin with a section that has a heading of its own.
 ///
 /// A second, smaller line under a row's title is SwiftUI's own in a `Toggle` and a `LabeledContent`. In the label
-/// of a `NavigationLink` or a `Button` two texts stand side by side, so they go in a `LabeledContent` there:
+/// of a `NavigationLink` or a `Button` two texts stand side by side. A link takes them in a `LabeledContent`:
 ///
 /// ```swift
 /// NavigationLink {
@@ -20,6 +20,22 @@ import SwiftUI
 ///     LabeledContent {} label: {
 ///         Text("Trip totals")
 ///         Text("\(count) trips")
+///     }
+/// }
+/// ```
+///
+/// A button would lose its tint, and its pale look when off, in a `LabeledContent`. It takes them one over the
+/// other, the second in `Color.secondary` (a plain `.secondary` there is a paler tint):
+///
+/// ```swift
+/// Button {
+///     bringBack()
+/// } label: {
+///     VStack(alignment: .leading) {
+///         Text("Bring back removed trips")
+///         Text("Puts the samples back")
+///             .font(.subheadline)
+///             .foregroundStyle(Color.secondary)
 ///     }
 /// }
 /// ```

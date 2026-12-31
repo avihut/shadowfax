@@ -4,7 +4,8 @@ import SwiftUI
 #endif
 
 public extension View {
-    /// A long press on the row offers to copy `text`. The button is `menu.copy` for UI tests.
+    /// A long press on the row offers to copy `text`. The button is `menu.copy` for UI tests. It is a context menu:
+    /// on a row with a context menu of the app's own it is untried.
     ///
     /// ```swift
     /// LabeledContent("Build", value: build)

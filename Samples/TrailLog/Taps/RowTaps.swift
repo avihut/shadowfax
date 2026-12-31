@@ -119,6 +119,7 @@ extension TrailLogTaps {
         let bringBack = app.buttons["menu.bringBack"]
         scroll(app, to: bringBack)
         XCTAssertTrue(bringBack.isEnabled)
+        picture("row-on-with-its-reason")
         bringBack.tap()
         XCTAssertTrue(says(bringBack, "No trip was removed"))
         XCTAssertFalse(bringBack.isEnabled)
@@ -128,6 +129,12 @@ extension TrailLogTaps {
     func testALongPressCopiesTheValueItIsOn() {
         let app = launched("-TrailLogPaste", "YES")
         openByShake(app)
+
+        // What the pasteboard holds before, so that a version left there can't pass for this copy.
+        let before = app.buttons["menu.paste"]
+        before.tap()
+        XCTAssertFalse(before.label.contains("not read"), before.label)
+        XCTAssertFalse(before.label.contains("1.0.0 (1)"), before.label)
 
         let version = element(app, "menu.version")
         scroll(app, to: version)

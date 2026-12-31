@@ -134,10 +134,8 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V2.1, `ReportArchiveTests.swift` and `Support.swift`: `files(under:)` lists files only, so an empty folder left behind by packing would pass. No test makes the zipping itself fail (only copying a part), and none cancels the task while it packs.
 - V2.1, `tools/read-report`: each values file is limited in size but all of them together aren't, so a small made-up zip with many of them prints many megabytes. One limit for the whole report is enough.
 - V2.1, `tools/read-report`: a file that is in the zip and not in the list isn't mentioned. One line saying what else is in the archive would show it.
-- V1.2, `MenuView.swift`, due with V1.5: the menu has no app name over the app's loose rows, which the boards draw. Adding it meant taking the rows out with `Group(sections:)`, and a row taken out and put into a new list wraps its title centred.
 - V1.2, `Shadowfax.swift:47`, `MenuWindow.swift:91`: only the sheet's own dismissal clears `presented`. An iPad window closed with the menu up leaves it set, and a menu kept in a `static let` then opens in no window until the app is started again. By reading, not tried.
 - V1.2, `MenuWindow.swift:10`: with one menu attached in two scenes, a change in one, its light or dark too, is handed to the menu open in the other.
-- V1.2, `MenuWindow.swift:106`, due with V1.5: `isEnabled` and `redactionReasons` come along with the environment. An app that disables a view outside `.debugMenu` gets a menu whose rows and close button are off, and only a swipe closes it.
 - V1.2, `MenuView.swift:17`: the rows are built twice, to see whether there are any and for the list, so a row with `@Query` likely fetches twice.
 - V1.2, `TrailLogTaps.swift`: no test closes the menu by a swipe and opens it again.
 - V1.2, `Shake.swift:46`: no test has a shake handler of the app's own. That it still hears the shake is by reading only.
@@ -154,6 +152,14 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.3, `docs/keeping-it-out.md:92`, due with V1.7: Xcode's dialog may ask for one target for each product, with no "None" for the store target. Not tried.
 - V1.3, `Tests/ShadowfaxTests/WordsTests.swift:18`: the list of words is written by hand, so a new word left out there and in the catalog goes unnoticed.
 - V1.3, `AGENTS.md:52`, `Sources/ShadowfaxReports/ReportArchive.swift:117`: not every word of the package is in one file. A report's summary has English of its own.
+- V1.5, `Rows/SliderRow.swift`, due with V1.6, to be tried first of all: a slider row with a range of no length and a step may stop the app, inside SwiftUI's `Slider`. Not tried.
+- V1.5, `Rows/SliderRow.swift`, due with V1.6: iOS 26.0 is reported to ignore a slider's `step`, so round to the step in the row. Not tried.
+- V1.5, `Sheet.swift` and `MenuWindow.swift`, due with V1.6: keep the sheet's heights in the window at opening, as `isLiveBehind` is, so that a change can't reach an open menu in part.
+- V1.5, `MenuWindow.swift`, due with V1.6: VoiceOver and touches should reach the app at the lowest height only, and not under a question. Today VoiceOver reaches it at medium and large too, and while a question is open.
+- V1.5, `Sheet.swift`, due with V1.6: the lowest height is taken to be the first, so `[.large, .points(320)]` leaves the app live up to large. Take heights in any order.
+- V1.5, `Rows/ActionRow.swift`, due with V1.8: `start` doesn't look whether a run is going, so a second start runs the action twice and loses hold of the first task.
+- V1.5, `RowTaps.swift`, due with V1.8: a running row scrolled away and back should keep its run. A tap test would settle it.
+- V1.5, `RowTaps.swift`, due with V1.8: no test puts a question away and sees that nothing ran, shows a question with a message, or drags the low sheet up.
 
 ## Found while building
 
@@ -179,7 +185,7 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V2.1, for V2.2: an offered part that is still being made when Send is tapped is left out of the archive without a word. The composer has to wait for it, or say that it won't go.
 - V2.1, for V2.2: packing never checks whether its task was cancelled. It leaves nothing behind, but a large zip goes on after the composer closed, though work has to stop then.
 - V2.1, for V2.2: an offered part that is removed while it is made, and asked for again, is made twice at once. If the first run fails, the part says it failed and the good result of the second is thrown away.
-- V1.2: the sheet is always at full height, also for a menu of one row or none, which the boards draw low. For the task that adds the sheet's heights.
+- V1.2: with no heights from the app the sheet is at full height also for a menu of one row or none, which the boards draw low.
 - V1.2: an app with its own type called `Shake` or `Rows` writes `Shadowfax::Shake`, which needs Swift 6.3 (Xcode 26.4). On an older Xcode a scoped import and a typealias still name the app's type, so it has to rename its own. For V1.7's guide.
 - V1.2: the keyboard does not come back after the menu closes.
 - V1.2: with several scenes, as on an iPad, the menu opens in the scene attached or updated last, not the one in front.
@@ -195,9 +201,9 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.3: `mise run absent` runs on GitHub and is not in `daft.yml`'s gate before a merge, which stays the way back.
 - V1.3, for V2.2: `Words.swift` and its test cover the core's words only. The composer's words need the same rule: the app's `Shadowfax` table, English in the code, and a line each in the template catalog.
 - V1.5: a row that destroys something keeps its gap only by being in a `Section` of its own. Rows go into the list as the app wrote them, so the package can't part two of them. For V1.7's guide.
-- V1.5: closing the menu cancels an `ActionRow`'s task, and how it ended is not kept. V1.8, whose endings are said with the menu gone, has to keep a long action outside the row.
+- V1.5: closing the menu, or anything else that takes an `ActionRow` away, cancels its task, and how it ended is not kept. V1.8, whose endings are said with the menu gone, has to keep a long action outside the row.
 - V1.5: the app's name heads the loose rows of each `Rows`, so a menu that lists two shows it twice. An extension of the app's own has the headings it writes.
-- V1.5: to know whether the app's rows begin with a heading, they are looked at once more, so a row with `@Query` likely fetches once more (with V1.2's line under Back-fix).
+- V1.5: the rows are made four times now: `MenuView` makes them twice, and to know whether they begin with a heading `Rows` looks at them once more in each. A row with `@Query` likely fetches as often (with V1.2's line under Back-fix).
 
 ## Done
 

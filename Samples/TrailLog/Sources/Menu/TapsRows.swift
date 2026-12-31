@@ -64,7 +64,7 @@
         }
     }
 
-    /// Shows what is on the pasteboard, read by the app that wrote it, so that iOS asks nothing.
+    /// Shows what is on the pasteboard. What the app wrote there itself, it reads without a question from iOS.
     private struct TapsPasteRow: View {
         @State private var pasted = "not read"
 

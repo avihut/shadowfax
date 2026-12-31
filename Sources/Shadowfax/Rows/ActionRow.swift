@@ -10,8 +10,10 @@ import SwiftUI
 /// }
 /// ```
 ///
-/// Closing the menu cancels the action's task. An action that looks for cancellation stops there, and one that
-/// doesn't runs to its end.
+/// The action's task is cancelled when the row is taken away: the menu closes, the person goes back from a screen
+/// that holds the row, or an `if` around it turns false. An action that looks for cancellation stops there, and one
+/// that doesn't runs to its end. One that hides its own row as its first step so cancels itself, and no ending is
+/// shown.
 ///
 /// A row that destroys something belongs in a `Section` of its own, which keeps a clear gap from a harmless one
 /// above it.
@@ -25,7 +27,8 @@ public struct ActionRow: View {
         /// - Parameters:
         ///   - title: The question.
         ///   - message: A smaller line under it.
-        ///   - confirm: The button that goes on. The system adds the one that doesn't.
+        ///   - confirm: The button that goes on. No button that says no is shown with it: a tap beside the question
+        ///     puts it away.
         public init(
             _ title: LocalizedStringResource,
             message: LocalizedStringResource? = nil,
@@ -158,7 +161,7 @@ public struct ActionRow: View {
     }
 }
 
-/// How far a row's action has got. The row alone holds it, so it goes when the menu closes, and the task with it.
+/// How far a row's action has got. The row alone holds it, so it goes when the row does, and the task with it.
 @Observable
 @MainActor
 final class ActionRun {
