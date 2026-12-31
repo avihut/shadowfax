@@ -1,19 +1,67 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "A cover" : {
+
+    },
+    "A sheet" : {
+
+    },
+    "An alert" : {
+
+    },
     "Climb" : {
 
     },
     "Date" : {
 
     },
+    "Debug menu" : {
+
+    },
     "Distance" : {
+
+    },
+    "Done" : {
+
+    },
+    "Held by this row: %lld" : {
+
+    },
+    "Left: %lld" : {
+
+    },
+    "Load sample trips" : {
+
+    },
+    "No trips" : {
+
+    },
+    "Note" : {
 
     },
     "Notes" : {
 
     },
+    "Notes kept: %lld" : {
+
+    },
+    "OK" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove all trips" : {
+
+    },
+    "Remove all trips?" : {
+
+    },
     "Trips" : {
+
+    },
+    "Turn dark" : {
 
     }
   },
