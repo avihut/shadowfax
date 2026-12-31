@@ -33,12 +33,20 @@
       "comment" : "The iOS version, beside its value.",
       "extractionState" : "manual"
     },
+    "Missing" : {
+      "comment" : "Over the names of what an action left out.",
+      "extractionState" : "manual"
+    },
     "Model" : {
       "comment" : "The iPhone's model identifier, beside its value.",
       "extractionState" : "manual"
     },
     "No rows yet" : {
       "comment" : "Heading of a menu that holds nothing.",
+      "extractionState" : "manual"
+    },
+    "OK" : {
+      "comment" : "Puts away what was said about an action that ended with the menu closed.",
       "extractionState" : "manual"
     },
     "Reset" : {
@@ -53,8 +61,20 @@
       "comment" : "What the reset row asks first.",
       "extractionState" : "manual"
     },
+    "Share" : {
+      "comment" : "The button that shares the file an action made.",
+      "extractionState" : "manual"
+    },
     "Slow animations" : {
       "comment" : "The switch that slows every window's animations.",
+      "extractionState" : "manual"
+    },
+    "Stop" : {
+      "comment" : "The button that stops a running action.",
+      "extractionState" : "manual"
+    },
+    "The app closed while this was running." : {
+      "comment" : "On an action's row, when the app was ended in the middle of it.",
       "extractionState" : "manual"
     },
     "The menu’s switches go off, and the app resets what is its own." : {

@@ -17,7 +17,8 @@ private struct Catalog: Decodable {
 
 struct WordsTests {
     private let words = [
-        Words.title, Words.noRows, Words.noRowsDetail, Words.tryAgain, Words.done, Words.copy,
+        Words.title, Words.noRows, Words.noRowsDetail, Words.tryAgain, Words.done, Words.copy, Words.stop,
+        Words.share, Words.ok, Words.missing, Words.interrupted,
         Words.resetEverything, Words.resetQuestion, Words.resetDetail, Words.reset,
         DiagnosticsWords.slowAnimations, DiagnosticsWords.buildAndDevice, DiagnosticsWords.version,
         DiagnosticsWords.number, DiagnosticsWords.model, DiagnosticsWords.system, DiagnosticsWords.copyBuild,

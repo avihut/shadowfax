@@ -75,6 +75,11 @@
         private let liveHeight: PresentationDetent?
         /// Takes the window off the screen and tells the menu. Nil once it has.
         private var leaving: (() -> Void)?
+        private var isAskedToClose = false
+
+        var isLeaving: Bool {
+            isAskedToClose || rootViewController?.presentedViewController?.isBeingDismissed == true
+        }
 
         /// Nil when a menu is already up here, whichever value asked for it.
         init?(menu: Shadowfax, environment: EnvironmentValues, over appWindow: UIWindow) {
@@ -151,6 +156,7 @@
         /// Closes once nothing of the menu's is on its way in or out, so that a question or a sheet that is still
         /// closing finishes first.
         func close() {
+            isAskedToClose = true
             var next = rootViewController?.presentedViewController
             guard next != nil else { return leave() } // no sheet on the screen to wait for
             while let controller = next {

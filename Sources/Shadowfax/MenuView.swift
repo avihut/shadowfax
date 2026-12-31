@@ -43,6 +43,13 @@ struct MenuView: View {
                     }
                 }
         }
+        // The rows' runs are the menu's, and an ending may ask for the menu to close.
+        .environment(\.actionRuns, menu.runs)
+        // Weakly: the runs are the menu's, and would else hold it.
+        .onAppear { [weak menu] in
+            menu?.runs.close = { menu?.close() }
+            menu?.runs.isLeaving = { menu?.isLeaving == true }
+        }
     }
 
     private var rows: some View {

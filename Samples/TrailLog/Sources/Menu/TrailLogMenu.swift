@@ -60,6 +60,11 @@
                     .controlSize(.large)
                     .padding()
                 }
+                .overlay {
+                    if TapsSetup.canShare {
+                        TapsShareButtons(menu: menu)
+                    }
+                }
                 .modifier(TapsSetup())
         }
 
@@ -88,6 +93,48 @@
                 Text("Both change the trips on this phone.")
             }
             MapSections(store: store)
+        }
+    }
+
+    /// For the tap tests: shares a file from outside the menu, now or once the app has left the front, and shares
+    /// one that isn't there. It says what the package answered and whether the file is still there.
+    private struct TapsShareButtons: View {
+        let menu: Shadowfax
+        @State private var said = "nothing yet"
+
+        private static let file = FileManager.default.temporaryDirectory.appending(path: "trail-log-outside.csv")
+
+        var body: some View {
+            VStack {
+                Button("Share") { share(Self.file, removing: false) }
+                    .accessibilityIdentifier("trips.share")
+                Button("Share once") { share(Self.file, removing: true) }
+                    .accessibilityIdentifier("trips.shareOnce")
+                Button("Share later") {
+                    Task {
+                        try? await Task.sleep(for: .seconds(2))
+                        let isAway = UIApplication.shared.applicationState != .active
+                        share(Self.file, removing: false)
+                        said += isAway ? ", while away" : ", in front"
+                    }
+                }
+                .accessibilityIdentifier("trips.shareLater")
+                Button("Share nothing") {
+                    said = "\(menu.share(URL(filePath: "/nothing-here"))), nothing"
+                }
+                .accessibilityIdentifier("trips.shareNothing")
+                Button(said) {
+                    let isThere = FileManager.default.fileExists(atPath: Self.file.path(percentEncoded: false))
+                    said = isThere ? "file is there" : "file is gone"
+                }
+                .accessibilityIdentifier("trips.shared")
+            }
+            .buttonStyle(.glass)
+        }
+
+        private func share(_ file: URL, removing: Bool) {
+            try? Data("name\n".utf8).write(to: file)
+            said = "\(menu.share(file, removingAfterwards: removing)), shown"
         }
     }
 

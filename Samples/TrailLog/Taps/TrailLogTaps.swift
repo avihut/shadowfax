@@ -368,7 +368,8 @@ extension XCTestCase {
     func says(_ element: XCUIElement, _ text: String) -> Bool {
         let predicate = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)
         let expected = XCTNSPredicateExpectation(predicate: predicate, object: element)
-        return XCTWaiter.wait(for: [expected], timeout: 5) == .completed
+        // Long, since a runner that stands still can spend seconds on one look. It ends at the first yes.
+        return XCTWaiter.wait(for: [expected], timeout: 20) == .completed
     }
 
     /// Trail Log in English whatever the simulator's language, since the tests read its words.

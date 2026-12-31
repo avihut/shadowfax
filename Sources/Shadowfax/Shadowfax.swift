@@ -33,6 +33,8 @@ public final class Shadowfax {
     var surround: @MainActor (AnyView) -> AnyView = { $0 }
     /// What ``close(then:)`` was given while the menu was still up.
     private var whenClosed: [@MainActor () -> Void] = []
+    /// The runs of the actions in this menu's rows: they outlive the menu's closing.
+    let runs = ActionRuns()
     /// Set by the view the menu is attached to: puts the menu on the screen and returns what holds it there.
     var present: ((Shadowfax) -> AnyObject?)?
     /// What holds the menu on the screen. It is nil while the menu is closed.
@@ -41,6 +43,11 @@ public final class Shadowfax {
     private let lock: SecondLock
     /// The kept switches, which are read once the lock has opened.
     private let switches: Switches
+    /// Whether the second lock lets what an app calls from its own code do anything. Not while it has no answer.
+    var mayStart: Bool {
+        lock.isOpen == true
+    }
+
     /// ``open()`` was called while the lock had no answer yet.
     private var wantsOpen = false
 
@@ -147,9 +154,15 @@ public final class Shadowfax {
         }
     }
 
+    /// The menu is up, and on its way off the screen.
+    var isLeaving: Bool {
+        (presented as? any MenuOnScreen)?.isLeaving == true
+    }
+
     /// The menu has left the screen.
     func closed() {
         presented = nil
+        runs.menuClosed()
         let waiting = whenClosed
         whenClosed = []
         for then in waiting {
@@ -162,4 +175,6 @@ public final class Shadowfax {
 @MainActor
 protocol MenuOnScreen: AnyObject {
     func close()
+    /// Asked to close, or being put away by the person.
+    var isLeaving: Bool { get }
 }

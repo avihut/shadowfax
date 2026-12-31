@@ -97,6 +97,18 @@
         }
       }
     },
+    "Missing" : {
+      "comment" : "Trail Log's Hebrew for this word of the package's.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חסרים"
+          }
+        }
+      }
+    },
     "Model" : {
       "comment" : "Trail Log's Hebrew for this word of the package's.",
       "extractionState" : "manual",
@@ -117,6 +129,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "אין עדיין שורות"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "comment" : "Trail Log's Hebrew for this word of the package's.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אישור"
           }
         }
       }
@@ -157,6 +181,18 @@
         }
       }
     },
+    "Share" : {
+      "comment" : "Trail Log's Hebrew for this word of the package's.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שיתוף"
+          }
+        }
+      }
+    },
     "Slow animations" : {
       "comment" : "Trail Log's Hebrew for this word of the package's.",
       "extractionState" : "manual",
@@ -165,6 +201,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "הנפשות איטיות"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "comment" : "Trail Log's Hebrew for this word of the package's.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עצירה"
+          }
+        }
+      }
+    },
+    "The app closed while this was running." : {
+      "comment" : "Trail Log's Hebrew for this word of the package's.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "היישום נסגר בזמן שהפעולה רצה."
           }
         }
       }

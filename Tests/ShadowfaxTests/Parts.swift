@@ -28,6 +28,7 @@ func lock(_ kind: InstallKind) -> SecondLock {
 final class Stage {
     private final class Sheet: MenuOnScreen {
         var onClose: () -> Void = {}
+        let isLeaving = false
 
         func close() {
             onClose()
