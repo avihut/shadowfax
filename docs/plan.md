@@ -196,6 +196,15 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.3: the clicks for Xcode's window in `docs/keeping-it-out.md` were not tried there, and the check has read no app but Trail Log and the tests' own. V1.7's fresh agent is the first to do either.
 - V1.3: `mise run absent` runs on GitHub and is not in `daft.yml`'s gate before a merge, which stays the way back.
 - V1.3, for V2.2: `Words.swift` and its test cover the core's words only. The composer's words need the same rule: the app's `Shadowfax` table, English in the code, and a line each in the template catalog.
+- V1.4: nothing of the second lock was tried on a real iPhone, and no simulator or cable install can show it refusing: both are tester's installs by design. `docs/second-lock.md` marks each kind of install.
+- V1.4, before version 1 ends: what `AppDistributor.current` answers in a TestFlight build, how long it takes and whether it needs the network is not known. If it fails there, testers have no menu. Try it before an app moves over.
+- V1.4, for V1.6: `UserDefaults` is on Apple's required-reason list, so the gate now refuses it, `@AppStorage` too. A switch and slow animations kept across launches need another place, such as a file of the package's own.
+- V1.4, for V3: file dates are on the list too. An outbox that sorts or ages its reports has to keep the date inside them.
+- V1.4, for V1.6 and V2.2: the lock holds back `attach` and `open()`. Whatever else starts something from the app's own code, `menu.report(…)` first, has to ask the lock too.
+- V1.4, for V1.6: in a TestFlight build the package starts a moment after the launch, when the system has answered. An open at launch has to be asked for after the menu is attached: before that, `open()` still does nothing.
+- V1.4: on Mac Catalyst and visionOS the package has no way to tell the install, so it stays shut there unless the app starts it for customers.
+- V1.4: `mise run reasons` runs on GitHub, in the `absent` job, and is not in `daft.yml`'s gate before a merge.
+- V1.4: the sample's third setup is not seen in a simulator. Its store configuration never starts the package, by the app's flag, which `absent` reads from the built app. The lock's own refusal shows only in tests.
 
 ## Done
 
