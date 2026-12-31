@@ -303,9 +303,17 @@
                 : nil
             let start = ProcessInfo.processInfo.systemUptime
             var times: [TimeInterval] = []
+            var layers: String?
             let observer = CFRunLoopObserverCreateWithHandler(
                 nil, CFRunLoopActivity.afterWaiting.rawValue, true, 0,
-            ) { _, _ in times.append(ProcessInfo.processInfo.systemUptime - start) }
+            ) { _, _ in
+                let time = ProcessInfo.processInfo.systemUptime - start
+                times.append(time)
+                // Written down while it draws, by the observer that is awake anyway, so that looking adds no wake.
+                if layers == nil, times.count >= 60, time - times[times.count - 60] <= 1 {
+                    layers = MainActor.assumeIsolated { animatedLayers() }
+                }
+            }
             CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
             try? await Task.sleep(for: .seconds(20))
             CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes)
@@ -316,6 +324,27 @@
             let longest = zip(edges, edges.dropFirst()).map { $1 - $0 }.max() ?? 0
             let list = times.map { $0.formatted(.number.precision(.fractionLength(1))) }.joined(separator: " ")
             return "gap \(Int((longest * 10).rounded())) tenths, \(times.count) wakes at \(list)" + drawing(times)
+                + (layers.map { "; animated layers then: \($0)" } ?? "")
+        }
+
+        /// Each layer that has animations, in every window: the class of its view and the animations' keys.
+        private static func animatedLayers() -> String {
+            var found: [String] = []
+            func walk(_ layer: CALayer, in window: String) {
+                if let keys = layer.animationKeys(), !keys.isEmpty {
+                    let view = layer.delegate.map { "\(type(of: $0))" } ?? "\(type(of: layer))"
+                    found.append("\(window) > \(view) \(keys)")
+                }
+                for sublayer in layer.sublayers ?? [] {
+                    walk(sublayer, in: window)
+                }
+            }
+            for scene in UIApplication.shared.connectedScenes {
+                for window in (scene as? UIWindowScene)?.windows ?? [] {
+                    walk(window.layer, in: "\(type(of: window))")
+                }
+            }
+            return found.isEmpty ? "none" : found.joined(separator: " | ")
         }
 
         /// Names a stretch that woke at the rate something is drawn at: 60 times or more in a second.
