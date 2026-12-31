@@ -31,7 +31,7 @@
     /// The rows over the store's trips: the loose ones first, and then the one that destroys something, apart.
     struct TripActions: View {
         let store: TripStore
-        @Bindable private var settings = TrailSettings.shared
+        @Bindable var settings = TrailSettings.shared
 
         var body: some View {
             ActionRow(
@@ -72,7 +72,7 @@
     /// Sections with a heading and a note, and the rows that follow what the others do.
     struct MapSections: View {
         let store: TripStore
-        @Bindable private var settings = TrailSettings.shared
+        @Bindable var settings = TrailSettings.shared
 
         var body: some View {
             Section {
