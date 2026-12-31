@@ -82,6 +82,22 @@ description = "Build each way's store app, unsigned, and read it for anything of
 depends = ["xcode:gen"]
 run = "bash tools/absent-samples.sh"
 
+[tasks.reasons]
+description = "Build the package for iOS and fail on any interface Apple asks a reason for (a minute)"
+run = """
+set -euo pipefail
+root=$PWD
+flags="-c release --triple arm64-apple-ios26.0 --sdk $(xcrun --sdk iphoneos --show-sdk-path) --scratch-path .build/reasons"
+# Nothing of an earlier build may be in what is read.
+# shortcut: the Release build only. What only a debug build keeps is not read. The real thing reads both.
+rm -rf .build/reasons
+swift build $flags
+# Every target that isn't a test has an object file of its own, and one that is missing fails the check.
+objects=$(swift package describe --type json | jq -er '.targets[] | select(.type != "test") | .name + ".o"')
+cd "$(swift build $flags --show-bin-path)"
+bash "$root/tools/reasons.sh" $objects
+"""
+
 [tasks.sim]
 description = "Build Trail Log and open it in the simulator --sim names (only a Shadowfax one is made if missing)"
 depends = ["xcode:gen"]

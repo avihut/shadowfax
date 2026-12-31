@@ -32,7 +32,7 @@ The first ten rules are the owner’s. The ten after them make the first ten hol
 11. **Everything is an extension.** A trigger, a row, a diagnostic, an item in a report and a destination are all extensions. The ready-made ones use the same public interface as an app’s own, with no private door.
 12. **Linked but not started, it does nothing.** No code runs when the app loads. The package never asks “is this a debug build?”: the app decides where it exists.
 13. **Its absence can be checked.** The package comes with a check that reads a built app and fails if any of the package is in it.
-14. **A second lock.** In an install that came from the App Store, the package refuses to start unless the app says otherwise.
+14. **A second lock.** In a customer's install, from the App Store, another marketplace or the web, the package refuses to start unless the app says otherwise.
 15. **Nothing runs while the menu is closed,** unless an extension the app added needs to, and then it says so.
 16. **Nothing leaves the device unseen.** Every part of a report is in the composer, where the reporter sees it and can remove it before sending. There are no silent sends and no usage tracking.
 17. **No secret has to be compiled into the app.** The package works without one, and an app that wants its testers to type nothing may provide a key itself.
@@ -49,7 +49,7 @@ An app keeps the package out by not linking it there. The package’s part is to
 - **It never decides by itself where it exists.** It has no test for “debug build”. A test build can be a release build, as every TestFlight build is.
 - **Linked but not started, it does nothing.** No code runs when the app loads, and no system behaviour changes until the app starts it.
 - **It comes with a check.** A command reads a built app or an archive and fails if it finds anything of the package. An app runs it on every store build, so “none of it” is proven each time and not assumed.
-- **A second lock.** If it is linked into an App Store install by mistake, it refuses to start.
+- **A second lock.** If it is linked into a customer's install by mistake, it refuses to start.
 
 **Three ways an app can do it**
 
@@ -59,13 +59,13 @@ An app keeps the package out by not linking it there. The package’s part is to
 | One target, linked per configuration | The package is linked only in the test configurations, and the app’s code that uses it sits behind the app’s own flag | Nothing | One app with test and store configurations |
 | Linked everywhere, used behind a flag | The app’s flag removes every use, and the linker drops what it can | Unused leftovers, which the check lists | A quick start, or a build that never goes near the store |
 
-How a build reaches a phone makes no difference: a cable, TestFlight or another service. The package looks at none of that. Only the second lock looks, and only for the App Store.
+How a build reaches a phone makes no difference: a cable, TestFlight or another service. The package looks at none of that. Only the second lock looks, and only to tell a customer’s install from a tester’s.
 
 **Single capabilities.** The parts are separate products, so a build can hold the menu without reporting, or leave the diagnostics out, by not linking that part.
 
-**Not proven yet.** The second and third ways depend on how Xcode links Swift packages. The first build step is a small sample app for each way, run through the check. The shake needs care: the usual way to catch one takes effect merely by being linked. The package therefore installs its shake hook at run time, and only when the app asks for that trigger.
+**Proven on a sample app.** The package's sample app is set up all three ways, and the check reads its finished builds at every change. The store builds of the first two ways hold nothing of the package. The third leaves much of the menu behind, unused, so it isn't for a build that goes to the store. The shake needs care: the usual way to catch one takes effect merely by being linked. The package therefore installs its shake hook at run time, and only when the app asks for that trigger.
 
-**What the second lock decides.** It asks one question: did this install come from the App Store? A debug build, the simulator, a TestFlight build, and a release build installed by cable or through another service all start. Scyther, the one iPhone tool read that switches itself off in the store, decides by three signs: not a debug build, not the simulator, no TestFlight receipt. Its pages don’t say what a release build installed another way counts as. How the package tells an App Store install apart reliably is not proven yet either, and belongs to the same first build step.
+**What the second lock decides.** It asks one question: is this a customer’s install? The App Store, another marketplace and the web are. A debug build, the simulator, a TestFlight build, and a release build installed by cable or through another service are not, and there it starts. No answer counts as a customer’s. Scyther, the one iPhone tool read that switches itself off in the store, decides by three signs: not a debug build, not the simulator, no TestFlight receipt. Its pages don’t say what a release build installed another way counts as. The package tells them apart by three things in turn: the simulator, a provisioning profile in the app that lists devices or is for all of an organisation’s, and the system’s `AppDistributor`. Proven so far is what the package does with each answer, by tests, and that it starts in the simulator. What a real install answers is not proven: no signed build was made, and installs by cable, ad hoc, enterprise, TestFlight, the App Store, another marketplace and the web are all untried. [`second-lock.md`](../second-lock.md) has the table, and what would prove each row.
 
 **What other tools’ guides say.** FLEX tells apps that take it as a Swift package to exclude its built file, `FLEX.o`, from the Release configuration. Bugsee’s docs warn that Swift Package Manager can’t make a dependency depend on the build configuration. DBDebugToolkit describes the first way: two targets, one of them for the App Store. So with Swift packages the exclusion is the app’s own work in Xcode, and the sample apps have to show it done. For the check, the guide of Hyperion for iOS gives the method: open the finished app and list what it links.
 
@@ -378,7 +378,7 @@ The package is made for test builds, and feedback in the store app stays the app
 
 1. **Build its own feedback,** as rule 9 says.
 2. **Send to the same place.** The app’s own feedback can post to the server or tracker that test reports go to, in the same report format, which is plain and documented.
-3. **Link the Reports product alone.** The report flow works without the menu and the diagnostics, because the parts are separate anyway. The app opens the second lock for that one part and takes the responsibility. The package builds nothing extra for it: no consent screens and no styling beyond the app’s tint and words. The check then takes a list of the parts a store build may hold.
+3. **Link the Reports product alone.** The report flow works without the menu and the diagnostics, because the parts are separate anyway. The app opens the second lock for that one part, `Shadowfax(startsForCustomers: true) { … }`, and takes the responsibility. The package builds nothing extra for it: no consent screens and no styling beyond the app’s tint and words. The check then takes a list of the parts a store build may hold.
 
 The third way costs the package nothing, since it follows from how the parts are cut.
 

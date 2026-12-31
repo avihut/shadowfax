@@ -37,7 +37,7 @@ struct OpeningTests {
 
     @Test func `a trigger an app writes itself opens the menu`() {
         let bell = Doorbell()
-        let menu = Shadowfax { bell }
+        let menu = Shadowfax(startsForCustomers: true) { bell }
         screen.attach(menu)
 
         bell.ring()
@@ -46,7 +46,7 @@ struct OpeningTests {
     }
 
     @Test func `with no trigger listed, only code opens the menu`() {
-        let menu = Shadowfax {}
+        let menu = Shadowfax(startsForCustomers: true) {}
         screen.attach(menu)
         #expect(screen.shown == 0)
 
@@ -56,7 +56,7 @@ struct OpeningTests {
     }
 
     @Test func `open does nothing before the menu is attached to a view`() {
-        let menu = Shadowfax {}
+        let menu = Shadowfax(startsForCustomers: true) {}
 
         menu.open()
 
@@ -65,7 +65,7 @@ struct OpeningTests {
 
     @Test func `a second trigger never stacks a second menu`() {
         let bell = Doorbell()
-        let menu = Shadowfax { bell }
+        let menu = Shadowfax(startsForCustomers: true) { bell }
         screen.attach(menu)
 
         bell.ring()
@@ -77,7 +77,7 @@ struct OpeningTests {
 
     @Test func `attaching again starts no extension twice`() {
         let bell = Doorbell()
-        let menu = Shadowfax { bell }
+        let menu = Shadowfax(startsForCustomers: true) { bell }
 
         screen.attach(menu)
         screen.attach(menu)
@@ -86,7 +86,7 @@ struct OpeningTests {
     }
 
     @Test func `closed, the menu holds nothing of what was on the screen, and opens again`() {
-        let menu = Shadowfax {}
+        let menu = Shadowfax(startsForCustomers: true) {}
         screen.attach(menu)
         menu.open()
         #expect(screen.sheet != nil)
@@ -101,7 +101,7 @@ struct OpeningTests {
 
     @Test func `the rows are not made when the menu is built, attached or opened`() {
         let count = Count()
-        let menu = Shadowfax {
+        let menu = Shadowfax(startsForCustomers: true) {
             Rows { Text(verbatim: count.title()) }
         }
         screen.attach(menu)
@@ -117,7 +117,7 @@ struct OpeningTests {
     @Test(arguments: [false, true])
     func `the list keeps its order, its conditions and its loops`(extra: Bool) {
         let first = Doorbell(), second = Doorbell(), third = Doorbell()
-        let menu = Shadowfax {
+        let menu = Shadowfax(startsForCustomers: true) {
             first
             if extra {
                 second
@@ -134,6 +134,6 @@ struct OpeningTests {
 
     @Test func `the title is Debug unless the app gives one`() {
         #expect(String(localized: Shadowfax {}.title) == "Debug")
-        #expect(String(localized: Shadowfax(title: "Trail tools") {}.title) == "Trail tools")
+        #expect(String(localized: Shadowfax(title: "Trail tools", startsForCustomers: true) {}.title) == "Trail tools")
     }
 }

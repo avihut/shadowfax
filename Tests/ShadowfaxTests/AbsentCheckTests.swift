@@ -7,9 +7,9 @@
         .appending(path: "tools/absent.sh")
 
     /// The one sentence of the package's that the check looks for, whole, with the apostrophe the package writes.
-    private let sentence = "This build opens the menu, and the app hasn’t put anything in it."
+    let sentence = "This build opens the menu, and the app hasn’t put anything in it."
 
-    private func run(_ tool: String, _ arguments: [String]) throws -> (code: Int32, output: String) {
+    func run(_ tool: String, _ arguments: [String]) throws -> (code: Int32, output: String) {
         let process = Process()
         let pipe = Pipe()
         process.executableURL = URL(filePath: tool)
@@ -23,7 +23,7 @@
     }
 
     /// An app made by hand, with a real binary, in a folder of its own.
-    private struct FakeApp {
+    struct FakeApp {
         let scratch: URL
         let app: URL
 
@@ -55,8 +55,8 @@
             try data.write(to: app.appending(path: path))
         }
 
-        func read(_ path: URL? = nil) throws -> (code: Int32, output: String) {
-            try run("/bin/bash", [check.path, (path ?? app).path])
+        func read(_ path: URL? = nil, _ options: [String] = []) throws -> (code: Int32, output: String) {
+            try run("/bin/bash", [check.path] + options + [(path ?? app).path])
         }
 
         func end() {
