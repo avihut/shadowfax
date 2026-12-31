@@ -15,8 +15,9 @@ public protocol DebugExtension {
     @ViewBuilder var rows: RowsContent { get }
 
     /// Called once, when the app has attached the menu to a view and the second lock lets the package start, which
-    /// can be a moment later. In a customer's install it is never called. An extension that opens the menu when
-    /// something happens starts watching here, and calls ``Shadowfax/open()`` then. It holds the menu weakly.
+    /// can be a moment later. In a customer's install it is never called, unless the app passed
+    /// `startsForCustomers: true`. An extension that opens the menu when something happens starts watching here, and
+    /// calls ``Shadowfax/open()`` then. It holds the menu weakly.
     ///
     /// Nothing that runs while the menu is closed may start here, unless the extension is the trigger itself.
     func attach(to menu: Shadowfax)

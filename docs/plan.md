@@ -155,6 +155,10 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.3, `docs/keeping-it-out.md:92`, due with V1.7: Xcode's dialog may ask for one target for each product, with no "None" for the store target. Not tried.
 - V1.3, `Tests/ShadowfaxTests/WordsTests.swift:18`: the list of words is written by hand, so a new word left out there and in the catalog goes unnoticed.
 - V1.3, `AGENTS.md:52`, `Sources/ShadowfaxReports/ReportArchive.swift:117`: not every word of the package is in one file. A report's summary has English of its own.
+- V1.4, `tools/reasons.sh:63`, due before V1.6 keeps its first switch: code that the app hands a `UserDefaults`, and that never names the class, may leave no symbol the rule looks for. Not tried. One planted line in `ReasonsCheckTests` settles it, and if it passes unseen the rule has to change.
+- V1.4, `tools/reasons.sh:52`: the second half of the `volumeAvailableCapacity` pattern can't match, since the SDK's symbol goes on with letters where it wants none. Reading the value without naming the key is missed. No test plants it.
+- V1.4, `tools/absent.sh:100`: with `--may-hold` a part's name is read as letters only, so one with a digit or an underscore would count as the core's. No part has one. Say beside the products in `Package.swift` that names are letters only.
+- V1.4, `Sources/Shadowfax/SecondLock.swift:66`: a call to the system that never comes back keeps its task, one more for each return to the front or `open()`, with no upper limit.
 
 ## Found while building
 

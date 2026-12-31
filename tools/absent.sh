@@ -199,7 +199,9 @@ for app in "${apps[@]}"; do
                 data=$scratch/plist
                 plutil -convert xml1 -o "$data" "$path" || die "can't read $path"
             fi
-            search -aoE "[[:print:]]{0,40}($name|$words)[[:print:]]{0,40}" "$data" | sort -u >"$scratch/hits"
+            # What is shown goes on to the end of its last word: a name cut in two would be read as no part's.
+            search -aoE "[[:print:]]{0,40}($name|$words)[[:print:]]{0,40}[A-Za-z0-9_]*" "$data" |
+                sort -u >"$scratch/hits"
             found inside "$file" "$scratch/hits"
             ;;
         esac

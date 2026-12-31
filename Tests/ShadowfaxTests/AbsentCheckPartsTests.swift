@@ -95,6 +95,26 @@
             #expect(read.output.contains("0A7ReportsE4send"), "\(read.output)")
         }
 
+        /// A file that isn't a binary is shown a piece of a line at a time, and every name in it has to be whole.
+        @Test func `two names on one line are both read whole, however far apart they stand`() throws {
+            let fake = try FakeApp()
+            defer { fake.end() }
+            let distances = 12 ... 130
+            for distance in distances {
+                let gap = String(repeating: "-", count: distance - "Shadowfax".count)
+                try fake.write("Shadowfax\(gap)ShadowfaxReports", at: "\(distance).txt")
+            }
+
+            let read = try fake.read(nil, ["--may-hold", "Shadowfax"])
+
+            let lines = read.output.split(separator: "\n")
+            let lost = distances.filter { distance in
+                !lines.contains { $0.hasPrefix("  inside  \(distance).txt: ") && $0.hasSuffix("ShadowfaxReports") }
+            }
+            #expect(read.code == 1, "\(read.output)")
+            #expect(lost.isEmpty, "not read whole at \(lost)")
+        }
+
         @Test func `what counts is found however much of what is held comes before it`() throws {
             // Eight symbols of a part the app holds, more than the check lists, all sorting before the one that counts.
             let held = "ABCDEFGH".map { "int ShadowfaxHeld\($0)(void) { return 0; }" }.joined(separator: " ")

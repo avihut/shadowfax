@@ -63,8 +63,8 @@ public final class Shadowfax {
     /// Opens the menu over whatever is up: a screen, a sheet, a cover or an alert.
     ///
     /// Does nothing while a menu is already up, before the view the menu is attached to is on screen, and in a
-    /// customer's install. Called while the package doesn't know yet which install this is, the menu opens when the
-    /// answer is that it may.
+    /// customer's install, unless the menu was made with `startsForCustomers: true`. Called while the package doesn't
+    /// know yet which install this is, the menu opens when the answer is that it may.
     public func open() {
         switch lock.isOpen {
         case true?:
