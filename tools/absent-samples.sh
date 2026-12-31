@@ -21,11 +21,13 @@ build() {
         CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM= BUNDLE_ID_PREFIX=com.example | xcbeautify --quiet
 }
 
-# check <target> <configuration> [--all]: builds, reads, and leaves the check's exit code in $status.
+# check <target> <configuration> [--all]: builds, reads, and leaves the check's exit code in $status and what it
+# said in $out/<target>-<configuration>.txt.
 check() {
     build "$1" "$2"
     status=0
-    bash tools/absent.sh ${3:+"$3"} "$out/$1-$2.xcarchive" || status=$?
+    bash tools/absent.sh ${3:+"$3"} "$out/$1-$2.xcarchive" >"$out/$1-$2.txt" 2>&1 || status=$?
+    cat "$out/$1-$2.txt"
 }
 
 fail() {
@@ -34,17 +36,35 @@ fail() {
   $*"
 }
 
+# matches <grep's arguments>: true on a match, false on none. A search that failed ends the run.
+matches() {
+    local result=0
+    /usr/bin/grep -q "$@" || result=$?
+    if [ "$result" -gt 1 ]; then
+        echo "absent: FAILED: a search failed: grep $*"
+        exit 2
+    fi
+    return "$result"
+}
+
 has_menu() {
-    grep -qa "$menu" "$out/$1-$2.xcarchive/Products/Applications/$1.app/$1"
+    matches -a "$menu" "$out/$1-$2.xcarchive/Products/Applications/$1.app/$1"
+}
+
+# left_in <way> <target> <configuration>: the package is in this build, so the check has to find it inside the app's
+# binary. A file of the app's own with the package's name, which these builds hold too, proves nothing of that.
+left_in() {
+    echo "-- left in on purpose: $2, $3"
+    check "$2" "$3"
+    [ "$status" -eq 1 ] && matches -E "^  (string|symbol)  $2: " "$out/$2-$3.txt" ||
+        fail "way $1: the check did not find the package inside the binary of $2, $3 (exit $status)"
 }
 
 echo
 echo "== 1. A second app target: the store app is TrailLogStore"
 check TrailLogStore Release
 [ "$status" -eq 0 ] || fail "way 1: the store app holds Shadowfax, or could not be read (exit $status)"
-echo "-- left in on purpose: the test app, TrailLogTest"
-check TrailLogTest Release
-[ "$status" -eq 1 ] || fail "way 1: the check did not find the package in the test app (exit $status)"
+left_in 1 TrailLogTest Release
 
 echo
 echo "== 2. One target, linked in the test configurations only: TrailLog"
@@ -52,9 +72,7 @@ for config in Release StoreDebug; do
     check TrailLog "$config"
     [ "$status" -eq 0 ] || fail "way 2: the $config app holds Shadowfax, or could not be read (exit $status)"
 done
-echo "-- left in on purpose: the test configuration Beta"
-check TrailLog Beta
-[ "$status" -eq 1 ] || fail "way 2: the check did not find the package in the Beta app (exit $status)"
+left_in 2 TrailLog Beta
 
 echo
 echo "== 3. Linked in every configuration, used behind the app's flag: TrailLogLinked"
@@ -65,9 +83,7 @@ case $status in
 *) third="not read" && fail "way 3: the store app could not be read (exit $status)" ;;
 esac
 ! has_menu TrailLogLinked Release || fail "way 3: the app's debug menu is in the store app: the flag did not remove it"
-echo "-- left in on purpose: the test configuration Beta"
-check TrailLogLinked Beta
-[ "$status" -eq 1 ] || fail "way 3: the check did not find the package in the Beta app (exit $status)"
+left_in 3 TrailLogLinked Beta
 has_menu TrailLogLinked Beta || fail "way 3: the menu's word is not found where the menu is, so its absence proves nothing"
 
 echo
@@ -78,4 +94,5 @@ fi
 echo "absent: 1. a second app target:            absent"
 echo "absent: 2. one target, per configuration:  absent (Release, StoreDebug)"
 echo "absent: 3. linked everywhere, behind flag: $third"
-echo "absent: left in on purpose, each of the three was found"
+echo "absent: left in on purpose, found inside the binary of TrailLogTest (Release), TrailLog (Beta) and" \
+    "TrailLogLinked (Beta)"

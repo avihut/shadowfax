@@ -111,7 +111,7 @@ enum ReportArchive {
         return Report(archive: zip)
     }
 
-    // shortcut: in English, not from a String Catalog: the developer reads this file, not the app's user.
+    // shortcut: in English, not among the words an app can replace: the developer reads this file, not the app's user.
     /// For a person to read. Its wording is not part of the format.
     private static func summary(_ listing: Listing) -> String {
         var lines = [listing.message.isEmpty ? "No words were written." : listing.message, ""]

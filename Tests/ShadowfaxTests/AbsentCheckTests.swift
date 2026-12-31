@@ -225,6 +225,59 @@
             #expect(!read.output.contains("nothing of Shadowfax"))
         }
 
+        @Test(arguments: [
+            "grep", "strings", "nm", "otool", "sed", "awk", "comm", "od", "tr", "sort", "plutil", "find", "mktemp",
+        ])
+        func `a tool that fails ends the check, and the app is never called absent`(tool: String) throws {
+            let fake = try FakeApp("""
+            #include <stdio.h>
+            int main(void) { puts("\(sentence)"); return 0; }
+            """)
+            defer { fake.end() }
+            // A compiled table, for the tool that reads one.
+            try fake.plist(["key": "value"], at: "Own.strings")
+            // grep's 1 means "no match", so its failure is a 2. Every other tool fails with 1.
+            let broken = fake.scratch.appending(path: tool)
+            try Data("#!/bin/sh\nexit \(tool == "grep" ? 2 : 1)\n".utf8).write(to: broken)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: broken.path)
+            // The check takes only the system's tools, so a copy of it is pointed at the broken one.
+            var script = try String(contentsOf: check, encoding: .utf8)
+            for (system, instead) in [
+                ("export PATH=/usr/bin", "export PATH=\(fake.scratch.path):/usr/bin"),
+                ("/usr/bin/grep", fake.scratch.appending(path: "grep").path),
+            ] {
+                try #require(script.contains(system))
+                script = script.replacingOccurrences(of: system, with: instead)
+            }
+            if tool != "grep" {
+                try FileManager.default.createSymbolicLink(
+                    atPath: fake.scratch.appending(path: "grep").path, withDestinationPath: "/usr/bin/grep",
+                )
+            }
+            let copy = fake.scratch.appending(path: "absent.sh")
+            try Data(script.utf8).write(to: copy)
+
+            let read = try run("/bin/bash", [copy.path, fake.app.path])
+
+            #expect(read.code == 2, "\(read.output)")
+            #expect(!read.output.contains("nothing of Shadowfax"))
+        }
+
+        @Test func `a grep of somebody's own, first in the path, is not used`() throws {
+            let fake = try FakeApp()
+            defer { fake.end() }
+            try fake.write("Shadowfax", at: "Words.txt")
+            let other = fake.scratch.appending(path: "grep")
+            try Data("#!/bin/sh\nexit 1\n".utf8).write(to: other)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: other.path)
+
+            let read = try run(
+                "/usr/bin/env", ["PATH=\(fake.scratch.path):/usr/bin:/bin", "/bin/bash", check.path, fake.app.path],
+            )
+
+            #expect(read.code == 1, "\(read.output)")
+        }
+
         @Test func `an executable that isn't a binary fails`() throws {
             let fake = try FakeApp()
             defer { fake.end() }
