@@ -123,20 +123,14 @@
         }
 
         /// The app behind is to take touches and be there for VoiceOver only while the sheet rests at the height it is
-        /// live behind, with no question or sheet of a row's over it. Under a question touches don't get through, but
-        /// the tap test still finds the app's rows, so VoiceOver probably does too (not tried). Why isn't known.
+        /// live behind, with no question or sheet of a row's over it.
         private var reachesApp: Bool {
             model.detent == liveHeight && rootViewController?.presentedViewController?.hasPutSomethingUp != true
         }
 
-        /// A question or a sheet over the menu's comes and goes as views of this window. iOS is told, so that it
-        /// asks again whether the app can be reached.
-        override func didAddSubview(_ subview: UIView) {
-            super.didAddSubview(subview)
-            UIAccessibility.post(notification: .layoutChanged, argument: nil)
-        }
-
-        /// It is asked for each time, since the height and what is over the sheet change while the menu is up.
+        /// Modal wherever the app can't be reached: the menu tells iOS that it alone is to be read. It is asked for
+        /// each time, since the height and what is over the sheet change while the menu is up. The answer was seen to
+        /// be right at each step; what VoiceOver does with it was not tried.
         override var accessibilityViewIsModal: Bool {
             get { !reachesApp }
             set {}
@@ -233,8 +227,6 @@
                         .presentationContentInteraction(.scrolls)
                 }
                 .onChange(of: model.isClosing) { isShown = false }
-                // As above: whether the app can be reached goes by the height too.
-                .onChange(of: model.detent) { UIAccessibility.post(notification: .layoutChanged, argument: nil) }
                 // The app's environment, its own objects too. It is set here, outside `.sheet`, so that the sheet and
                 // what is in it set what belongs to their own trees over it.
                 .environment(\.self, model.environment)

@@ -27,7 +27,7 @@ final class TrailLogTaps: XCTestCase {
 
     @MainActor
     func testAShakeOpensTheMenuAndCloseLeavesNoWindowBehind() {
-        let app = launched()
+        let app = launched([], environment: modalEnvironment)
         let windows = app.windows.count
 
         for _ in 1 ... 2 {
@@ -35,6 +35,7 @@ final class TrailLogTaps: XCTestCase {
             XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10))
             XCTAssertTrue(app.navigationBars["Debug"].exists)
             XCTAssertTrue(app.buttons["menu.loadSampleTrips"].exists)
+            XCTAssertEqual(menuIsModal(), "yes", "an ordinary menu")
 
             app.buttons["menu.close"].tap()
             XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
@@ -261,8 +262,8 @@ extension TrailLogTaps {
     /// It sees what repeats faster than about every 3 seconds. It can't see anything slower, work on another thread,
     /// an observer that is never called, or work done once and over before the counting starts.
     ///
-    /// The count is asked for without a press, so that what the test itself starts is not counted. It does not wait
-    /// for the app to be quiet first: something that draws long after each closing has to show.
+    /// The count is asked for without a press, and does not wait for the app to be quiet first: what still draws 10 s
+    /// after the closing, by 60 wakes or more in one second of the 20, is red. What is over sooner passes.
     func testNothingWakesTheAppWhileTheMenuIsClosed() {
         let noMenu = wakes(launched("-TrailLogWakes", "YES", "-TrailLogNoMenu", "YES"), count: 1)
 
@@ -287,6 +288,8 @@ extension TrailLogTaps {
         // In tenths of a second, and -1 where there is no result.
         XCTAssertGreaterThanOrEqual(neverOpened.gap, 30)
         XCTAssertGreaterThanOrEqual(closedAgain.gap, 30)
+        let both = neverOpened.report + "\n" + closedAgain.report
+        XCTAssertFalse(both.contains("A STRETCH AT DRAWING RATE"), both)
         XCTAssertGreaterThanOrEqual(withATimer.gap, 0)
         XCTAssertLessThan(withATimer.gap, 15)
     }
@@ -386,8 +389,9 @@ extension XCTestCase {
     }
 
     @MainActor
-    func launched(_ arguments: [String]) -> XCUIApplication {
+    func launched(_ arguments: [String], environment: [String: String] = [:]) -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchEnvironment = environment
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + arguments
         app.launch()
         XCTAssertTrue(app.navigationBars["Trips"].waitForExistence(timeout: 30))

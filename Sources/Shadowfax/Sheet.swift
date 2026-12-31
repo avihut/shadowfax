@@ -23,9 +23,9 @@ public extension Shadowfax {
     ///
     /// - Parameters:
     ///   - heights: In any order. The sheet opens at the lowest, and the person drags it to the others.
-    ///   - liveBehindLowest: At the lowest height the app behind is not dimmed and takes touches, and VoiceOver
-    ///     reaches it, so that what a row changes is seen at once. Not above that height. Under a question it takes no
-    ///     touches, but VoiceOver probably still reaches it, which was not tried.
+    ///   - liveBehindLowest: At the lowest height the app behind is not dimmed and takes touches, so that what a row
+    ///     changes is seen at once. Not above that height, and not under a question. Where it takes no touches, the
+    ///     menu tells iOS that it alone is to be read; how VoiceOver takes that was not tried.
     @discardableResult
     func sheet(heights: [SheetHeight], liveBehindLowest: Bool = false) -> Shadowfax {
         self.heights = heights

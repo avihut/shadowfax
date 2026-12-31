@@ -1,3 +1,4 @@
+import notify
 import XCTest
 
 /// How these tests move about and read the screen.
@@ -24,21 +25,25 @@ extension XCTestCase {
         XCTAssertTrue(element.isHittable, "\(element) is not on the screen")
     }
 
-    /// The same question again at full height, to compare with, and then what the app saw under both.
-    func noteUnderAQuestionAtFullHeight(_ app: XCUIApplication) {
-        let ask = app.buttons["tools.startOver"], confirm = app.buttons["tools.startOver.confirm"].firstMatch
-        scroll(app, to: ask, from: 0.8, to: 0.5)
-        ask.tap()
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        pause()
-        let atFull = app.buttons["trips.row.1"].exists
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5)).tap() // beside it: the question goes
-        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
-        app.buttons["menu.close"].tap()
-        XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
-        let under = app.buttons["trips.under"]
-        under.tap()
-        note("under-a-question-why", "at full height the test sees the trip: \(atFull)\n\(under.label)")
+    /// For a launch whose test asks `menuIsModal()`: where the app is to write its answer.
+    var modalEnvironment: [String: String] {
+        ["TRAIL_LOG_MODAL": NSTemporaryDirectory() + "menu-is-modal"]
+    }
+
+    /// What the menu's window itself answers to `accessibilityViewIsModal`: "yes", "no" or "no menu", and nil where
+    /// the app gives no answer. The window is asked, since the tap test finds the app's rows behind every menu, the
+    /// ordinary one too, so that finding them says nothing.
+    func menuIsModal() -> String? {
+        let file = NSTemporaryDirectory() + "menu-is-modal"
+        try? FileManager.default.removeItem(atPath: file) // an older answer is no answer
+        notify_post("TrailLog.sayModal")
+        for _ in 1 ... 50 {
+            Thread.sleep(forTimeInterval: 0.1)
+            if let answer = try? String(contentsOfFile: file, encoding: .utf8) {
+                return answer
+            }
+        }
+        return nil
     }
 
     /// A kept switch outlives its test: with slow animations left on, every test after it would crawl.

@@ -11,9 +11,9 @@ final class ParityTaps: XCTestCase {
 @MainActor
 extension ParityTaps {
     /// At the lowest height the app is live behind the sheet, a scroll scrolls the menu, and only the grabber makes it
-    /// taller. Not above that height, and not under a question, is the app reached.
+    /// taller. Above that height and under a question the menu's window says that it alone is to be read.
     func testALowMenuScrollsAndItsGrabberMakesItTaller() {
-        let app = launched("-openDebugMenu", "YES", "-TrailLogUnder", "YES")
+        let app = launched(["-openDebugMenu", "YES"], environment: modalEnvironment)
         let close = app.buttons["menu.close"], trip = app.buttons["trips.row.1"]
         XCTAssertTrue(close.waitForExistence(timeout: 10), "the launch argument opens it")
         XCTAssertTrue(app.navigationBars["Trail tools"].exists)
@@ -21,6 +21,7 @@ extension ParityTaps {
         let top = close.frame.minY
         XCTAssertGreaterThan(top, app.frame.height * 0.35)
         XCTAssertTrue(trip.exists && trip.isHittable, "the app is live behind it")
+        XCTAssertEqual(menuIsModal(), "no", "low, with nothing over it")
         let whereTheTripIs = app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: trip.frame.midX, dy: trip.frame.midY))
         picture("tools-low")
@@ -33,26 +34,21 @@ extension ParityTaps {
         ask.tap()
         let confirm = app.buttons["tools.startOver.confirm"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        // Looked at twice, to tell an answer that only came late from one that is wrong.
-        let atOnce = trip.exists
         pause()
-        let atRest = trip.exists
-        note("under-a-question", "the test sees the trip under the question: at once \(atOnce), at rest \(atRest)")
+        XCTAssertEqual(menuIsModal(), "yes", "under a question")
         picture("tools-question")
         // A touch where the trip is puts the question away, and does no more.
         whereTheTripIs.tap()
         XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
         pause()
+        XCTAssertEqual(menuIsModal(), "no", "the question gone")
         XCTAssertTrue(app.navigationBars["Trips"].exists, "a touch under a question opened the trip")
         XCTAssertTrue(trip.waitForExistence(timeout: 5))
 
         pullUp(app, "Trail tools")
         XCTAssertLessThan(close.frame.minY, app.frame.height * 0.2)
-        XCTAssertFalse(trip.exists, "the app is reached above the lowest height")
+        XCTAssertEqual(menuIsModal(), "yes", "above the lowest height")
         picture("tools-pulled-up")
-
-        noteUnderAQuestionAtFullHeight(app)
-        XCTAssertFalse(atRest, "the app is reached under a question") // last, so that the note is made first
     }
 
     func testBuildAndDeviceIsCopiedSaysSoAndTheAppsOwnLookReachesTheRows() {
