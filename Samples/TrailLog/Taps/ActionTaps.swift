@@ -39,6 +39,10 @@ extension TrailLogTaps {
         XCTAssertTrue(app.buttons["menu.exportTracks.share"].waitForExistence(timeout: 30))
         XCTAssertTrue(says(tracks, "Quillwort Marsh"), tracks.label)
         picture("action-done-missing")
+        // What holds a file is still the action beside its Share: a press runs it again.
+        app.buttons["menu.exportTracks"].tap()
+        app.buttons["menu.exportTracks.stop"].tap()
+        XCTAssertTrue(app.buttons["menu.exportTracks.stop"].waitForNonExistence(timeout: 10))
     }
 
     func testAnEndingIsSaidOverTheAppWhenTheMenuIsGone() {
