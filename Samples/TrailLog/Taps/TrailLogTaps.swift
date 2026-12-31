@@ -374,6 +374,11 @@ extension TrailLogTaps {
     /// Trail Log in English whatever the simulator's language, since the tests read its words.
     @MainActor
     func launched(_ arguments: String...) -> XCUIApplication {
+        launched(arguments)
+    }
+
+    @MainActor
+    func launched(_ arguments: [String]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + arguments
         app.launch()

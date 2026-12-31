@@ -221,18 +221,20 @@ extension TrailLogTaps {
         scroll(app, to: app.sliders["menu.opacity"])
         XCTAssertEqual(app.staticTexts["menu.tilt.value"].label, "12°")
         picture("sliders-right-to-left")
+        // The label says what was written, whichever way it is drawn: the picture of the value says how it is drawn.
+        XCTAssertTrue(endsInASmallSign(app.staticTexts["menu.tilt.value"]), "12° is drawn as °12")
     }
 }
 
 /// How these tests move about.
 @MainActor
 extension TrailLogTaps {
-    private func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
+    func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
     /// Drags the menu by its margin, where there is no control to move instead.
-    private func drag(_ app: XCUIApplication, from: Double, to: Double) {
+    func drag(_ app: XCUIApplication, from: Double, to: Double) {
         // Slowly, and held at the end: the list then moves as far as the finger and no further.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: from)).press(
             forDuration: 0.05,
@@ -248,7 +250,7 @@ extension TrailLogTaps {
     }
 
     /// Down the menu until `element` can be pressed. It never goes up: that would take the sheet with it.
-    private func scroll(_ app: XCUIApplication, to element: XCUIElement) {
+    func scroll(_ app: XCUIApplication, to element: XCUIElement) {
         for _ in 1 ... 12 where !(element.exists && element.isHittable) {
             drag(app, from: 0.8, to: 0.5)
         }
@@ -256,7 +258,7 @@ extension TrailLogTaps {
     }
 
     /// A switch is flipped by its knob: a tap on the middle of its row does nothing.
-    private func flip(_ toggle: XCUIElement) {
+    func flip(_ toggle: XCUIElement) {
         let knob = toggle.switches.firstMatch
         (knob.exists ? knob : toggle).tap()
     }

@@ -24,23 +24,17 @@
                 // without scrolling to them.
                 TapsRows()
                 if !TapsSetup.hasNoShake {
-                    Shake() // how it opens
+                    // How it opens. On a trip's page a shake is the app's own.
+                    Shake(unless: { TrailScreens.shared.isTripOpen || TapsSetup.holdsShake })
                 }
                 if TapsSetup.isWorstCase {
                     WorstReportRows()
                     Rows { WorstOwnRows() }
+                } else if TapsSetup.hasOneRow {
+                    Rows { LoadTripsRow() }
                 } else if !TapsSetup.hasNoRows {
                     Rows { // what it shows: any SwiftUI rows
-                        LoadTripsRow()
-                        TripActions(store: store)
-                        // What destroys something is in a section of its own, clear of what doesn't.
-                        Section {
-                            RemoveTripsRow(store: store)
-                            StartOverRow(store: store)
-                        } footer: {
-                            Text("Both change the trips on this phone.")
-                        }
-                        MapSections(store: store)
+                        TrailRows(store: store)
                     }
                 }
             })
@@ -52,16 +46,21 @@
                 .onChange(of: TrailSettings.shared.opensLow) { _, low in
                     menu.sheet(heights: low ? [.points(320), .medium, .large] : [], liveBehindLowest: true)
                 }
+                .environment(\.showsTripMarkers, Tools.markers.isOn)
                 // What the rows read is set after `.debugMenu`. A change to it reaches an open menu.
                 .environment(\.tripCount, store.trips.count)
                 // A button of the app's own, to open the menu from code.
                 .overlay(alignment: .bottomTrailing) {
-                    Button("Debug menu", systemImage: "ladybug") { menu.open() }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.glass)
-                        .controlSize(.large)
-                        .padding()
-                        .accessibilityIdentifier("trips.openMenu")
+                    VStack {
+                        Button("Trail tools", systemImage: "wrench.and.screwdriver") { Tools.menu.open() }
+                            .accessibilityIdentifier("trips.openTools")
+                        Button("Debug menu", systemImage: "ladybug") { menu.open() }
+                            .accessibilityIdentifier("trips.openMenu")
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
+                    .padding()
                 }
                 .modifier(TapsSetup())
         }
@@ -71,8 +70,26 @@
             if TapsSetup.hasNoMenu {
                 content // for the tap test that needs a measure of the app without the package
             } else {
-                content.debugMenu(menu)
+                content.debugMenu(menu).debugMenu(Tools.menu)
             }
+        }
+    }
+
+    /// Trail Log's rows: the long menu.
+    struct TrailRows: View {
+        let store: TripStore
+
+        var body: some View {
+            LoadTripsRow()
+            TripActions(store: store)
+            // What destroys something is in a section of its own, clear of what doesn't.
+            Section {
+                RemoveTripsRow(store: store)
+                StartOverRow(store: store)
+            } footer: {
+                Text("Both change the trips on this phone.")
+            }
+            MapSections(store: store)
         }
     }
 

@@ -11,7 +11,11 @@
     /// without the package, and `-TrailLogWakesControl YES` gives the app a timer of its own to be seen.
     /// `-TrailLogSlow YES` adds an action that takes a minute, `-TrailLogDisabled YES` turns the app's own views
     /// off and redacts them, `-TrailLogPaste YES` adds a row that reads the pasteboard, and `-TrailLogWorst YES`
-    /// swaps the rows for the design's worst case.
+    /// swaps the rows for the design's worst case. `-TrailLogOneRow YES` leaves one row, `-TrailLogHeld YES` holds
+    /// the shake off on every screen, `-TrailLogSpeeds YES` adds a row that reads each window's speed, and
+    /// `-TrailLogStalls YES` keeps the longest the main thread stands still while something is scrolled, and offers
+    /// the long menu's rows in a plain list of the app's own to compare. `-TrailLogFlatSlider YES` adds a slider with a
+    /// range of no length.
     struct TapsSetup: ViewModifier {
         static var hasNoShake: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogNoShake")
@@ -27,6 +31,26 @@
 
         static var countsLeftovers: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogLeft")
+        }
+
+        static var hasOneRow: Bool {
+            UserDefaults.standard.bool(forKey: "TrailLogOneRow")
+        }
+
+        static var holdsShake: Bool {
+            UserDefaults.standard.bool(forKey: "TrailLogHeld")
+        }
+
+        static var hasFlatSlider: Bool {
+            UserDefaults.standard.bool(forKey: "TrailLogFlatSlider")
+        }
+
+        static var showsSpeeds: Bool {
+            UserDefaults.standard.bool(forKey: "TrailLogSpeeds")
+        }
+
+        static var countsStalls: Bool {
+            UserDefaults.standard.bool(forKey: "TrailLogStalls")
         }
 
         static var countsWakes: Bool {
@@ -59,6 +83,9 @@
 
         private let hasField = UserDefaults.standard.bool(forKey: "TrailLogField")
         private let over = UserDefaults.standard.string(forKey: "TrailLogOver")
+        @Environment(TripStore.self) private var store: TripStore?
+        @State private var isPlain = false
+        @State private var stalls = "not counted"
         @State private var isSheet = false
         @State private var isCover = false
         @State private var isAlert = false
@@ -75,6 +102,9 @@
                 .preferredColorScheme(TapsScheme.shared.isDark ? .dark : nil)
                 .overlay(alignment: .bottomLeading) { corner }
                 .onAppear {
+                    if Self.countsStalls {
+                        TapsStalls.start()
+                    }
                     isSheet = over == "sheet"
                     isCover = over == "cover"
                     isAlert = over == "alert"
@@ -88,6 +118,24 @@
                 .alert("An alert", isPresented: $isAlert) {
                     Button("OK") {}
                 }
+                .sheet(isPresented: $isPlain) {
+                    plain
+                }
+        }
+
+        /// The long menu's rows with nothing of the menu around them.
+        @ViewBuilder
+        private var plain: some View {
+            if let store {
+                NavigationStack {
+                    List { TrailRows(store: store) }
+                        .toolbar {
+                            Button("Done") { isPlain = false }
+                                .accessibilityIdentifier("plain.done")
+                        }
+                }
+                .environment(store)
+            }
         }
 
         /// The store is set outside `.debugMenu`, as an app sets its own, so the menu's rows reach it.
@@ -115,6 +163,25 @@
                     .padding()
                     .accessibilityIdentifier("trips.countLeft")
             }
+            if Self.countsStalls {
+                VStack(alignment: .leading) {
+                    Button {
+                        isPlain = true
+                    } label: {
+                        Text(verbatim: "Plain")
+                    }
+                    .accessibilityIdentifier("trips.plain")
+                    Button {
+                        stalls = TapsStalls.take()
+                    } label: {
+                        Text(verbatim: "Stalls")
+                    }
+                    .accessibilityLabel(Text(verbatim: stalls))
+                    .accessibilityIdentifier("trips.stalls")
+                }
+                .buttonStyle(.glass)
+                .padding()
+            }
             if Self.countsWakes {
                 Button {
                     wakes = "counting" // so an old result is never read for a new one
@@ -137,6 +204,45 @@
                             .accessibilityIdentifier("over.done")
                     }
             }
+        }
+    }
+
+    /// Keeps the longest the main thread is busy at a stretch while something is scrolled: from a wake to the next
+    /// sleep, in the run loop's tracking mode only, which is the mode of a finger on a list and of its run after. What
+    /// a test asks of the app is answered outside it.
+    @MainActor
+    enum TapsStalls {
+        private static var woke = 0.0
+        private static var longest = 0.0
+        private static var long = 0
+        private static var observer: CFRunLoopObserver?
+
+        static func start() {
+            guard observer == nil else { return }
+            let activities = CFRunLoopActivity.afterWaiting.rawValue | CFRunLoopActivity.beforeWaiting.rawValue
+            observer = CFRunLoopObserverCreateWithHandler(nil, activities, true, 0) { _, activity in
+                MainActor.assumeIsolated {
+                    let now = ProcessInfo.processInfo.systemUptime
+                    if activity == .afterWaiting {
+                        woke = now
+                    } else if woke > 0 {
+                        longest = max(longest, now - woke)
+                        long += now - woke > 0.05 ? 1 : 0
+                        woke = 0
+                    }
+                }
+            }
+            CFRunLoopAddObserver(
+                CFRunLoopGetMain(),
+                observer,
+                CFRunLoopMode(RunLoop.Mode.tracking.rawValue as CFString),
+            )
+        }
+
+        /// The longest since the last take, in milliseconds, and how many went past 50.
+        static func take() -> String {
+            defer { (woke, longest, long) = (0, 0, 0) }
+            return "longest \(Int((longest * 1000).rounded())) ms, \(long) over 50 ms"
         }
     }
 
@@ -164,7 +270,26 @@
             let edges = [0] + times + [ProcessInfo.processInfo.systemUptime - start]
             let longest = zip(edges, edges.dropFirst()).map { $1 - $0 }.max() ?? 0
             let list = times.map { $0.formatted(.number.precision(.fractionLength(1))) }.joined(separator: " ")
-            return "gap \(Int((longest * 10).rounded())) tenths, \(times.count) wakes at \(list)"
+            return "gap \(Int((longest * 10).rounded())) tenths, \(times.count) wakes at \(list)" + drawing(times)
+        }
+
+        /// Names a stretch that woke at the rate something is drawn at: 60 times or more in a second.
+        private static func drawing(_ times: [TimeInterval]) -> String {
+            var busiest = 0
+            var from = 0.0
+            var first = 0
+            for (last, time) in times.enumerated() {
+                while time - times[first] > 1 {
+                    first += 1
+                }
+                if last - first + 1 > busiest {
+                    busiest = last - first + 1
+                    from = times[first]
+                }
+            }
+            guard busiest >= 60 else { return "" }
+            let start = from.formatted(.number.precision(.fractionLength(1)))
+            return "; A STRETCH AT DRAWING RATE: \(busiest) wakes in the second from \(start)"
         }
     }
 

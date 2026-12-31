@@ -15,6 +15,20 @@
         var tilt = 12.0
         var lineWidth = 1.5
         var opacity = 0.8
+        var zoom = 2.0
+        var usesMiles = false
+
+        /// What a full reset puts back: the app's own part of it.
+        func reset() {
+            opensLow = false
+            drawsRoute = true
+            style = .line
+            tilt = 12
+            lineWidth = 1.5
+            opacity = 0.8
+            zoom = 2
+            usesMiles = false
+        }
     }
 
     enum RouteStyle: String, CaseIterable {
