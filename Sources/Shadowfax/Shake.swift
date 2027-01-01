@@ -81,12 +81,12 @@ public struct Shake: DebugExtension {
                     }
                     return true
                 }
+                // A shake that opens nothing is the system's and the app's alone: the switch isn't touched for it.
+                guard !openings.isEmpty else { return original(window, selector, motion, event) }
                 // iOS reads this switch within its own handling of the shake, so it is off for that call alone.
                 let application = UIApplication.shared
                 let asksToUndo = application.applicationSupportsShakeToEdit
-                if !openings.isEmpty {
-                    application.applicationSupportsShakeToEdit = false
-                }
+                application.applicationSupportsShakeToEdit = false
                 original(window, selector, motion, event)
                 application.applicationSupportsShakeToEdit = asksToUndo
                 for open in openings {
