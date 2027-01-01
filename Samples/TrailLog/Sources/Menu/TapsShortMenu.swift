@@ -16,17 +16,36 @@
         }
     }
 
-    /// The first row says how often it appeared and how often its task ran. The last one brings three rows more.
+    /// The first row says how often it appeared and how often its task ran, the next takes text, the one after
+    /// pushes a screen where there is room for it, and the last brings three rows more.
     struct TapsShortRows: View {
         let count: Int
         private let counts = TapsShortCounts.shared
+        @State private var text = ""
 
         var body: some View {
             Text(verbatim: "appeared \(counts.appeared), ran \(counts.ran)")
                 .onAppear { counts.appeared += 1 }
                 .task { counts.ran += 1 }
                 .accessibilityIdentifier("menu.counted")
-            ForEach(0 ..< count - 2 + counts.added, id: \.self) { Text(verbatim: "Row \($0 + 1)") }
+            ForEach(0 ..< count - 2 + counts.added, id: \.self) { index in
+                switch index {
+                case 0:
+                    TextField(text: $text) { Text(verbatim: "Row 1") }
+                        .accessibilityIdentifier("menu.shortField")
+                case 1:
+                    NavigationLink {
+                        Text(verbatim: "A screen of the app’s own")
+                            .accessibilityIdentifier("menu.shortPushed")
+                            .navigationTitle(Text(verbatim: "Pushed"))
+                    } label: {
+                        Text(verbatim: "Row 2")
+                    }
+                    .accessibilityIdentifier("menu.shortLink")
+                default:
+                    Text(verbatim: "Row \(index + 1)")
+                }
+            }
             Button { counts.added = 3 } label: { Text(verbatim: "Add rows") }
                 .accessibilityIdentifier("menu.addRows")
         }

@@ -57,7 +57,8 @@ struct MenuView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     #if canImport(UIKit)
-                        // The background of a list, so the empty menu looks like one with rows.
+                        // The background of a list, so the empty menu looks like one with rows at the full height.
+                        // At half, a list is see-through and this is not.
                         .background(Color(uiColor: .systemGroupedBackground))
                     #endif
                 } else {

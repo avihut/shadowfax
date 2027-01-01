@@ -194,6 +194,7 @@
     @MainActor
     final class MenuModel {
         var environment: EnvironmentValues
+        /// Holds only for heights the app named: where it names none, nothing writes it.
         var detent: PresentationDetent
         var isClosing = false
 

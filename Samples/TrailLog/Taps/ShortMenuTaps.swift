@@ -54,11 +54,39 @@ extension TrailLogTaps {
         expectSheet(isLow: false, in: app, "full-long")
         let bar = app.navigationBars["Debug"]
         let full = bar.frame.minY
-        let first = app.buttons["menu.loadSampleTrips"]
-        let before = first.frame.minY
+        // A row far enough down to be on the screen after the drag too.
+        let row = app.buttons["menu.removeAllTrips"]
+        let before = row.frame.minY
         drag(app, from: 0.8, to: 0.6)
         XCTAssertEqual(bar.frame.minY, full, accuracy: 2)
-        XCTAssertLessThan(first.frame.minY, before - 50)
+        XCTAssertLessThan(row.frame.minY, before - 50)
+    }
+
+    /// Every short menu is low: typing in one, with the keyboard up, and a screen pushed from it and back.
+    func testTypingAndAPushedScreenInALowMenu() {
+        let app = launched("-TrailLogRows", "4")
+        openByShake(app)
+        let field = app.textFields["menu.shortField"]
+        field.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 10))
+        field.typeText("abc")
+        pause()
+        picture("low-typing")
+        XCTAssertTrue(field.isHittable)
+        XCTAssertLessThanOrEqual(field.frame.maxY, keyboard.frame.minY)
+
+        app.buttons["menu.shortLink"].tap()
+        XCTAssertTrue(app.staticTexts["menu.shortPushed"].waitForExistence(timeout: 10))
+        pause()
+        picture("low-pushed")
+        app.navigationBars["Pushed"].buttons.firstMatch.tap()
+
+        XCTAssertTrue(app.buttons["menu.addRows"].waitForExistence(timeout: 10))
+        pause()
+        picture("low-back")
+        XCTAssertEqual(field.value as? String, "abc")
+        XCTAssertTrue(app.staticTexts["menu.counted"].exists)
     }
 
     private var sheetEnvironment: [String: String] {
@@ -84,6 +112,8 @@ extension TrailLogTaps {
         guard read.count == 5, read[3] > 0 else { return XCTFail("the sheet was not read: \(answer)") }
         let (highest, last, screen) = (read[1], read[2], read[4])
         if isLow {
+            // Without this the reading could have begun where the sheet came to rest, and have seen nothing.
+            XCTAssertGreaterThan(read[0], screen * 0.7, "\(name): not read from the foot of the screen: \(answer)")
             XCTAssertGreaterThan(highest, screen * 0.35, "\(name): higher than half the screen: \(answer)")
         } else {
             XCTAssertLessThan(last, screen * 0.2, "\(name): not at the full height: \(answer)")
