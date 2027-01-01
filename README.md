@@ -6,7 +6,7 @@ A debug menu for your iPhone app's test builds, as a Swift package. Your store b
 
 ## Quick start
 
-For a SwiftUI app on iOS 26 or later. Tried with Xcode 27.3.
+For a SwiftUI app on iOS 26 or later. Tried with Xcode 26.6 and 27.3.
 
 ### 1. Add the package, kept out of your store build
 
@@ -108,7 +108,9 @@ Other ways to keep the package out: [a second app target](docs/keeping-it-out.md
 - The package's words are in English. [Replace or translate them](docs/keeping-it-out.md#words-of-your-own).
 - Should the package get into an App Store install all the same, a [second lock](docs/second-lock.md) is made to keep the menu shut.
 
-**Not tried yet:** nothing here has run on a real iPhone or iPad. That includes a TestFlight and an App Store install, VoiceOver behind the menu, sharing a large file by AirDrop, and backing out of Mail in the share sheet. Nor has anybody clicked through the steps for Xcode's window.
+**Tried:** with Xcode 26.6 and 27.3, in the simulator on iOS 26.2, 26.5, 27.2 and 27.3, and by hand on an iPhone with iOS 27.3: the shake, slow animations, VoiceOver behind a full menu, a low one made tall and a question, and from the share sheet a large file by AirDrop, Save to Files, and backing out of Mail.
+
+**Not tried yet:** nothing here has run on a real iPad, or on an iPhone with an iOS before 27.3. Nor has a TestFlight or an App Store install been tried, or the second lock on one. Nor has anybody clicked through the steps for Xcode's window. iOS 26.1 was not tried, and 26.0 only in part: about two thirds of the tests ran, and four failed. There, in the simulator, the menu's first opening took up to 2.5 seconds, and it isn't known why.
 
 Reports, with the log and a composer for the tester's words, come after version 1.
 

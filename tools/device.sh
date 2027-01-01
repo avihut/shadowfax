@@ -37,12 +37,15 @@ xcrun devicectl list devices --timeout 15 --quiet --json-output "$list" >/dev/nu
 nfc() { perl -CSD -MUnicode::Normalize -pe '$_ = NFC($_)'; }
 # On a line of its own, so that a failure stops here: an empty name would take any iPhone.
 wanted=$(printf %s "$name" | nfc)
+# A name of line breaks alone comes out empty, which would take any iPhone.
+[ -z "$name" ] || [ -n "$wanted" ] || die "can't read the name asked for"
 # A simulator and an iPad are on the list too. A phone on a cable has no tunnel until something uses it, so only
 # "unavailable" means that it can't be reached. A name as iOS gives it, "Ann’s iPhone", is typed with a plain '.
 # shortcut: Xcode 27.3's devicectl calls these three dictionaries deprecated. Once they are gone no iPhone is found:
 # read its `properties` then.
+# Without the second list no iPhone is taken: each would count as "(no name)".
 phones=$(jq -c --arg name "$wanted" --slurpfile nfc <(nfc <"$list") 'def plain: gsub("\u2019"; "\u0027");
-    [[.result.devices, $nfc[0].result.devices] | transpose[]
+    [[.result.devices, ($nfc[0].result.devices // error("no second list"))] | transpose[]
     | (.[1].deviceProperties.name // "(no name)" | plain) as $same | .[0]
     | select(.hardwareProperties.deviceType == "iPhone" and .hardwareProperties.reality == "physical")
     | select(.connectionProperties.pairingState == "paired" and .connectionProperties.tunnelState != "unavailable")

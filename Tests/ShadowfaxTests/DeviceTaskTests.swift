@@ -40,6 +40,14 @@
     esac
     """
 
+    /// A perl that works on the name asked for and fails on the list, which begins with a brace.
+    private let perlFailingOnTheList = """
+    #!/bin/bash
+    input=$(cat)
+    [[ $input != '{'* ]] || exit 2
+    printf %s "$input" | /usr/bin/perl "$@"
+    """
+
     private let settings = """
         BUNDLE_ID_PREFIX = \(prefix)
         DEVELOPMENT_TEAM = \(team)
@@ -79,16 +87,19 @@
 
         init(
             _ phones: [String] = [ann] + others, phone: String = "", settings: String? = settings, fail: String = "",
+            perl: String? = nil,
         ) throws {
             let folder = URL.temporaryDirectory.appending(path: "shadowfax-device-\(UUID().uuidString)")
             let bin = folder.appending(path: "bin")
             try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: folder) }
-            for tool in tools {
+            var standIns = ["xcodebuild": xcodebuild, "xcrun": xcrun]
+            standIns["perl"] = perl // in place of the link
+            for tool in tools where standIns[URL(filePath: tool).lastPathComponent] == nil {
                 let link = bin.appending(path: URL(filePath: tool).lastPathComponent)
                 try FileManager.default.createSymbolicLink(at: link, withDestinationURL: URL(filePath: tool))
             }
-            for (name, text) in [("xcodebuild", xcodebuild), ("xcrun", xcrun)] {
+            for (name, text) in standIns {
                 let file = bin.appending(path: name)
                 try Data(text.utf8).write(to: file)
                 try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
@@ -159,6 +170,7 @@
             ([], "", "found no connected iPhone: plug it in"),
             (["not json"], "", "found no connected iPhone: plug it in"),
             ([ann], "Nobody", "found no connected iPhone named \"Nobody\""),
+            ([ann], "\n", "can't read the name asked for"),
             ([ann, old], "", "say which with --phone: \"Ann’s iPhone\", \"Bo's \"Überphone\"\""),
             ([ann, ann], "Ann's iPhone", "more than one connected iPhone is named"),
         ])
@@ -167,6 +179,13 @@
 
             #expect(ran.code == 1 && ran.calls.isEmpty)
             #expect(ran.screen.contains(says), "\(ran.screen)")
+        }
+
+        @Test func `with no second list no iPhone is taken, asked for as (no name) too`() throws {
+            let ran = try Ran([ann], phone: "(no name)", perl: perlFailingOnTheList)
+
+            #expect(ran.code == 1 && ran.calls.isEmpty)
+            #expect(ran.screen.contains("found no connected iPhone named \"(no name)\""), "\(ran.screen)")
         }
 
         @Test func `an iPhone the list gives no UDID for is not built for`() throws {
