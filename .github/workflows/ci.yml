@@ -1,6 +1,5 @@
-# The gate. Each command is one mise task in a step of its own: a red one is repeated on a Mac by the same command.
-# `ci-gate` is the one check the rules on master ask for.
-# `pull_request`, never `pull_request_target`: a stranger's code gets a read-only token and no secret.
+# A TRIAL THAT IS NEVER MERGED: the second try of a failed tap test, on a GitHub Mac. Each step runs `mise run taps` on
+# made-up tests and holds it to what must come of them. `ci-gate` fails whatever happens, so that this cannot land.
 name: CI
 
 on:
@@ -11,84 +10,79 @@ on:
 permissions:
   contents: read
 
-# A newer push to a pull request cancels the older run. Every run on master has a group of its own.
 concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
-# The runners are xcode-27, macos-26 or ubuntu-latest and no other: a larger one is billed, public repo or not.
 jobs:
-  # One after another on one Mac: together they take about a third of what a part of the taps does, and a full run holds
-  # four Macs. Each step after `check` runs after a red one too, which leaves the job red. None runs where the setup
-  # failed, so that nothing looks green that never had its tools.
-  checks:
-    runs-on: xcode-27
-    timeout-minutes: 45
-    steps:
-      - &checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # The image's default Xcode is an older one.
-      - &xcode
-        name: Choose the Xcode that .xcode-version names
-        run: echo "DEVELOPER_DIR=/Applications/Xcode_$(cat .xcode-version).app/Contents/Developer" >> "$GITHUB_ENV"
-      - &mise
-        id: mise
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-        with:
-          # shortcut: the same mise on every run, but Dependabot doesn't move it: raise it by hand.
-          version: 2026.12.16
-      - run: mise run check
-      # Before the builds, so that it starts as clean as in a job of its own. It builds in .build/absent.
-      - if: &after_setup ${{ !cancelled() && steps.mise.outcome == 'success' }}
-        run: mise run absent
-      # What an app that adds the package would have to declare to Apple: nothing.
-      - if: *after_setup
-        run: mise run reasons
-      - if: *after_setup
-        run: mise run build
-      - if: *after_setup
-        run: mise run test
-
-  # The tap tests in three jobs side by side. tools/taps-part.sh says which classes each runs.
-  taps:
+  trial:
     runs-on: xcode-27
     timeout-minutes: 60
-    strategy:
-      fail-fast: false # one red half mustn't take the other's evidence with it
-      matrix:
-        part: [1, 2, 3]
     steps:
-      - *checkout
-      - *xcode
-      - *mise
-      # The image's own iPhone 17: a "Shadowfax" would be made anew on each run, and a new simulator is slow at first.
-      - run: mise run taps --sim "iPhone 17" --part "${{ matrix.part }}/${{ strategy.job-total }}"
-      # The result bundle and the pictures taken out of it, after a failed run too.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Choose the Xcode that .xcode-version names
+        run: echo "DEVELOPER_DIR=/Applications/Xcode_$(cat .xcode-version).app/Contents/Developer" >> "$GITHUB_ENV"
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.16
+      - name: A test that fails only the first time ends green, with its line
+        shell: bash # with pipefail
+        run: |
+          mkdir -p "$RUNNER_TEMP/trial"
+          mise run taps --sim "iPhone 17" --part once 2>&1 | tee "$RUNNER_TEMP/trial/once.txt"
+          cp -R .build/taps "$RUNNER_TEMP/trial/once"
+          grep -q 'SECOND TRY: TrialTaps/testFailsOnlyTheFirstTime(): ' "$RUNNER_TEMP/trial/once.txt"
+          grep -q 'second tries: 1' "$RUNNER_TEMP/trial/once.txt"
+          grep -q 'taps: ran 2 tests' "$RUNNER_TEMP/trial/once.txt"
+      - name: A test that always fails is red
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          if mise run taps --sim "iPhone 17" --part always 2>&1 | tee "$RUNNER_TEMP/trial/always.txt"; then
+            echo "::error::trial: the run was green"; exit 1
+          fi
+          cp -R .build/taps "$RUNNER_TEMP/trial/always"
+          grep -q 'failed twice: TrialTaps/testAlwaysFails()' "$RUNNER_TEMP/trial/always.txt"
+          grep -q 'second tries: 1' "$RUNNER_TEMP/trial/always.txt"
+      - name: A crash of Trail Log is red, with no second try
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          if mise run taps --sim "iPhone 17" --part crash 2>&1 | tee "$RUNNER_TEMP/trial/crash.txt"; then
+            echo "::error::trial: the run was green"; exit 1
+          fi
+          cp -R .build/taps "$RUNNER_TEMP/trial/crash"
+          grep -q 'Trail Log crashed' "$RUNNER_TEMP/trial/crash.txt"
+          grep -q 'second tries: 0' "$RUNNER_TEMP/trial/crash.txt"
+      # Which of the two ways would have found the crash, and what the crash reads like.
+      - name: What the crash left behind
+        if: ${{ !cancelled() }}
+        run: |
+          echo "--- the words of the failure"
+          xcrun xcresulttool get test-results summary --path .build/taps/result.xcresult | jq -r '.testFailures[].failureText'
+          echo "--- reports macOS wrote, and whether each names a simulator"
+          find "$HOME/Library/Logs/DiagnosticReports" "$HOME/Library/Developer/CoreSimulator/Devices" \
+            -name 'TrailLog*.ips' -exec sh -c 'echo "${1##*/}: $(grep -c "CoreSimulator/Devices\|SimDevice" "$1")"' _ {} \;
+          echo "--- reports in the result"
+          xcrun xcresulttool export diagnostics --path .build/taps/result.xcresult --output-path "$RUNNER_TEMP/diag" >/dev/null
+          find "$RUNNER_TEMP/diag" -name 'TrailLog*.ips' | sed 's|.*/||'
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: taps-${{ matrix.part }}-${{ github.run_attempt }}
-          path: .build/taps
-          include-hidden-files: true # or nothing under .build is taken
-          if-no-files-found: error # record.txt is always here: a run with no result fails in the task
+          name: trial-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/trial
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 7
 
-  # `needs` lists every job above, one a line: a job left out of it can fail and not be noticed.
-  # `always()`: without it a failed job would skip this one, and GitHub lets a skipped required check pass.
+  # Never green: nothing of this branch goes to master.
   ci-gate:
-    needs:
-      - checks
-      - taps
-    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Every job ended in success
-        env:
-          NEEDS: ${{ toJSON(needs) }}
+      - name: A trial is not merged
         run: |
-          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          echo "$NEEDS" | jq -e 'length > 0 and all(.[]; .result == "success")' >/dev/null ||
-            { echo "::error::ci-gate: not every job ended in success"; exit 1; }
+          echo "::error::ci-gate: this branch is a trial of the second try and is never merged"
+          exit 1
