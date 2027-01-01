@@ -266,9 +266,7 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V2.2: after an action is picked in the share sheet and backed out of, the sheet may go without a word, and the composer says “Sending” until Stop.
 - V2.2: the system's zip can't be stopped: a large one goes on after the composer closed, and is then deleted.
 - V2.2: every report is `kind` “issue” with no cause: nothing says yet what set it off.
-- V2.2: a large attached file that is removed while it is copied still holds back the parts after it until the copy ends.
 - V2.2: the picture of the screen has no keyboard, only the empty place for it: iOS draws the keyboard in a window of its own, which no public interface hands to the app.
-- V2.6: a part removed while it is made holds back the parts after it until it is done, the log as well as a large file. The mend belongs in `ReportAssembly.makeAttached`.
 - V2.6: the system's store takes about 3 s to hand over its first line, however few there are, and about 4 s for a read of 10,000 lines (a Mac, optimized, median of 5; 15 s in a debug test on a busy Mac). `.reverse` and a position did nothing there, so the whole run is read at every opening of the screen and every report. iOS: not yet measured.
 - V2.6: whether the log shows what the app marked private is the system's choice for each process: masked in a plain program on a Mac, shown in the tests' process. An app run under Xcode's debugger may send it in a report. Untried on an iPhone.
 - V2.6: what `NSLog` writes is handed over as Foundation's line, not the app's, and masked (seen on a Mac), so a report doesn't have it. `print` isn't in the log at all.
