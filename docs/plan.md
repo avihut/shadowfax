@@ -281,6 +281,7 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.15: a field inside an `inputAccessoryView`, as in many chats, is in the keyboard's window and not in the window under the menu. While a person types in it the menu finds no first responder, so neither the field nor the bar is handed back. By reading, not tried.
 - V1.15: the tests of UIKit's NO hold `Departure`, with a stand-in that has a `close()` of its own, and not `MenuWindow.close()`. With the mend undone in the window alone they would stay green.
 - V1.15: a row's action that only takes the focus away (`endEditing`, `isFocused = false`) can't be told from nothing, since the menu has taken it already. An app says it in `close { … }`.
+- V1.15: Apple's header says that the share sheet's handler is "set to nil after activity performs or view controller is dismissed". So it is set again after a back-out from an action, and a sheet that leaves with no end told takes the package's window and leaves the file, which stays in the temporary folder.
 
 ## Done
 
