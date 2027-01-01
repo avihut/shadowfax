@@ -307,17 +307,21 @@ private extension ReportTaps {
         send.tap()
     }
 
-    /// Types into `field`. A fresh simulator lays iOS's introduction to its keyboard over the lower half of the
-    /// screen the first time the keyboard comes up: it is put away, and noted, so that a run says whether it came.
     func type(_ text: String, into field: XCUIElement, of app: XCUIApplication) {
         field.tap()
         field.typeText(text)
-        let introduction = app.buttons["Continue"]
-        if introduction.waitForExistence(timeout: 2) {
-            note("keyboard-introduction", "it was up in \(name)")
-            introduction.tap()
-            XCTAssertTrue(introduction.waitForNonExistence(timeout: 10))
-        }
+        putAwayTheKeyboardIntroduction(app)
+    }
+
+    /// A fresh simulator lays iOS's introduction to its keyboard over the lower half of the screen, one of the times
+    /// the keyboard comes up: not always the first. Seen to come only as the composer got its keyboard back from a
+    /// part's page. So it is looked for before each thing that it could cover, and noted, so a run says it came.
+    func putAwayTheKeyboardIntroduction(_ app: XCUIApplication) {
+        let button = app.buttons["Continue"]
+        guard button.exists else { return }
+        note("keyboard-introduction", "it was up in \(name)")
+        button.tap()
+        XCTAssertTrue(button.waitForNonExistence(timeout: 10))
     }
 
     /// Scrolls the report until `element` can be pressed. `isHittable` says yes under the keyboard too, so its middle
@@ -325,13 +329,15 @@ private extension ReportTaps {
     func reveal(_ element: XCUIElement, in app: XCUIApplication) -> XCUIElement {
         let keyboard = app.keyboards.firstMatch
         for _ in 1 ... 6 {
+            putAwayTheKeyboardIntroduction(app)
             let isUnderTheKeyboard = element.exists && keyboard.exists
                 && element.frame.midY >= keyboard.frame.minY - 50
             if element.exists, element.isHittable, !isUnderTheKeyboard {
-                break
+                return element
             }
             app.swipeUp(velocity: .slow)
         }
+        XCTFail("the report doesn't scroll this to where a finger reaches it, above the keyboard: \(element)")
         return element
     }
 
