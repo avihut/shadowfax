@@ -175,6 +175,7 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.7, `Rows/WhenRead.swift`: where SwiftUI keeps one state for all of a row's views, a failed row much taller than the running one, at the foot of the list and at the largest text, may be judged by the running one's frame and count as read with less than half in sight. By reading, not tried.
 - V1.7, `Rows/WhenRead.swift`: an `ActionRow` in a sheet that a menu row puts up is judged by the menu's place, so over a low menu a row high in that sheet counts as not read: its ending is said once too often.
 - V1.7, `Rows/WhenRead.swift`: a row that comes back may be asked with its frame from before it went. A low menu, the row under the bar, a screen pushed, the sheet pulled up, the action fails, back: the ending may count as read under the bar. By reading, not tried.
+- V1.7, `tools/device.sh:67`: an ECID written in hex, an id cut over two lines, and the prefix with spaces or dashes for its dots would stay in `.build/device.log`, which isn't for sharing. No line of Xcode's is known to hold one.
 
 ## Found while building
 

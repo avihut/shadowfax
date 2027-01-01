@@ -1,6 +1,8 @@
 // Copy this file to Config/Local.xcconfig, which git ignores, and fill it in. Only a real iPhone needs it: the
 // mise tasks build for a simulator with the placeholders, whatever Local.xcconfig says.
 // With both filled in, `mise run device` builds Trail Log for the connected iPhone, installs it and opens it.
+// For Trail Log, that also changes your account: Xcode makes or renews the development certificate, the app id and the
+// profile there, and adds the iPhone to the account's devices.
 
 // The Apple Developer team that signs the app. Xcode > Settings > Accounts shows its id.
 DEVELOPMENT_TEAM =

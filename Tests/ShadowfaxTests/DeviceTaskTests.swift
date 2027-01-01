@@ -35,7 +35,7 @@
     case "$*" in
     *"list devices"*) for last; do :; done; cp devices.json "$last" ;;
     *) echo "xcrun $*" >>calls
-        echo "phone PHONE-1 udid-1 1234567890123 SERIAL-1"
+        echo "phone PHONE-1 udid-1 udid1 1234567890123 SERIAL-1"
         [[ -z ${FAIL:-} || " $* " != *" $FAIL "* ]] || exit 1 ;;
     esac
     """
@@ -47,16 +47,21 @@
         WRAPPER_NAME = TrailLog.app
     """
 
+    /// Each made-up device has its own, so that a run shows which one was built for.
+    private func udid(of id: String) -> String {
+        "UDID-\(id.replacingOccurrences(of: "PHONE-", with: ""))"
+    }
+
     private func device(
         _ id: String, _ name: String?, type: String = "iPhone", reality: String = "physical",
-        tunnel: String = "disconnected",
+        tunnel: String = "disconnected", pairing: String = "paired",
     ) -> String {
         let named = name.map { "\"name\": \"\($0)\"" } ?? ""
         return """
         {"identifier": "\(id)", "deviceProperties": {\(named)},
-         "hardwareProperties": {"deviceType": "\(type)", "reality": "\(reality)", "udid": "UDID-1",
+         "hardwareProperties": {"deviceType": "\(type)", "reality": "\(reality)", "udid": "\(udid(of: id))",
                                 "ecid": 1234567890123, "serialNumber": "SERIAL-1"},
-         "connectionProperties": {"pairingState": "paired", "tunnelState": "\(tunnel)"}}
+         "connectionProperties": {"pairingState": "\(pairing)", "tunnelState": "\(tunnel)"}}
         """
     }
 
@@ -64,7 +69,7 @@
     private let old = device("PHONE-2", "Bo's \\\"Überphone\\\"")
     private let others = [
         device("SIM", "Sim", reality: "simulated"), device("PAD", "Pad", type: "iPad"),
-        device("AWAY", "Away", tunnel: "unavailable"),
+        device("AWAY", "Away", tunnel: "unavailable"), device("NEW", "New", pairing: "unpaired"),
     ]
 
     /// How a run ended: its exit, what it showed, the commands it gave, and its log.
@@ -112,7 +117,7 @@
             screen = String(bytes: output, encoding: .utf8) ?? ""
             calls = read("calls")
             log = read(".build/device.log")
-            for id in [team, prefix, "PHONE-", "UDID-1", "1234567890123", "SERIAL-1"] {
+            for id in [team, prefix, "PHONE-", "UDID-", "1234567890123", "SERIAL-1"] {
                 #expect(!screen.localizedCaseInsensitiveContains(id), "on the screen: \(screen)")
             }
         }
@@ -125,10 +130,13 @@
             #expect(ran.code == 0, "\(ran.screen)")
             #expect(ran.screen.contains("Trail Log is open on Ann’s iPhone"))
             #expect(ran.calls.contains("-destination id=UDID-1 "), "\(ran.calls)")
+            // Without them an iPhone that is new to the account can't be built for.
+            #expect(ran.calls.contains(" -allowProvisioningUpdates"), "\(ran.calls)")
+            #expect(ran.calls.contains(" -allowProvisioningDeviceRegistration"), "\(ran.calls)")
             #expect(ran.calls.contains("install app --device PHONE-1 /made up/Products/TrailLog.app"), "\(ran.calls)")
             #expect(ran.calls.contains("process launch --device PHONE-1 \(prefix).traillog"), "\(ran.calls)")
             #expect(ran.log.contains("for <team>, <prefix>.traillog, not orgXmadeXup, on <phone>"), "\(ran.log)")
-            #expect(ran.log.contains("phone <phone> <phone> <phone> <phone>"), "\(ran.log)")
+            #expect(ran.log.contains("phone <phone> <phone> <phone> <phone> <phone>"), "\(ran.log)")
         }
 
         @Test(arguments: [
@@ -177,6 +185,7 @@
             let ran = try Ran(phones, phone: phone)
 
             #expect(ran.code == 0, "\(ran.screen)")
+            #expect(ran.calls.contains("-destination id=\(udid(of: id)) "), "\(ran.calls)")
             #expect(ran.calls.contains("--device \(id) "), "\(ran.calls)")
             #expect(ran.screen.contains("is open on \(name)"), "\(ran.screen)")
         }
@@ -191,6 +200,7 @@
 
             #expect(ran.code == 1)
             #expect(ran.screen.contains(says), "\(ran.screen)")
+            #expect(ran.screen.contains(".build/device.log, which isn't for sharing"), "\(ran.screen)")
             #expect(!ran.screen.contains("Ann Example") && !ran.screen.contains("signing for"), "\(ran.screen)")
             #expect(ran.calls.contains("process launch") == (step == "launch"), "\(ran.calls)")
         }

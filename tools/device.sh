@@ -2,7 +2,8 @@
 # `mise run device`: builds Trail Log for a connected iPhone, signed with the team in Config/Local.xcconfig, installs
 # it and opens it. $1 is the iPhone's name, needed only when more than one is connected.
 # No id is printed. The team, the bundle id prefix and the iPhone's ids are taken out of the log, but it can still
-# hold a name, such as the signer's, or the id of an account or a profile, so it isn't for sharing.
+# hold a name, such as the signer's, or the id of an account, a profile or another device, so it isn't for sharing.
+# Xcode keeps a log of its own of the same build under .build/DerivedData/Logs, with nothing taken out.
 set -euo pipefail
 
 name=${1:-}
@@ -40,7 +41,8 @@ phones=$(jq -c --arg name "$name" 'def plain: gsub("\u2019"; "\u0027");
     | select(.hardwareProperties.deviceType == "iPhone" and .hardwareProperties.reality == "physical")
     | select(.connectionProperties.pairingState == "paired" and .connectionProperties.tunnelState != "unavailable")
     | {id: .identifier, udid: .hardwareProperties.udid, name: (.deviceProperties.name // "(no name)"),
-       ids: [.identifier, .hardwareProperties.udid, .hardwareProperties.ecid, .hardwareProperties.serialNumber]}
+       ids: [.identifier, .hardwareProperties.udid, (.hardwareProperties.udid | strings | gsub("-"; "")),
+             .hardwareProperties.ecid, .hardwareProperties.serialNumber]}
     | select($name == "" or (.name | plain) == ($name | plain))]' "$list" 2>/dev/null) || phones=
 [ -n "$phones" ] || phones='[]' # no list, or an empty one
 case $(jq length <<<"$phones") in
@@ -74,9 +76,9 @@ echo "device: building Trail Log for $name"
 logged xcodebuild build -project "$project" -scheme TrailLog -configuration Debug \
     -destination "id=$udid" -derivedDataPath "$data" \
     -allowProvisioningUpdates -allowProvisioningDeviceRegistration ||
-    die "the build failed, see $log"
+    die "the build failed, see $log, which isn't for sharing"
 logged xcrun devicectl device install app --device "$phone" "$app" ||
-    die "it couldn't be installed: unlock the iPhone and try again, or see $log"
+    die "it couldn't be installed: unlock the iPhone and try again, or see $log, which isn't for sharing"
 logged xcrun devicectl device process launch --device "$phone" "$prefix.traillog" ||
-    die "it is installed but didn't open: unlock the iPhone and tap Trail Log, or see $log"
+    die "it is installed but didn't open: unlock the iPhone and tap Trail Log, or see $log, which isn't for sharing"
 echo "device: Trail Log is open on $name"
