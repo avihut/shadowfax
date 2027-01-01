@@ -164,6 +164,40 @@ final class ReportTaps: XCTestCase {
         XCTAssertTrue(waitForNoReportFolders(), "nothing is left: \(reportFolders())")
     }
 
+    /// An ending no row has shown is said as the menu closes, and "Report an issue" closes it: the ending and the
+    /// composer come at once, and neither is lost.
+    @MainActor
+    func testAnEndingNoRowHasShownIsSaidOverTheComposerAndBothStay() {
+        let app = launched("-TrailLogSlow", "YES", "-TrailLogFailAfter", "30")
+        openByShake(app)
+        app.buttons["menu.failLater"].tap()
+        let row = app.descendants(matching: .any).matching(identifier: "menu.failLater")
+        let bar = app.navigationBars["Debug"]
+        // All of the row just out of sight, and no further: the report's row, a little below it, has to stay.
+        for _ in 1 ... 20 {
+            if row.allElementsBoundByIndex.allSatisfy({ $0.frame.maxY < bar.frame.minY - 20 }) {
+                break
+            }
+            drag(app, from: 0.6, to: 0.55)
+        }
+        Thread.sleep(forTimeInterval: 32) // past what the action takes
+        element(app, "menu.report").tap()
+
+        let ok = app.buttons["menu.failLater.alert.ok"].firstMatch
+        XCTAssertTrue(ok.waitForExistence(timeout: 20), "the ending is said")
+        pause()
+        picture("composer-under-an-ending")
+        ok.tap()
+
+        let words = element(app, "composer.words")
+        XCTAssertTrue(words.waitForExistence(timeout: 20), "and the report is still there")
+        words.tap()
+        words.typeText("a line")
+        XCTAssertEqual(words.value as? String, "a line")
+        element(app, "composer.cancel").tap()
+        XCTAssertTrue(waitForNoReportFolders(), "nothing is left: \(reportFolders())")
+    }
+
     /// What the picture shows over a sheet, over an alert, with the keyboard up and of a password field is looked
     /// at, in the pictures: each screen, and beside it what the composer holds of it.
     @MainActor
