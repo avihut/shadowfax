@@ -1,0 +1,81 @@
+#!/bin/bash
+# `mise run device`: builds Trail Log for a connected iPhone, signed with the team in Config/Local.xcconfig, installs
+# it and opens it. $1 is the iPhone's name, needed only when more than one is connected.
+# No id is printed. The team, the bundle id prefix and the iPhone's ids are taken out of the log, but it can still
+# hold a name, such as the signer's, or the id of an account or a profile, so it isn't for sharing.
+set -euo pipefail
+
+name=${1:-}
+project=Samples/TrailLog/TrailLog.xcodeproj
+data=.build/DerivedData
+log=.build/device.log
+
+die() {
+    echo "device: $*" >&2
+    exit 1
+}
+
+# xcodebuild reads Config/Local.xcconfig, this script doesn't. What it answers holds the team, so it is never printed.
+settings=$(xcodebuild -showBuildSettings -project "$project" -scheme TrailLog -configuration Debug \
+    -destination 'generic/platform=iOS' -derivedDataPath "$data" 2>/dev/null) ||
+    die "can't read the project's settings, open it with \`mise run xcode\` to see why"
+setting() { sed -nE "/^ *$1 = /{s///p;q;}" <<<"$settings"; }
+team=$(setting DEVELOPMENT_TEAM)
+prefix=$(setting BUNDLE_ID_PREFIX)
+if ! [[ $team =~ ^[A-Z0-9]{10}$ ]] || [ -z "$prefix" ] || [ "$prefix" = com.example ]; then
+    die "copy Config/Local.example.xcconfig to Config/Local.xcconfig, and set your team and your bundle id prefix there"
+fi
+# Where the settings say the app is built, whatever folder that is.
+app=$(setting TARGET_BUILD_DIR)/$(setting WRAPPER_NAME)
+
+list=$(mktemp -t shadowfax-devices)
+trap 'rm -f "$list"' EXIT
+xcrun devicectl list devices --timeout 15 --quiet --json-output "$list" >/dev/null 2>&1 || true
+# A simulator and an iPad are on the list too. A phone on a cable has no tunnel until something uses it, so only
+# "unavailable" means that it can't be reached. A name as iOS gives it, "Ann’s iPhone", is typed with a plain '.
+# shortcut: Xcode 27.3's devicectl calls these three dictionaries deprecated. Once they are gone no iPhone is found:
+# read its `properties` then.
+phones=$(jq -c --arg name "$name" 'def plain: gsub("\u2019"; "\u0027");
+    [.result.devices[]?
+    | select(.hardwareProperties.deviceType == "iPhone" and .hardwareProperties.reality == "physical")
+    | select(.connectionProperties.pairingState == "paired" and .connectionProperties.tunnelState != "unavailable")
+    | {id: .identifier, udid: .hardwareProperties.udid, name: (.deviceProperties.name // "(no name)"),
+       ids: [.identifier, .hardwareProperties.udid, .hardwareProperties.ecid, .hardwareProperties.serialNumber]}
+    | select($name == "" or (.name | plain) == ($name | plain))]' "$list" 2>/dev/null) || phones=
+[ -n "$phones" ] || phones='[]' # no list, or an empty one
+case $(jq length <<<"$phones") in
+0) die "found no connected iPhone${name:+ named \"$name\"}: plug it in, unlock it, and trust this Mac" ;;
+1) ;;
+*)
+    [ -z "$name" ] ||
+        die "more than one connected iPhone is named \"$name\": unplug one, or rename it in its Settings"
+    die "more than one iPhone is connected, say which with --phone: $(jq -r 'map("\"\(.name)\"") | join(", ")' <<<"$phones")"
+    ;;
+esac
+phone=$(jq -r '.[0].id' <<<"$phones")
+ids=$(jq -r '.[0].ids[] | select(. != null and . != "")' <<<"$phones")
+name=$(jq -r '.[0].name' <<<"$phones")
+# xcodebuild knows the iPhone by this one, devicectl by the other.
+udid=$(jq -r '.[0].udid' <<<"$phones")
+
+mkdir -p .build
+: >"$log"
+# Runs a command with all it says in the log, with the ids taken out as plain text, whatever signs they hold.
+logged() {
+    "$@" 2>&1 | TEAM=$team PREFIX=$prefix IDS=$ids perl -pe '
+        s/\Q$ENV{TEAM}\E/<team>/gi; s/\Q$ENV{PREFIX}\E/<prefix>/gi;
+        for $id (split /\n/, $ENV{IDS}) { s/\Q$id\E/<phone>/gi }' >>"$log"
+}
+
+# No line of the log is printed: one of Xcode's errors can name the signer, the account or a profile.
+# For this iPhone and no generic one: Xcode registers only the destination's device with the account.
+echo "device: building Trail Log for $name"
+logged xcodebuild build -project "$project" -scheme TrailLog -configuration Debug \
+    -destination "id=$udid" -derivedDataPath "$data" \
+    -allowProvisioningUpdates -allowProvisioningDeviceRegistration ||
+    die "the build failed, see $log"
+logged xcrun devicectl device install app --device "$phone" "$app" ||
+    die "it couldn't be installed: unlock the iPhone and try again, or see $log"
+logged xcrun devicectl device process launch --device "$phone" "$prefix.traillog" ||
+    die "it is installed but didn't open: unlock the iPhone and tap Trail Log, or see $log"
+echo "device: Trail Log is open on $name"
