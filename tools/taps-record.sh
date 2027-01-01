@@ -33,7 +33,8 @@ note() {
     say "up $((($(date +%s) - booted) / 60)) min, load $(sysctl -n vm.loadavg), log $((lines)) lines; busiest: $busiest"
 }
 
-# Keeps a report without the lines that hold a path: a path names folders, and may name a person.
+# Keeps a report without the lines that hold a path: a path names folders, and may name a person. The report as it
+# came is written beside the log, outside the folder that goes up, where a run broken off may leave it.
 keep() {
     sed '/[[:space:]]\//d' "$1" >"$2"
     rm -f "$1"
@@ -43,19 +44,21 @@ keep() {
 record() {
     say "$1 was asked to end 20 s ago, and no step has followed"
     if [ -n "${GITHUB_ACTIONS:-}" ]; then
-        # `-n`: it never asks. Printed and redirected, so that no file of root's is left in the folder.
-        if run sudo -n spindump -notarget 5 -noBinary -stdout -o /dev/null >"$out/spindump.raw" 2>/dev/null; then
-            keep "$out/spindump.raw" "$out/spindump.txt"
+        # `-n`: it never asks. Printed and redirected, so that no file of root's is left behind. In time order, as
+        # XCTest's own dumps are, and with a limit, so that one that hangs does not stop the notes.
+        if run sudo -n spindump -notarget 5 -timeline -timelimit 60 -noBinary -stdout -o /dev/null \
+            >"$log.spindump" 2>/dev/null; then
+            keep "$log.spindump" "$out/spindump.txt"
             say "spindump.txt: the whole Mac, 5 s"
         else
-            rm -f "$out/spindump.raw"
+            rm -f "$log.spindump"
             say "spindump: failed"
         fi
     fi
     if ! kill -0 "$1" 2>/dev/null; then
         say "sample: none, process $1 is gone"
-    elif run sample "$1" 3 -file "$out/sample.raw" >/dev/null 2>&1; then
-        keep "$out/sample.raw" "$out/sample.txt"
+    elif run sample "$1" 3 -file "$log.sample" >/dev/null 2>&1; then
+        keep "$log.sample" "$out/sample.txt"
         say "sample.txt: process $1, 3 s"
     else
         say "sample: failed"
@@ -72,7 +75,8 @@ while kill -0 "$task" 2>/dev/null; do
     if [ "$pid" != "$asked" ]; then
         asked=$pid
         since=$(date +%s)
-    elif [ -n "$pid" ] && [ -z "$recorded" ] && [ $(($(date +%s) - since)) -ge 20 ]; then
+    # Only while that process is there: the next step waits for the new app's start too, which can take long.
+    elif [ -n "$pid" ] && [ -z "$recorded" ] && kill -0 "$pid" 2>/dev/null && [ $(($(date +%s) - since)) -ge 20 ]; then
         recorded=yes # once a run, and no more
         record "$pid"
     fi
