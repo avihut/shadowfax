@@ -13,7 +13,8 @@ import SwiftUI
 /// ```
 ///
 /// The composer shows everything that goes: the words, a picture of the screen, and what every extension's
-/// ``Shadowfax/DebugExtension/collect(into:)`` added. The reporter can open and remove each part, and nothing leaves
+/// ``Shadowfax/DebugExtension/collect(into:)`` added. What an extension only offers is not there yet: the composer
+/// has no way to ask for it. The reporter can open and remove each part, and nothing leaves
 /// the phone before they tap Send, which opens the system's share sheet.
 ///
 /// The picture is of the app's windows as they were when the menu was opened, and, with the app live behind a low

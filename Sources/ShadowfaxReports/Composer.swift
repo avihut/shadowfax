@@ -60,6 +60,9 @@ final class Composer {
         }
     }
 
+    // shortcut: the composer has no way to ask for an offered part yet, so one never goes. The task that adds to a
+    // report puts the offered parts and their button here.
+
     /// The parts in the report, or on their way into it. What is only offered and not asked for is not among them.
     var parts: [ReportAssembly.Item] {
         assembly.items.filter { item in
