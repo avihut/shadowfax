@@ -27,7 +27,8 @@ public extension Shadowfax {
     ///   - heights: In any order. The sheet opens at the lowest, and the person drags it to the others.
     ///   - liveBehindLowest: At the lowest height the app behind is not dimmed and takes touches, so that what a row
     ///     changes is seen at once. Not above that height, and not under a question. Where it takes no touches, the
-    ///     menu tells iOS that it alone is to be read; how VoiceOver takes that was not tried.
+    ///     menu tells iOS that it alone is to be read. On an iPhone with iOS 27.3, VoiceOver read none of Trail Log's
+    ///     list behind a full menu, a low one made tall, or under a question.
     @discardableResult
     func sheet(heights: [SheetHeight], liveBehindLowest: Bool = false) -> Shadowfax {
         self.heights = heights

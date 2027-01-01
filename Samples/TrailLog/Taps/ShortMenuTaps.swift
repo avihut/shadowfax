@@ -6,10 +6,10 @@ import XCTest
 extension TrailLogTaps {
     func testAShortMenuComesUpLowAtOnceAndARowThatComesLaterLeavesItThere() {
         let app = launched(["-TrailLogRows", "3"], environment: sheetEnvironment)
-        expectSheet(isLow: true, in: app, "short-3")
+        let openings = expectSheet(isLow: true, in: app, "short-3")
         XCTAssertEqual(menuIsModal(), "yes", "low, and the app behind is not live")
         let counted = app.staticTexts["menu.counted"]
-        XCTAssertEqual(counted.label, "appeared 1, ran 1")
+        XCTAssertEqual(counted.label, "appeared \(openings), ran \(openings)", "once for each opening")
 
         // Three rows more, six in all: the first count holds.
         let bar = app.navigationBars["Debug"]
@@ -73,6 +73,8 @@ extension TrailLogTaps {
         field.typeText("abc")
         pause()
         picture("low-typing")
+        // A keyboard that is there but not up would pass the look at the field below.
+        XCTAssertLessThan(keyboard.frame.minY, app.frame.height * 0.8, "the keyboard is not up")
         XCTAssertTrue(field.isHittable)
         XCTAssertLessThanOrEqual(field.frame.maxY, keyboard.frame.minY)
 
@@ -93,9 +95,48 @@ extension TrailLogTaps {
         modalEnvironment.merging(["TRAIL_LOG_SHEET": NSTemporaryDirectory() + "sheet-top"]) { $1 }
     }
 
-    /// Opens the menu, and holds the sheet to where it came to rest. A low one must never have been higher on its way
-    /// there, as the app read it at every frame.
-    private func expectSheet(isLow: Bool, in app: XCUIApplication, _ name: String) {
+    /// Opens the menu, and holds the sheet to where it came to rest. The app reads a low one at every frame of its way
+    /// there. On a busy Mac it can begin late, with the sheet already far up, and has then not seen the way before:
+    /// the menu is closed and opened anew, three openings at the most.
+    ///
+    /// - Returns: How often the menu was opened.
+    @discardableResult
+    private func expectSheet(isLow: Bool, in app: XCUIApplication, _ name: String) -> Int {
+        var late: [String] = []
+        for opening in 1 ... 3 {
+            if opening > 1 {
+                app.buttons["menu.close"].tap()
+                XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
+                pause()
+            }
+            let ownName = opening == 1 ? name : "\(name)-opening-\(opening)"
+            let answer = openAndRead(app, ownName)
+            let read = answer.split(separator: " ").compactMap { Double($0) }
+            guard read.count == 5, read[3] > 0 else {
+                XCTFail("\(ownName): the sheet was not read: \(answer)")
+                return opening
+            }
+            guard isLow else {
+                XCTAssertLessThan(read[2], read[4] * 0.2, "\(name): not at the full height: \(answer)")
+                return opening
+            }
+            switch lowOpening(first: read[0], highest: read[1], last: read[2], screen: read[4]) {
+            case .good:
+                return opening
+            case .late:
+                note("late-\(ownName)", "the reading began late: \(answer)")
+                late.append(answer)
+            case let .fault(what):
+                XCTFail("\(ownName): \(what): \(answer)")
+                return opening
+            }
+        }
+        XCTFail("\(name): not read from the foot of the screen in three openings: \(late.joined(separator: ", "))")
+        return late.count
+    }
+
+    /// One opening by a shake: what the app read of the sheet's way, kept with a picture under `name`.
+    private func openAndRead(_ app: XCUIApplication, _ name: String) -> String {
         openByShake(app)
         let file = NSTemporaryDirectory() + "sheet-top"
         try? FileManager.default.removeItem(atPath: file) // an older answer is no answer
@@ -107,16 +148,31 @@ extension TrailLogTaps {
         }
         note("sheet-top-\(name)", "first, highest, last, frames, screen: \(answer)")
         picture("sheet-\(name)")
-
-        let read = answer.split(separator: " ").compactMap { Double($0) }
-        guard read.count == 5, read[3] > 0 else { return XCTFail("the sheet was not read: \(answer)") }
-        let (highest, last, screen) = (read[1], read[2], read[4])
-        if isLow {
-            // Without this the reading could have begun where the sheet came to rest, and have seen nothing.
-            XCTAssertGreaterThan(read[0], screen * 0.7, "\(name): not read from the foot of the screen: \(answer)")
-            XCTAssertGreaterThan(highest, screen * 0.35, "\(name): higher than half the screen: \(answer)")
-        } else {
-            XCTAssertLessThan(last, screen * 0.2, "\(name): not at the full height: \(answer)")
-        }
+        return answer
     }
+}
+
+// What follows needs neither XCTest nor UIKit, so that it can be compiled by itself and fed made-up openings.
+
+/// What one opening of a low menu was: as it should be, read too late to say, or wrong.
+enum LowOpening: Equatable {
+    case good, late
+    case fault(String)
+}
+
+/// Judges the top edge of a low menu's sheet as first read, at its highest and as last read, on a screen of the height
+/// `screen`, all in points from the top: a smaller number is higher up. A fault is a fault however late the reading
+/// began.
+func lowOpening(first: Double, highest: Double, last: Double, screen: Double) -> LowOpening {
+    if highest <= screen * 0.35 {
+        return .fault("higher than half the screen")
+    }
+    if last <= screen * 0.4 || last >= screen * 0.55 {
+        return .fault("not at rest at half the screen")
+    }
+    if highest < last - 2 {
+        return .fault("higher on its way than where it came to rest")
+    }
+    // Without this the reading could have begun where the sheet came to rest, and have seen nothing.
+    return first > screen * 0.7 ? .good : .late
 }

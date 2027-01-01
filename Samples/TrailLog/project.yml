@@ -52,8 +52,7 @@ targetTemplates:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-        # shortcut: no app icon; draw one if the sample ever goes to a phone's home screen for show.
-        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
 targets:
   # The second way. The package is built for every configuration, so the code behind the flag can import it, but it

@@ -130,7 +130,8 @@
 
         /// Modal wherever the app can't be reached: the menu tells iOS that it alone is to be read. It is asked for
         /// each time, since the height and what is over the sheet change while the menu is up. The answer was seen to
-        /// be right at each step; what VoiceOver does with it was not tried.
+        /// be right at each step. On an iPhone with iOS 27.3, VoiceOver read none of the app's list behind a full
+        /// menu, a low one made tall, or under a question.
         override var accessibilityViewIsModal: Bool {
             get { !reachesApp }
             set {}

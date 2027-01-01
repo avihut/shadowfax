@@ -192,7 +192,8 @@ public struct ActionRow: View {
                 troubleRow(title, Text(Words.interrupted))
             }
         }
-        // On whatever the row shows. A new view says when it appears and moves.
+        // On whatever the row shows, with one state for all of it. An ending is judged as `endings` changes, by the
+        // running row's frame (seen in a log): the frame of what comes after it follows as a move.
         .modifier(WhenRead(endings: run.endings) { runs.showed(run) })
         .confirmationDialog(
             Text(asked?.title ?? title),

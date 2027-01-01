@@ -236,7 +236,8 @@ extension ParityTaps {
         XCTAssertTrue(says(trip, "Flagged"), trip.label)
         picture("tools-markers-behind")
         flip(markers)
-        XCTAssertFalse(says(trip, "Flagged"), trip.label)
+        let unflagged = NSPredicate(format: "exists == true AND NOT label CONTAINS %@", "Flagged")
+        XCTAssertTrue(holds(unflagged, of: trip, within: 20), trip.label)
     }
 
     /// Each closes the menu and then makes the app's screens anew: from a question that is still closing, and from a

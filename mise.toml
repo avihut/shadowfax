@@ -114,6 +114,12 @@ xcrun simctl launch "$udid" com.example.traillog >/dev/null
 echo "sim: Trail Log is open in $usage_sim"
 """
 
+[tasks.device]
+description = "Build Trail Log for the connected iPhone, signed with Config/Local.xcconfig, install and open it"
+depends = ["xcode:gen"]
+usage = 'flag "--phone <name>" help="The iPhone, by name, when more than one is connected"'
+run = 'bash tools/device.sh "${usage_phone:-}"'
+
 [tasks.taps]
 description = "Press Trail Log's controls in the simulator --sim names, as a finger does"
 depends = ["xcode:gen"]
