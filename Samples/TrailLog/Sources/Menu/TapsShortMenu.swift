@@ -72,11 +72,6 @@
         private weak var menu: UIWindow?
         private var link: CADisplayLink?
         private var tops: [CGFloat] = []
-        // TRIAL: when the reading began, in seconds of the media clock.
-        private var shownAt = 0.0
-        private var tickedAt: Double?
-        private var drawnAt: Double?
-        private var ticksWithout = 0
 
         static func listen() {
             guard let path = ProcessInfo.processInfo.environment["TRAIL_LOG_SHEET"] else { return }
@@ -93,10 +88,6 @@
             guard let window = notification.object as? UIWindow, "\(type(of: window))" == "MenuWindow" else { return }
             menu = window
             tops = []
-            shownAt = CACurrentMediaTime()
-            tickedAt = nil
-            drawnAt = nil
-            ticksWithout = 0
             link?.invalidate()
             link = CADisplayLink(target: self, selector: #selector(read))
             link?.add(to: .main, forMode: .common)
@@ -108,17 +99,9 @@
                 link?.invalidate()
                 return
             }
-            let now = CACurrentMediaTime()
-            tickedAt = tickedAt ?? now
             guard let sheet = menu.rootViewController?.presentedViewController?.view.layer.presentation(),
                   let window = menu.layer.presentation()
-            else {
-                if tops.isEmpty {
-                    ticksWithout += 1
-                }
-                return
-            }
-            drawnAt = drawnAt ?? now
+            else { return }
             tops.append(sheet.convert(CGPoint.zero, to: window).y)
         }
 
@@ -126,11 +109,6 @@
         private func write(to path: String) {
             let read = [tops.first, tops.min(), tops.last].map { Int($0 ?? -1) }
             let answer = (read + [tops.count, Int(menu?.bounds.height ?? -1)]).map(String.init).joined(separator: " ")
-            // TRIAL: written first, so that it is there when the test has the answer.
-            let after = { (time: Double?) in time.map { "\(Int(($0 - self.shownAt) * 1000)) ms" } ?? "never" }
-            let times = "after the menu's window was visible: first tick \(after(tickedAt)), first frame with a layer "
-                + "\(after(drawnAt)), ticks with no layer before it \(ticksWithout)"
-            try? times.write(toFile: path + "-times", atomically: true, encoding: .utf8)
             try? answer.write(toFile: path, atomically: true, encoding: .utf8)
         }
     }

@@ -1,5 +1,4 @@
-# A TRIAL THAT IS NEVER MERGED: every tap test on iOS 18.6, on an iPhone 16, with Xcode 26.3, and beside them the
-# menu's openings and a slider's short drag, measured. Only tap jobs are here, so that no Mac is taken from real work.
+# A TRIAL THAT IS NEVER MERGED: six tap tests on iOS 18.6, on an iPhone 16, with Xcode 26.3.
 # `ci-gate` fails whatever happens, so that this cannot land by mistake.
 name: CI
 
@@ -18,102 +17,54 @@ concurrency:
 # macos-15 is a plain, free label, and its image has iOS 18.5 and 18.6 built in, so nothing is downloaded.
 # Never a -large or -xlarge one: a larger runner is billed, public repo or not.
 jobs:
-  # First, and alone: does it compile with the Xcode the 18.6 jobs have? Every line that doesn't, in one go.
-  compiles:
-    name: package and Trail Log compile, Xcode 26.3
-    runs-on: macos-15
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Choose Xcode 26.3
-        run: echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-        with:
-          version: 2026.12.16
-      - run: mise exec -- bash tools/trial-compiles.sh
-
   taps:
-    name: taps iOS 18.6 ${{ matrix.part }}
-    needs: compiles
+    name: taps iOS 18.6, six tests
     runs-on: macos-15
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false # one red job mustn't take the others' evidence with it
-      matrix:
-        part: ["1/2", "2/2", "trial"]
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The newest Xcode on this image. The gate's 27.3 is not on it.
       - name: Choose Xcode 26.3
         run: echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.12.16
-      - name: Which Xcode and which simulators
-        run: |
-          xcodebuild -version
-          xcrun simctl list runtimes
-      - run: mise run taps --sim "iPhone 16" --part "${{ matrix.part }}"
+      - run: mise run taps --sim "iPhone 16" --part short
         env:
           SIM_IOS_MAX: "18.6"
           SIM_TYPE: iPhone-16
-      # Read from the result itself: a green run on a newer iOS would be worse than none.
-      - name: Which iOS the tests were on
+      # The windows by their classes and the last row's frame, as the tests noted them.
+      - name: What the tests noted
         if: always()
         run: |
-          mkdir -p .build/taps
-          [ ! -f /tmp/trial-places.txt ] || cp /tmp/trial-places.txt .build/taps/places.txt
-          if [ ! -d .build/taps/result.xcresult ]; then
-            echo "::error::no tap test ran"
-            exit 1
-          fi
+          cd .build/taps/pictures
+          jq -r '.[] | .testIdentifier as $test | .attachments[]
+            | select(.suggestedHumanReadableName | test("^(windows|last-row)-"))
+            | select(.exportedFileName | endswith(".txt"))
+            | "\($test) \(.suggestedHumanReadableName) \(.exportedFileName)"' manifest.json |
+            while read -r test name file; do
+              echo "== $test $name"
+              cat "$file"
+              echo
+            done
+      # Read from the result itself: a green run on a newer iOS would be worse than none.
+      - name: Which iOS the tests were on, and that six ran
+        if: always()
+        run: |
           summary=$(xcrun xcresulttool get test-results summary --path .build/taps/result.xcresult)
           echo "$summary" | jq -r '.devicesAndConfigurations[]
             | "\(.device.deviceName): iOS \(.device.osVersion) (\(.device.osBuildNumber)), "
               + "\(.passedTests) passed, \(.failedTests) failed, \(.skippedTests) skipped"'
-          echo "$summary" | jq -e '.devicesAndConfigurations
-            | length > 0 and all(.[]; (.device.osVersion | startswith("18.6")))' >/dev/null ||
-            { echo "::error::the tap tests did not run on iOS 18.6"; exit 1; }
+          echo "$summary" | jq -e '.totalTestCount == 6 and (.devicesAndConfigurations
+            | length > 0 and all(.[]; (.device.osVersion | startswith("18.6"))))' >/dev/null ||
+            { echo "::error::not six tests on iOS 18.6"; exit 1; }
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: taps-ios18-${{ strategy.job-index }}-${{ github.run_attempt }}
+          name: taps-ios18-short-${{ github.run_attempt }}
           path: .build/taps
           include-hidden-files: true # or nothing under .build is taken
-          if-no-files-found: error
-          retention-days: 7
-
-  # The test of a shake while typing, with the shake as it was before V1.11: green here means that it FAILED, by the
-  # words it fails with when iOS's question is up.
-  without:
-    name: typing test fails without the change, iOS 18.6
-    needs: compiles
-    runs-on: macos-15
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Choose Xcode 26.3
-        run: echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-        with:
-          version: 2026.12.16
-      - name: The test, which is to fail
-        env:
-          SIM_IOS_MAX: "18.6"
-          SIM_TYPE: iPhone-16
-        run: sh tools/trial-must-fail.sh "iPhone 16"
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: taps-ios18-without-${{ github.run_attempt }}
-          path: .build/taps
-          include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
 

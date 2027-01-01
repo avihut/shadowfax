@@ -1,18 +1,32 @@
-<p align="center"><img src="docs/logo.svg" width="128" height="128" alt="Shadowfax: a silver horse at full gallop"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/horse-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/horse-light.svg">
+    <img src="docs/horse.svg" width="240" alt="Shadowfax: a silver horse at full gallop">
+  </picture>
+</p>
 
 # Shadowfax
+
+[![CI](https://github.com/avihut/shadowfax/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/avihut/shadowfax/actions/workflows/ci.yml?query=branch%3Amaster)
+[![version](https://img.shields.io/github/v/tag/avihut/shadowfax?sort=semver&label=version&color=2F3850)](https://github.com/avihut/shadowfax/releases)
+![iOS 18+](https://img.shields.io/badge/iOS-18%2B-2F3850?logo=apple&logoColor=white)
+![Swift 6.2+](https://img.shields.io/badge/Swift-6.2%2B-F05138?logo=swift&logoColor=white)
+[![licence: MIT](https://img.shields.io/badge/licence-MIT-2F3850)](LICENSE)
 
 A debug menu for your iPhone app's test builds, as a Swift package. Your store build holds none of it, and a check reads the finished app to prove it.
 
 ## Quick start
 
-For a SwiftUI app on iOS 26 or later. Tried with Xcode 26.6 and 27.3.
+For a SwiftUI app on iOS 18 or later, with Xcode 26.3 or later. Tried with Xcode 26.3, 26.6 and 27.3.
 
 ### 1. Add the package, kept out of your store build
 
 Here `Debug` is what you test, and `Release` is what goes to the store.
 
-1. **File ▸ Add Package Dependencies…**, paste `https://github.com/avihut/shadowfax`, from version 0.1.0. Add it to **no target**: in **Choose Package Products**, choose **None** for each. If one lands in your target all the same, remove it under **General ▸ Frameworks, Libraries, and Embedded Content**.
+Until 1.0.0, a change that could break an app gets a new middle number, so **Up to Next Minor Version** is the safe rule.
+
+1. **File ▸ Add Package Dependencies…**, paste `https://github.com/avihut/shadowfax`, and set **Dependency Rule** to **Up to Next Minor Version**, from 0.1.0. Add it to **no target**: in **Choose Package Products**, choose **None** for each. If one lands in your target all the same, remove it under **General ▸ Frameworks, Libraries, and Embedded Content**.
 2. Your target ▸ **Build Phases ▸ Target Dependencies ▸ +** ▸ `Shadowfax`.
 3. Your target ▸ **Build Settings**, for `Debug` only: add `TEST_TOOLS` to **Active Compilation Conditions**, and `"$(BUILT_PRODUCTS_DIR)/Shadowfax.o"`, quotes too, to **Other Linker Flags**.
 
@@ -22,7 +36,7 @@ Here `Debug` is what you test, and `Release` is what goes to the store.
 packages:
   Shadowfax:
     url: https://github.com/avihut/shadowfax
-    from: 0.1.0
+    minorVersion: 0.1.0
 targets:
   MyApp:                 # your app's target: add these to what it has
     dependencies:
@@ -36,8 +50,6 @@ targets:
 ```
 
 </details>
-
-If no version 0.1.0 is found when the package is resolved, it is not tagged yet: take the branch `master` instead. In Xcode, that is **Dependency Rule ▸ Branch**; with XcodeGen, `branch: master` in place of `from: 0.1.0`.
 
 **Testers on TestFlight do not get the menu from `Debug` alone**, since TestFlight takes a release build. They need a third configuration, built like `Release`, with the same two settings: [how to add it](docs/keeping-it-out.md#2-one-target-linked-per-configuration). Archive that one for TestFlight, and **never submit that build to the App Store**: the package is in it.
 
@@ -108,9 +120,9 @@ Other ways to keep the package out: [a second app target](docs/keeping-it-out.md
 - The package's words are in English. [Replace or translate them](docs/keeping-it-out.md#words-of-your-own).
 - Should the package get into an App Store install all the same, a [second lock](docs/second-lock.md) is made to keep the menu shut.
 
-**Tried:** with Xcode 26.6 and 27.3, in the simulator on iOS 26.2, 26.5, 27.2 and 27.3, and by hand on an iPhone with iOS 27.3: the shake, slow animations, VoiceOver behind a full menu, a low one made tall and a question, and from the share sheet a large file by AirDrop, Save to Files, and backing out of Mail.
+**Tried:** with Xcode 26.6 and 27.3, in the simulator on iOS 26.2, 26.5, 27.2 and 27.3, and by hand on an iPhone with iOS 27.3: the shake, slow animations, VoiceOver behind a full menu, a low one made tall and a question, and from the share sheet a large file by AirDrop, Save to Files, and backing out of Mail. With Xcode 26.3, in the simulator on iOS 18.6, on an iPhone 16, and not on a real iPhone: TODO-18.6.
 
-**Not tried yet:** nothing here has run on a real iPad, or on an iPhone with an iOS before 27.3. Nor has a TestFlight or an App Store install been tried, or the second lock on one. Nor has anybody clicked through the steps for Xcode's window. iOS 26.1 was not tried, and 26.0 only in part: about two thirds of the tests ran, and four failed. There, in the simulator, the menu's first opening took up to 2.5 seconds, and it isn't known why.
+**Not tried yet:** nothing here has run on a real iPad, or on an iPhone with an iOS before 27.3. Nor has a TestFlight or an App Store install been tried, or the second lock on one. Nor has anybody clicked through the steps for Xcode's window. iOS 26.1 was not tried, and 26.0 only in part: about two thirds of the tests ran, and four failed. There, in the simulator, the menu's first opening took up to 2.5 seconds, and it isn't known why. Xcode 26.4 and 26.5 were not tried, nor iOS 18.0 to 18.5, nor any iPhone with iOS 18.
 
 Reports, with the log and a composer for the tester's words, come after version 1.
 

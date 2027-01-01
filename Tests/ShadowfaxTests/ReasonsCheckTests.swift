@@ -15,7 +15,7 @@
         let object = folder.appending(path: "\(product).o")
         try Data(source.utf8).write(to: file)
         let made = try run("/usr/bin/xcrun", [
-            "--sdk", "iphoneos", "swiftc", "-target", "arm64-apple-ios26.0", "-parse-as-library", "-O",
+            "--sdk", "iphoneos", "swiftc", "-target", "arm64-apple-ios18.0", "-parse-as-library", "-O",
             "-module-name", product, "-emit-object", "-o", object.path, file.path,
         ])
         try #require(made.code == 0, "\(made.output)")

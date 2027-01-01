@@ -24,16 +24,24 @@ extension XCTestCase {
         pause()
     }
 
+    /// Whether a tap at `element` lands on it. `isHittable` alone also says yes to a row of which only two points show
+    /// at the foot of the screen, and the tap at the middle of that sliver is the home indicator's: seen on iOS 18.6.
+    func isClear(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        // shortcut: the home indicator's 34 points, as on the iPhones the taps run on. The real thing asks the app for
+        // its window's safe area.
+        element.exists && element.isHittable && element.frame.midY < app.frame.maxY - 34
+    }
+
     /// Down a low menu, by a drag that stays inside it.
     func scroll(_ app: XCUIApplication, to element: XCUIElement, from: Double, to: Double) {
         // It stops at the first yes: a `for … where` would ask all 20 times, and drag only on a no.
         for _ in 1 ... 20 {
-            if element.exists, element.isHittable {
+            if isClear(element, in: app) {
                 break
             }
             drag(app, from: from, to: to)
         }
-        XCTAssertTrue(element.isHittable, "\(element) is not on the screen")
+        XCTAssertTrue(isClear(element, in: app), "\(element) is not on the screen")
     }
 
     /// For a launch whose test asks `menuIsModal()`: where the app is to write its answer.
@@ -45,9 +53,19 @@ extension XCTestCase {
     /// the app gives no answer. The window is asked, since the tap test finds the app's rows behind every menu, the
     /// ordinary one too, so that finding them says nothing.
     func menuIsModal() -> String? {
+        asked("TrailLog.sayModal")
+    }
+
+    /// Every window the app has, a line each, by its class, and nil where the app gives no answer. The app is asked,
+    /// since a tap test sees a window but not what kind it is.
+    func windowClasses() -> String? {
+        asked("TrailLog.sayWindows")
+    }
+
+    private func asked(_ question: String) -> String? {
         let file = NSTemporaryDirectory() + "menu-is-modal"
         try? FileManager.default.removeItem(atPath: file) // an older answer is no answer
-        notify_post("TrailLog.sayModal")
+        notify_post(question)
         for _ in 1 ... 50 {
             Thread.sleep(forTimeInterval: 0.1)
             if let answer = try? String(contentsOfFile: file, encoding: .utf8) {

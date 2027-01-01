@@ -1,6 +1,6 @@
 #!/bin/sh
-# Prints what `xcodebuild test` is to be told so that it runs one part of the tap tests: `taps-part.sh 1/2` is the
-# first of two. The parts run side by side, each in a job of its own (.github/workflows/ci.yml).
+# Prints what `xcodebuild test` is to be told so that it runs one part of the tap tests: `taps-part.sh 1/3` is the
+# first of three. The parts run side by side, each in a job of its own (.github/workflows/ci.yml).
 #
 # The list, which every part reads: one line a part, naming the test classes it runs. The last part of a run has no
 # line. It runs every test no line names, so a class that nobody lists still runs. One more job is one more line
@@ -8,22 +8,23 @@
 set -eu
 list='
 ParityTaps
+MendTaps ActionTaps
 '
 
 die() {
     echo "taps: $*" >&2
     exit 1
 }
-# TRIAL: `trial` is what is measured, and no numbered part runs it.
-if [ "$1" = trial ]; then
-    echo "-only-testing:TrailLogTaps/TrialTaps"
-    exit 0
-fi
-# And `typing`: the test of a shake while typing that opens the menu; `typing-both`, the held-off one too.
-if [ "$1" = typing ] || [ "$1" = typing-both ]; then
-    echo "-only-testing:TrailLogTaps/TrailLogTaps/testAShakeThatOpensTheMenuWhileTypingAsksToUndoNothing"
-    [ "$1" = typing ] ||
-        echo "-only-testing:TrailLogTaps/TrailLogTaps/testAShakeThatIsHeldOffAsksToUndoTheTypingAsAlways"
+# TRIAL: `short` is the six tests of the short job on iOS 18.6.
+if [ "$1" = short ]; then
+    for test in ParityTaps/testOneResetPutsAnAppsOwnSwitchBack \
+        ParityTaps/testTheMenuClosesAndThenTheAppStartsItsScreensOver \
+        ParityTaps/testTheSecondMenusOtherRowsDoWhatTheySay \
+        TrailLogTaps/testAShakeOpensTheMenuAndCloseLeavesNoWindowBehind \
+        ParityTaps/testTheLastRowOfTheFullMenuClearsTheHomeIndicator \
+        ParityTaps/testTheLastRowOfTheLowMenuClearsTheHomeIndicator; do
+        echo "-only-testing:TrailLogTaps/$test"
+    done
     exit 0
 fi
 part=${1%/*}
@@ -48,5 +49,4 @@ else
         done
         named=$((named + 1))
     done
-    echo "-skip-testing:TrailLogTaps/TrialTaps"
 fi
