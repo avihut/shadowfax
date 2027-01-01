@@ -98,12 +98,8 @@ struct MenuView: View {
 
     private var rows: some View {
         ForEach(menu.extensions.indices, id: \.self) { index in
-            rows(of: menu.extensions[index])
+            menu.extensions[index].erasedRows
         }
-    }
-
-    private func rows(of one: some DebugExtension) -> AnyView {
-        AnyView(one.rows)
     }
 }
 
