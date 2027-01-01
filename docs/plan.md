@@ -155,7 +155,6 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.3, `tools/absent.sh:123`: a string table written as UTF-16 text is not read as words. The app's own table is still found by its name.
 - V1.3, `docs/keeping-it-out.md:143`, due with V2.2: say that a product that stands on another of ours needs that one's object file too. Reports needs the core's beside its own.
 - V1.3, `docs/keeping-it-out.md:92`, due with V1.7: Xcode's dialog may ask for one target for each product, with no "None" for the store target. Not tried.
-- V1.3, `Tests/ShadowfaxTests/WordsTests.swift:18`: the list of words is written by hand, so a new word left out there and in the catalog goes unnoticed.
 - V1.3, `AGENTS.md:52`, `Sources/ShadowfaxReports/ReportArchive.swift:117`: not every word of the package is in one file. A report's summary has English of its own, and what a report's files say stays English: a developer reads them (V1.14).
 - V1.4, `tools/reasons.sh:52`: the second half of the `volumeAvailableCapacity` pattern can't match, since the SDK's symbol goes on with letters where it wants none. Reading the value without naming the key is missed. No test plants it.
 - V1.4, `tools/absent.sh:100`: with `--may-hold` a part's name is read as letters only, so one with a digit or an underscore would count as the core's. No part has one. Say beside the products in `Package.swift` that names are letters only.
@@ -186,6 +185,7 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.12, `tools/taps.sh`, `no_crash`: an old crash report of Trail Log's on a developer's Mac ends every failed run there with no second try, since a failed run's diagnostics gather reports of any age. GitHub's Macs start clean.
 - V1.11, `Samples/TrailLog/Taps/TrailLogTaps.swift`: the window test counts only the classes whose name begins with `Shadowfax`, so a plain `UIWindow` that the package made one day would pass. Stricter: every class on the screen before and after, less `UITextEffectsWindow` by its name.
 - V1.11, `Sources/Shadowfax/MenuWindow.swift`, `MenuWindow.init?`: it asks again what `openingPlace` has just asked. Handed the scene, it would not need to fail at all.
+- V1.14, `Samples/TrailLog/Sources/Localizable.xcstrings`: the Hebrew of rows that only test builds have ("Height correction", "Send the trips") goes into Trail Log's store builds too. They are the app's own words and no trace of the package, but an app may copy the pattern.
 
 ## Found while building
 
@@ -267,7 +267,7 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.7: one picture seen three times, a touch that had no effect: the slider on 26.2, the share sheet on 26.0, the question on 26.5. Each was seen in the first runs on that iOS. The cause is not known. The share sheet lies over a plain window of the package's that decides nothing about touches, the same tap had worked 25 s earlier in that test, and the test is green on 26.2 and 26.5. Taps on switches were lost too, and taken the second time: two on 26.5, one on 26.0, three on 27.2, so it isn't iOS 26's alone.
 - V1.7: `testFourRowsAndNoRowsComeUpLow` was red on GitHub, on this task's pull request and on `master`, because the app began to read the sheet's way late, with it already far up (554 of 874 points). The test now closes the menu and opens it anew when that happens, three openings at the most, and notes each late one with its numbers. Of every opening it asks that the menu was never higher than half the screen or than where it came to rest, and that it rests at half the screen.
 - V1.10: the compiler of Xcode 26.3 doesn't open an `any DebugExtension` that is handed to a `some DebugExtension` argument, and that of 26.6 and 27.3 does. Only the gate's `oldest-xcode` job sees such a line.
-- V1.10: an app with its own copy of `Shadowfax.xcstrings` shows the close button's "Close" on iOS 18 in English, until its copy has the key.
+- V1.10, V1.14, for 0.1.1's release notes: an app that copied the whole `Shadowfax.xcstrings` of 0.1.0 and has Hebrew shows every line of its copy in English, until it deletes the lines it didn't change. A line its copy lacks, the close button's "Close" on iOS 18, is the package's word in the app's language, and in English only in a language the package doesn't speak.
 - V1.10, for V2.2: its composer uses the button roles `.close` and `.confirm`, which are iOS 26's. Whichever of the two lands second mends them. The core's close button is internal, so the composer writes its own.
 - V1.10: `ShadowfaxReports` isn't a product yet, so `oldest-xcode` doesn't build it. It does once V2.2 adds the product.
 - V1.11: iOS reads `applicationSupportsShakeToEdit` within its own handling of a shake, seen in the simulator on 27.2: the switch is off for that call alone. Apple doesn't say so, and the tap test is what would tell.
