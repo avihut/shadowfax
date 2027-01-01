@@ -179,11 +179,12 @@ extension ParityTaps {
     private func resetEverything(_ app: XCUIApplication) {
         let reset = app.buttons["menu.reset"]
         for _ in 1 ... 5 {
-            if reset.exists, reset.isHittable {
+            if isClear(reset, in: app) {
                 break
             }
             app.swipeUp(velocity: .fast)
         }
+        XCTAssertTrue(isClear(reset, in: app), "the reset is not on the screen")
         reset.tap()
         let confirm = app.buttons["menu.reset.confirm"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 30))
