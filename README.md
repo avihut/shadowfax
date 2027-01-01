@@ -1,6 +1,18 @@
-<p align="center"><img src="docs/logo.svg" width="128" height="128" alt="Shadowfax: a silver horse at full gallop"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/horse-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/horse-light.svg">
+    <img src="docs/horse.svg" width="240" alt="Shadowfax: a silver horse at full gallop">
+  </picture>
+</p>
 
 # Shadowfax
+
+[![CI](https://github.com/avihut/shadowfax/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/avihut/shadowfax/actions/workflows/ci.yml?query=branch%3Amaster)
+[![version](https://img.shields.io/github/v/tag/avihut/shadowfax?sort=semver&label=version&color=2F3850)](https://github.com/avihut/shadowfax/releases)
+![iOS 26+](https://img.shields.io/badge/iOS-26%2B-2F3850?logo=apple&logoColor=white)
+![Swift 6.2+](https://img.shields.io/badge/Swift-6.2%2B-F05138?logo=swift&logoColor=white)
+[![licence: MIT](https://img.shields.io/badge/licence-MIT-2F3850)](LICENSE)
 
 A debug menu for your iPhone app's test builds, as a Swift package. Your store build holds none of it, and a check reads the finished app to prove it.
 
@@ -36,8 +48,6 @@ targets:
 ```
 
 </details>
-
-If no version 0.1.0 is found when the package is resolved, it is not tagged yet: take the branch `master` instead. In Xcode, that is **Dependency Rule ▸ Branch**; with XcodeGen, `branch: master` in place of `from: 0.1.0`.
 
 **Testers on TestFlight do not get the menu from `Debug` alone**, since TestFlight takes a release build. They need a third configuration, built like `Release`, with the same two settings: [how to add it](docs/keeping-it-out.md#2-one-target-linked-per-configuration). Archive that one for TestFlight, and **never submit that build to the App Store**: the package is in it.
 

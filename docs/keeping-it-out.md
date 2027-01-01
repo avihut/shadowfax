@@ -36,8 +36,6 @@ Decide by your own flag, not by `DEBUG`: a test build is often a release build, 
 
 The sample app, [Trail Log](../Samples/TrailLog/project.yml), is set up all three ways, and `mise run absent` checks all three.
 
-If no version 0.1.0 is found when the package is resolved, it is not tagged yet: take the branch `master`, with `branch: master` wherever this page has `from: 0.1.0`.
-
 ## The check
 
 Build what you are going to upload, and give it to [`tools/absent.sh`](../tools/absent.sh):

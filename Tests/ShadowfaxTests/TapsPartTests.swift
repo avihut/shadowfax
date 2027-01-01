@@ -25,13 +25,15 @@
     }
 
     struct TapsPartTests {
-        /// So that no test class runs in neither of the two jobs, and none in both.
+        /// So that no test class runs in none of the three jobs, and none in two.
         @Test func `the last part leaves out what the others run, and nothing else`() throws {
-            let first = try Part("1/2"), last = try Part("2/2")
+            let first = try Part("1/3"), second = try Part("2/3"), last = try Part("3/3")
 
-            #expect(first.code == 0 && last.code == 0)
+            #expect(first.code == 0 && second.code == 0 && last.code == 0)
             #expect(!first.only.isEmpty && first.skipped.isEmpty)
-            #expect(last.skipped == first.only && last.only.isEmpty)
+            #expect(!second.only.isEmpty && second.skipped.isEmpty)
+            #expect(last.skipped == first.only + second.only && last.only.isEmpty)
+            #expect(Set(last.skipped).count == last.skipped.count)
         }
 
         @Test func `every class the list names is one the taps have`() throws {
@@ -39,7 +41,7 @@
             let sources = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
                 .map { try String(contentsOf: $0, encoding: .utf8) }.joined()
 
-            for name in try Part("1/2").only {
+            for name in try Part("1/3").only + Part("2/3").only {
                 #expect(sources.contains("final class \(name): XCTestCase"), "\(name)")
             }
         }

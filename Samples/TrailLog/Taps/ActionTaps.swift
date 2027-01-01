@@ -2,8 +2,14 @@ import XCTest
 
 /// Long actions: progress and Stop, the three endings, an ending with the menu gone, an app ended in the middle and
 /// the share sheet. Each test ends what it started, since the next launch would say that the app closed on it.
+final class ActionTaps: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+}
+
 @MainActor
-extension TrailLogTaps {
+extension ActionTaps {
     func testALongActionShowsItsProgressIsStoppedAndEndsInAFile() {
         // Long enough a trip for Stop to be pressed well before the last one, on a slow runner too.
         let app = launched("-TrailLogExportSeconds", "3")
