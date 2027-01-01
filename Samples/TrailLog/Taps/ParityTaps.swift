@@ -305,7 +305,7 @@ extension ParityTaps {
         XCTAssertFalse(held.buttons["menu.close"].waitForExistence(timeout: 3))
     }
 
-    /// Trail Log's own words for its rows and for the package's, in Hebrew, which reads right to left.
+    /// Trail Log's own words for its rows and the package's own, in Hebrew, which reads right to left.
     func testTheMenuSpeaksTheAppsLanguageRightToLeft() {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(he)", "-AppleLocale", "he_IL", "-openDebugMenu", "YES"]
@@ -318,7 +318,7 @@ extension ParityTaps {
         pullUp(app, "כלי שביל")
 
         // The package's words are the app's, and the app's identifiers are as it wrote them.
-        XCTAssertEqual(app.buttons["menu.build.copy"].label, "העתקת הגרסה והמכשיר")
+        XCTAssertEqual(app.buttons["menu.build.copy"].label, "העתקת פרטי הגרסה והמכשיר")
         picture("tools-right-to-left")
         let markers = app.switches["tools.markers"]
         scroll(app, to: markers)
