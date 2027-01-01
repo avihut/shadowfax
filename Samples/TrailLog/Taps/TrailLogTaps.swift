@@ -27,19 +27,30 @@ final class TrailLogTaps: XCTestCase {
 
     @MainActor
     func testAShakeOpensTheMenuAndCloseLeavesNoWindowBehind() {
-        let app = launched([], environment: modalEnvironment)
+        // TRIAL on iOS 26.0: after a start that is not the test's, with the windows written down at each step, and
+        // a wrong count doesn't stop the test, so that the second opening runs too.
+        throwaway()
+        continueAfterFailure = true
+        let app = launched([], environment: modalEnvironment.merging(["TRAIL_LOG_WINDOWS": windowsFile]) { $1 })
         let windows = app.windows.count
 
-        for _ in 1 ... 2 {
+        for opening in 1 ... 2 {
+            sayWindows(app, "\(opening)-1-before")
             shake()
             XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10))
             XCTAssertTrue(app.navigationBars["Debug"].exists)
             XCTAssertTrue(app.buttons["menu.loadSampleTrips"].exists)
             XCTAssertEqual(menuIsModal(), "yes", "an ordinary menu")
+            // The menu's own window has to be counted while it is up, or a count of none later says nothing.
+            XCTAssertEqual(sayWindows(app, "\(opening)-2-up"), "windows of ours: 1, shown: 1")
 
             app.buttons["menu.close"].tap()
             XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
             XCTAssertEqual(app.windows.count, windows)
+            let closed = sayWindows(app, "\(opening)-3-closed")
+            XCTAssertTrue(closed.hasSuffix(", shown: 0"), "a window of ours is shown after closing: \(closed)")
+            Thread.sleep(forTimeInterval: 2)
+            XCTAssertEqual(sayWindows(app, "\(opening)-4-two-seconds-later"), "windows of ours: 0, shown: 0")
         }
     }
 

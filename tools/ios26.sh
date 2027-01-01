@@ -1,7 +1,8 @@
 #!/bin/bash
 # TRIAL, on a GitHub runner only: gets iOS 26.0, builds its shared cache, and starts "Shadowfax iOS 26", an iPhone 17
 # on it. If 26.0 can't be had or won't start, the same with 26.5. What it writes of a start that failed stays in
-# .build/ios26/. On success it writes SIM_IOS_MAX to $GITHUB_ENV, for tools/simulator.sh.
+# .build/ios26/. On success it writes SIM_IOS_MAX to $GITHUB_ENV, for tools/simulator.sh. IOS_VERSIONS names other
+# versions to try, and START_MINUTES how long each may take. With SKIP_FETCH nothing is downloaded.
 #
 # The first run (8ee4176) is why: on both Macs `simctl bootstatus -b`, asked of an iOS installed minutes before, ended
 # with "Connection interrupted" while update_dyld_sim_shared_cache was still at work.
@@ -11,7 +12,8 @@ name="Shadowfax iOS 26"
 notes=.build/ios26
 caches=${CACHE_ROOT:-/Library/Developer/CoreSimulator/Caches/dyld}
 logs=${SIM_LOGS:-$HOME/Library/Logs}
-start_limit=$((22 * 60)) # for one iOS, from its cache to a calm Mac: two of them and the taps fit in the job
+start_limit=$((${START_MINUTES:-22} * 60)) # for one iOS, from its cache to a calm Mac
+versions=${IOS_VERSIONS:-26.0 26.5}
 cache_limit=$((12 * 60))
 calm_limit=$((15 * 60))
 calm_load=60
@@ -186,8 +188,8 @@ start() {
     return 1
 }
 
-for version in 26.0 26.5; do
-    if ! fetch "$version"; then
+for version in $versions; do
+    if [ -z "${SKIP_FETCH:-}" ] && ! fetch "$version"; then
         echo "::warning::iOS $version could not be had."
         continue
     fi
@@ -205,5 +207,5 @@ for version in 26.0 26.5; do
         udid=
     fi
 done
-echo "::error::neither iOS 26.0 nor iOS 26.5 is running: no tap test is run."
+echo "::error::no iOS is running of those tried ($versions): no tap test is run."
 exit 1

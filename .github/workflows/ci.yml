@@ -1,4 +1,4 @@
-# A TRIAL THAT IS NEVER MERGED: every tap test on iOS 26.0, the oldest iOS the package promises.
+# A TRIAL THAT IS NEVER MERGED: tap tests on iOS 26.0, the oldest iOS the package promises, and on 26.5.
 # Only the gate's taps job is here, so that no Mac is taken from real work. `ci-gate` fails whatever happens, so that
 # this cannot land by mistake.
 name: CI
@@ -18,15 +18,22 @@ concurrency:
 
 # The runners are xcode-27, macos-26 or ubuntu-latest and no other: a larger one is billed, public repo or not.
 jobs:
-  # The tap tests in two jobs side by side. tools/taps-part.sh says which classes each runs.
+  # Four Macs: all of part 1, and the four tests that were red in part 2 (`--part trial`), each on 26.0 and on 26.5.
+  # A job that can't have its iOS fails: it does not take the other.
   taps:
+    name: taps iOS ${{ matrix.ios }} ${{ matrix.tests.name }}
     runs-on: xcode-27
-    timeout-minutes: 90 # the download needs the room
+    timeout-minutes: 120
     strategy:
-      fail-fast: false # one red half mustn't take the other's evidence with it
+      fail-fast: false # one red job mustn't take the others' evidence with it
       matrix:
-        part: [1, 2]
+        ios: ["26.0", "26.5"]
+        tests:
+          - { name: part1, part: 1/2 }
+          - { name: four, part: trial }
     steps:
+      - name: Note when the job began
+        run: echo "JOB_STARTED=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -37,39 +44,53 @@ jobs:
         with:
           # shortcut: the same mise on every run, but Dependabot doesn't move it: raise it by hand.
           version: 2026.12.16
-      # iOS 26.0, downloaded and started, or else 26.5: tools/ios26.sh.
-      - name: Download iOS 26 and start an iPhone 17 on it
+      # Downloaded and started: tools/ios26.sh.
+      - name: Download iOS ${{ matrix.ios }} and start an iPhone 17 on it
         timeout-minutes: 55
+        env:
+          IOS_VERSIONS: ${{ matrix.ios }}
+          START_MINUTES: "30" # room for all three asks, each with its wait for the load
         shell: bash # with pipefail, so that the script's end is the step's
         run: |
           mkdir -p .build/ios26
           bash tools/ios26.sh 2>&1 | tee .build/ios26/start.txt
-      - run: mise run taps --sim "Shadowfax iOS 26" --part "${{ matrix.part }}/${{ strategy.job-total }}"
+      # `mise run taps`, ended and begun once more if what xcodebuild prints stands still: tools/watch-taps.sh.
+      - name: Tap tests, watched
+        env:
+          IOS_VERSION: ${{ matrix.ios }}
+        run: bash tools/watch-taps.sh "${{ matrix.tests.part }}"
       # Read from the result itself: a green run on a newer iOS would be worse than none.
       - name: Which iOS the tests were on
         if: always()
+        env:
+          IOS_VERSION: ${{ matrix.ios }}
         run: |
           # What was kept of the start goes up with the results.
           mkdir -p .build/taps
           [ ! -d .build/ios26 ] || cp -R .build/ios26 .build/taps/
+          # Why a simulator shut itself down would be said there.
+          tail -n 20000 "$HOME/Library/Logs/CoreSimulator/CoreSimulator.log" >.build/taps/CoreSimulator.log || true
           if [ ! -d .build/taps/result.xcresult ]; then
             echo "::error::no tap test ran, on any iOS"
             exit 1
           fi
-          summary=$(xcrun xcresulttool get test-results summary --path .build/taps/result.xcresult)
+          if ! summary=$(xcrun xcresulttool get test-results summary --path .build/taps/result.xcresult); then
+            echo "::error::the result can't be read: xcodebuild was ended before it had written it"
+            exit 1
+          fi
           echo "$summary" | jq -r '.devicesAndConfigurations[]
             | "\(.device.deviceName), \(.device.modelName): iOS \(.device.osVersion) (\(.device.osBuildNumber)), "
               + "\(.passedTests) passed, \(.failedTests) failed, \(.skippedTests) skipped"'
           echo "$summary" | jq -r '"::notice::These tap tests were on iOS "
             + ([.devicesAndConfigurations[].device.osVersion] | unique | join(" and ")) + "."'
-          echo "$summary" | jq -e '.devicesAndConfigurations
-            | length > 0 and all(.[]; .device.osVersion | startswith("26."))' >/dev/null ||
-            { echo "::error::the tap tests did not run on an iOS 26"; exit 1; }
+          echo "$summary" | jq -e --arg ios "$IOS_VERSION" '.devicesAndConfigurations
+            | length > 0 and all(.[]; (.device.osVersion | split(".")[:2] | join(".")) == $ios)' >/dev/null ||
+            { echo "::error::the tap tests did not run on iOS $IOS_VERSION"; exit 1; }
       # The result bundle and the pictures taken out of it, after a failed run too.
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: taps-ios26-${{ matrix.part }}-${{ github.run_attempt }}
+          name: taps-ios${{ matrix.ios }}-${{ matrix.tests.name }}-${{ github.run_attempt }}
           path: .build/taps
           include-hidden-files: true # or nothing under .build is taken
           if-no-files-found: error # record.txt is always here: a run with no result fails in the task
@@ -82,5 +103,5 @@ jobs:
     steps:
       - name: A trial is not merged
         run: |
-          echo "::error::ci-gate: this branch is a trial of iOS 26.0 and is never merged"
+          echo "::error::ci-gate: this branch is a trial of iOS 26 and is never merged"
           exit 1

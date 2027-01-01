@@ -112,6 +112,7 @@
                 .overlay(alignment: .bottomLeading) { corner }
                 .onAppear {
                     TapsModal.listen()
+                    TapsWindows.listen() // TRIAL
                     TapsSheetTop.listen()
                     if Self.countsStalls {
                         TapsStalls.start()

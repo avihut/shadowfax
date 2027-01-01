@@ -167,6 +167,7 @@ extension TrailLogTaps {
     }
 
     func testAFileIsSharedFromOutsideTheMenu() {
+        throwaway() // TRIAL
         let app = launched("-TrailLogShare", "YES")
         let shared = app.buttons["trips.shared"]
 

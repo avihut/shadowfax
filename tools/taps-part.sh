@@ -14,6 +14,14 @@ die() {
     echo "taps: $*" >&2
     exit 1
 }
+# TRIAL on iOS 26.0, never merged: `trial` is the four tests of the small run.
+if [ "$1" = trial ]; then
+    for test in testAFileIsSharedFromOutsideTheMenu testAShakeOpensTheMenuAndCloseLeavesNoWindowBehind \
+        testAShortMenuComesUpLowAtOnceAndARowThatComesLaterLeavesItThere testFourRowsAndNoRowsComeUpLow; do
+        echo "-only-testing:TrailLogTaps/TrailLogTaps/$test"
+    done
+    exit 0
+fi
 part=${1%/*}
 of=${1#*/}
 case "$part$of" in *[!0-9]* | "") die "a part is written as 1/2, not \"$1\"" ;; esac

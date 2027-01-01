@@ -5,6 +5,8 @@ import XCTest
 @MainActor
 extension TrailLogTaps {
     func testAShortMenuComesUpLowAtOnceAndARowThatComesLaterLeavesItThere() {
+        throwaway() // TRIAL
+        continueAfterFailure = true // TRIAL: a late reading doesn't keep the rest from being tried
         let app = launched(["-TrailLogRows", "3"], environment: sheetEnvironment)
         expectSheet(isLow: true, in: app, "short-3")
         XCTAssertEqual(menuIsModal(), "yes", "low, and the app behind is not live")
@@ -29,6 +31,8 @@ extension TrailLogTaps {
     }
 
     func testFourRowsAndNoRowsComeUpLow() {
+        throwaway() // TRIAL
+        continueAfterFailure = true // TRIAL: the sheet with no rows is read too
         for arguments in [["-TrailLogRows", "4"], ["-TrailLogNoRows", "YES"]] {
             let app = launched(arguments, environment: sheetEnvironment)
             expectSheet(isLow: true, in: app, "short\(arguments.joined())")
@@ -99,6 +103,7 @@ extension TrailLogTaps {
         openByShake(app)
         let file = NSTemporaryDirectory() + "sheet-top"
         try? FileManager.default.removeItem(atPath: file) // an older answer is no answer
+        try? FileManager.default.removeItem(atPath: file + "-times") // TRIAL
         notify_post("TrailLog.saySheet")
         var answer = ""
         for _ in 1 ... 50 where answer.isEmpty {
@@ -106,6 +111,7 @@ extension TrailLogTaps {
             answer = (try? String(contentsOfFile: file, encoding: .utf8)) ?? ""
         }
         note("sheet-top-\(name)", "first, highest, last, frames, screen: \(answer)")
+        note("sheet-times-\(name)", (try? String(contentsOfFile: file + "-times", encoding: .utf8)) ?? "none") // TRIAL
         picture("sheet-\(name)")
 
         let read = answer.split(separator: " ").compactMap { Double($0) }
