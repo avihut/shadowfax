@@ -192,7 +192,7 @@ public struct ActionRow: View {
                 troubleRow(title, Text(Words.interrupted))
             }
         }
-        // Each view the row can show has its own: a new one says for itself whether it is in sight.
+        // On whatever the row shows. A new view says when it appears and moves.
         .modifier(WhenRead(endings: run.endings) { runs.showed(run) })
         .confirmationDialog(
             Text(asked?.title ?? title),

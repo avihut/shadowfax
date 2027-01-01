@@ -169,10 +169,6 @@ struct CanBeReadTests {
 
         #expect(canBeRead(row, within: space) == isRead)
     }
-
-    @Test func `a row in no menu is read once it has appeared`() {
-        #expect(canBeRead(CGRect(x: 0, y: 0, width: 300, height: 44), within: nil))
-    }
 }
 
 /// A pushed screen's rows are asked by the list below it, whose frame may be from before the sheet was moved.

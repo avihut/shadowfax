@@ -1,10 +1,8 @@
 import SwiftUI
 
 /// Whether enough of a row can be seen for it to have been read: at least half of it inside `space`, and of a row
-/// taller than that, enough to fill half of it. Both are in the window's coordinates. Nil where the row is in no
-/// menu: having appeared is then enough.
-func canBeRead(_ row: CGRect, within space: CGRect?) -> Bool {
-    guard let space else { return true }
+/// taller than that, enough to fill half of it. Both are in the window's coordinates.
+func canBeRead(_ row: CGRect, within space: CGRect) -> Bool {
     let needed = min(row.height, space.height) / 2
     return needed > 0 && min(row.maxY, space.maxY) - max(row.minY, space.minY) >= needed
 }
@@ -57,8 +55,9 @@ struct WhenRead: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onGeometryChange(for: CGRect.self) {
-                $0.frame(in: .global)
+            // A row in no menu is read once it has appeared, so nothing of it is measured.
+            .onGeometryChange(for: CGRect?.self) { [isInMenu = menu != nil] proxy in
+                isInMenu ? proxy.frame(in: .global) : nil
             } action: {
                 row.frame = $0
                 readIfInSight(isMove: true)
