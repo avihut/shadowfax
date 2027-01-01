@@ -55,6 +55,7 @@
         @State private var path: [Int] = []
         /// A file that the system's preview shows.
         @State private var file: URL?
+        @FocusState private var isInWords: Bool
 
         var body: some View {
             NavigationStack(path: $path) {
@@ -107,6 +108,7 @@
                     Text(ReportsWords.prompt)
                 }
                 .lineLimit(3...)
+                .focused($isInWords)
                 .accessibilityIdentifier("composer.words")
                 if composer.hasNothing {
                     Text(ReportsWords.nothingYet)
@@ -154,6 +156,9 @@
 
         private func open(_ item: ReportAssembly.Item) {
             guard let made = item.state.made else { return }
+            // Whoever opens a part has stopped writing. A keyboard left up comes back with the page, and the page has
+            // been seen to leave that one no room: the last parts stayed under it.
+            isInWords = false
             switch made.kind {
             // Where no copy can be made, as on a full phone, the preview names the report's own.
             case .file, .recording: file = (try? composer.assembly.titled(item.id)) ?? made.url
