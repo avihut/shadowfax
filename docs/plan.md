@@ -278,6 +278,7 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.14: in a right-to-left app a line that begins with a Latin word is laid out from the left. The package marks the lines it starts with a name (`Ending.line`, internal to the core; the composer's builder needs it as `package`). It marks no sentence of the app's, such as an error's words on a failed row, and not the copied build text, whose "iOS" line begins in Latin.
 - V1.13: GitHub runs a tag's workflow and `tools/release.sh` as the tagged commit has them, so a tag on a commit that is not on `master` could carry changed ones, with no stop in them. Before anybody else can write to the repo: restrict who makes a tag `X.Y.Z`.
 - V1.13: release tags can't be moved or deleted, so a tag without notes, with a `<!--` left in them, or on a commit that is not on `master`, gets no page from the workflow: the page is made by hand, or the next version number is tagged. A version's notes, `docs/releases/X.Y.Z.md`, land before its tag, with every mark taken out.
+- V1.13: the repository is `shadowfax-swift` now. Never again a repository called `shadowfax` under this account: it would end GitHub's redirect from the old address, by which apps may still name the package.
 
 ## Done
 
