@@ -90,7 +90,9 @@ private extension Composer {
         }
     }
 
+    /// As a reporter does it: once the parts are there to be seen.
     func sendAndWait() async {
+        await making?.value
         send()
         await sending?.value
     }
@@ -110,10 +112,7 @@ struct ComposerTests {
             },
         )
 
-        // At once, so the parts are still to be made: they are waited for.
-        composer.send()
-        #expect(composer.now == "sending")
-        await composer.sending?.value
+        await composer.sendAndWait()
 
         let listing = try #require(bench.destination.reports.first)
         #expect(listing.message == "The map stays grey")
@@ -181,7 +180,35 @@ struct ComposerTests {
         #expect(composer.parts.map(\.title) == ["Note"])
     }
 
-    @Test func `a part that fails while Send waits for it is shown before anything goes`() async throws {
+    @Test func `nothing goes while a part is still being made, since it has not been seen`() async throws {
+        let bench = try Bench()
+        defer { bench.end() }
+        let composer = try bench.composer(words: "w", picture: { onePixel }, attached: "trip 4")
+
+        // Nothing has run yet: both parts are still to be made.
+        #expect(!composer.canSend)
+        composer.send()
+        #expect(composer.now == "writing")
+        #expect(composer.sending == nil)
+
+        await composer.making?.value
+        #expect(composer.canSend)
+        #expect(bench.destination.reports.isEmpty)
+    }
+
+    @Test func `a part that is still being made can be removed, and then the rest goes`() async throws {
+        let bench = try Bench()
+        defer { bench.end() }
+        let composer = try bench.composer(picture: { onePixel }, attached: "trip 4")
+
+        composer.remove(1) // the picture, not yet written
+        await composer.sendAndWait()
+
+        #expect(bench.destination.reports.map { $0.parts.map(\.title) } == [["Details"]])
+        #expect(files(under: bench.folder).allSatisfy { !$0.hasPrefix("shadowfax-screen-") })
+    }
+
+    @Test func `a part that couldn't be made holds nothing back, and is not in the report`() async throws {
         let bench = try Bench()
         defer { bench.end() }
         let missing = bench.scratch.appending(path: "missing.txt")
@@ -191,13 +218,9 @@ struct ComposerTests {
             return draft
         })
 
-        await composer.sendAndWait()
-
-        #expect(composer.now == "writing")
-        #expect(bench.destination.reports.isEmpty)
+        await composer.making?.value
         #expect(composer.parts.map(\.state.isFailed) == [true])
 
-        // It has been seen now, and the report goes without it.
         await composer.sendAndWait()
         #expect(bench.destination.reports.map(\.parts.count) == [0])
     }
@@ -207,6 +230,7 @@ struct ComposerTests {
         defer { bench.end() }
         let composer = try bench.composer(words: "w", collect: note)
 
+        await composer.making?.value
         composer.send()
         composer.stop()
         #expect(composer.now == "writing")
@@ -223,6 +247,7 @@ struct ComposerTests {
         let held = Held()
         bench.destination.answer = { await held.wait() }
 
+        await composer.making?.value
         composer.send()
         await held.asked()
         composer.stop()
@@ -258,6 +283,7 @@ struct ComposerTests {
         kept = composer
         let held = Held()
         bench.destination.answer = { await held.wait() }
+        await composer?.making?.value
         composer?.send()
         await held.asked()
 

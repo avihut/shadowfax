@@ -31,7 +31,7 @@
         }
 
         private func show(_ composer: Composer, environment: EnvironmentValues?) {
-            below = windowScene?.keyWindow
+            below = windowScene.flatMap(AppScreen.front)
             below?.endEditing(true)
             windowLevel = .alert + 1
             tintColor = below?.tintColor

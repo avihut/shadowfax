@@ -39,7 +39,7 @@ final class ReportTaps: XCTestCase {
         remove.tap()
         XCTAssertTrue(remove.waitForNonExistence(timeout: 10))
 
-        element(app, "composer.send").tap()
+        send(app)
         XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 30))
         try readArchive(message: "The map stays grey", titles: ["As captured", "Marked file", "Trip names"])
 
@@ -48,7 +48,7 @@ final class ReportTaps: XCTestCase {
         XCTAssertTrue(element(app, "composer.send").waitForExistence(timeout: 10))
         XCTAssertFalse(element(app, "composer.part.3.open").exists, "what was removed stays removed")
 
-        element(app, "composer.send").tap()
+        send(app)
         XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 30))
         pause() // for the sheet to come to rest
         app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Copy'")).firstMatch.tap()
@@ -125,7 +125,7 @@ final class ReportTaps: XCTestCase {
         openComposer(app)
         XCTAssertTrue(reveal(element(app, "composer.part.2.open"), in: app).waitForExistence(timeout: 20))
 
-        element(app, "composer.send").tap()
+        send(app)
         let stop = element(app, "sending.stop")
         XCTAssertTrue(stop.waitForExistence(timeout: 10))
         picture("composer-sending")
@@ -151,7 +151,7 @@ final class ReportTaps: XCTestCase {
             }
         }
 
-        element(app, "composer.send").tap()
+        send(app)
         let again = element(app, "notSent.tryAgain")
         XCTAssertTrue(again.waitForExistence(timeout: 20))
         picture("composer-not-sent")
@@ -222,6 +222,14 @@ private extension ReportTaps {
         element(app, "menu.report").tap()
         XCTAssertTrue(element(app, "composer.send").waitForExistence(timeout: 20))
         pause() // for the sheet to come to rest, and the parts to be made
+    }
+
+    /// Send is off while a part is still being made.
+    func send(_ app: XCUIApplication) {
+        let send = element(app, "composer.send")
+        let on = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: send)
+        XCTAssertEqual(XCTWaiter.wait(for: [on], timeout: 30), .completed, "every part is made")
+        send.tap()
     }
 
     /// Scrolls the report until `element` can be pressed.

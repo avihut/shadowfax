@@ -114,7 +114,7 @@
                                 Image(systemName: "arrow.up")
                             }
                         }
-                        .disabled(composer.hasNothing)
+                        .disabled(!composer.canSend)
                         .accessibilityIdentifier("composer.send")
                     }
                 }

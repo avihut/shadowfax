@@ -44,6 +44,7 @@ public struct Reports: DebugExtension {
 
     /// Takes the picture of the screen, while the app is still as it was.
     public func menuWillOpen() {
+        held.isUp = true
         held.isLive = held.menu?.isLiveBehindMenu == true
         held.picture = held.stage.take()
     }
@@ -51,6 +52,7 @@ public struct Reports: DebugExtension {
     /// Lets the picture go, and what the row saw of the app's environment. A report that was started has its own
     /// hold on both.
     public func menuDidClose() {
+        held.isUp = false
         held.picture = nil
         held.environment = nil
     }
@@ -67,11 +69,21 @@ public struct Reports: DebugExtension {
         var picture: Picture?
         /// The app stays live behind the menu that is up.
         var isLive = false
+        /// The menu is on the screen, or coming to it.
+        var isUp = false
         /// What the app set, as the row sees it.
-        var environment: EnvironmentValues?
+        fileprivate(set) var environment: EnvironmentValues?
 
         init(stage: ReportStage) {
             self.stage = stage
+        }
+
+        /// What the row sees. It is kept only while the menu is up: a row may be drawn once more on its way out, and
+        /// nothing of the app is to be held by a closed menu.
+        func saw(_ environment: EnvironmentValues) {
+            if isUp {
+                self.environment = environment
+            }
         }
 
         /// The picture for a report started by the row: the one from the opening, unless the app was live behind the
@@ -168,7 +180,7 @@ private struct ReportRow: View {
             }
             .accessibilityIdentifier("menu.report")
             // What the app set for the menu, for the composer to look the same. A transform sees each change.
-            .transformEnvironment(\.self) { held.environment = $0 }
+            .transformEnvironment(\.self) { held.saw($0) }
         }
     }
 }

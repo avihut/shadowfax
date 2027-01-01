@@ -71,6 +71,16 @@ final class Composer {
         }
     }
 
+    /// A part is still being made, so the report can't be seen whole yet.
+    var isMaking: Bool {
+        parts.contains { $0.state.made == nil && !$0.state.isFailed }
+    }
+
+    /// What goes has all been shown, and there is something of it.
+    var canSend: Bool {
+        !isMaking && !hasNothing
+    }
+
     /// No words, and no part that is made or may yet be.
     var hasNothing: Bool {
         words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && parts.allSatisfy(\.state.isFailed)
@@ -104,23 +114,16 @@ final class Composer {
         assembly.remove(id)
     }
 
-    /// Packs what is here now and hands it over. A part that is still being made is waited for.
+    /// Packs what is here now and hands it over. It does nothing while a part is still being made, since every part
+    /// is shown before it goes.
     func send() {
         switch phase {
         case .writing, .notSent: break
         case .sending, .sent: return
         }
-        guard !hasNothing else { return }
+        guard canSend else { return }
         phase = .sending
-        let awaited = Set(parts.filter { $0.state.made == nil && !$0.state.isFailed }.map(\.id))
         sending = Task {
-            await making?.value
-            guard !Task.isCancelled else { return }
-            // One that failed while it was waited for was not seen to: the composer shows it before anything goes.
-            if parts.contains(where: { awaited.contains($0.id) && $0.state.isFailed }) {
-                phase = .writing
-                return
-            }
             do {
                 // Packed anew each time, so that what was removed since the last try is not in it.
                 let report = try await assembly.archive(message: words, kind: .issue)

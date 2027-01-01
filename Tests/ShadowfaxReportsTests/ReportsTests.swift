@@ -1,6 +1,9 @@
 import Foundation
 @testable import Shadowfax
 @testable import ShadowfaxReports
+
+// The one name and no more: all of SwiftUI brings a second `Picture`.
+import struct SwiftUI.EnvironmentValues
 import Testing
 
 /// A picture as the fake screen takes it, so that a test can see whether anything still holds it.
@@ -85,6 +88,23 @@ struct ReportsTests {
 
         #expect(screen.last == nil)
         #expect(screen.opened.isEmpty)
+    }
+
+    @Test func `what the row sees of the app is kept only while the menu is up`() {
+        let reports = Reports(stage: screen.stage)
+        let menu = menu(reports)
+        reports.held.saw(EnvironmentValues())
+        #expect(reports.held.environment == nil)
+
+        menu.open()
+        reports.held.saw(EnvironmentValues())
+        #expect(reports.held.environment != nil)
+
+        menu.closed()
+        #expect(reports.held.environment == nil)
+        // The row, drawn once more on its way out.
+        reports.held.saw(EnvironmentValues())
+        #expect(reports.held.environment == nil)
     }
 
     @Test(arguments: [InstallKind.appStore, nil])

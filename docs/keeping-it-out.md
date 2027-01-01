@@ -167,7 +167,7 @@ Each further product you use has its own object file, named after it, and its ow
           OTHER_LDFLAGS: $(inherited) $(BUILT_PRODUCTS_DIR)/Shadowfax.o $(BUILT_PRODUCTS_DIR)/ShadowfaxDiagnostics.o
 ```
 
-Reporting is added the same way: the product `ShadowfaxReports` with `link: false`, and `$(BUILT_PRODUCTS_DIR)/ShadowfaxReports.o` beside the others.
+Reporting is added the same way: the product `ShadowfaxReports` with `link: false`, and `"$(BUILT_PRODUCTS_DIR)/ShadowfaxReports.o"` beside the others.
 
 In Xcode, add each product under **Target Dependencies**, and each object file to **Other Linker Flags**. In the ways 1 and 3, an app simply adds the further product to the target that links the package.
 
