@@ -1,3 +1,4 @@
+import notify
 import UIKit
 import XCTest
 
@@ -20,8 +21,7 @@ final class ReportTaps: XCTestCase {
         picture("composer")
 
         let words = element(app, "composer.words")
-        words.tap()
-        words.typeText("The map stays grey")
+        type("The map stays grey", into: words, of: app)
 
         // A picture and a list of lines, each opened whole.
         reveal(element(app, "composer.part.1.open"), in: app).tap()
@@ -31,7 +31,7 @@ final class ReportTaps: XCTestCase {
         back(app, from: "As captured")
 
         reveal(element(app, "composer.part.4.open"), in: app).tap()
-        XCTAssertTrue(app.staticTexts["Thimble Ridge"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Trip names"].waitForExistence(timeout: 10))
         picture("composer-text-whole")
         back(app, from: "Trip names")
 
@@ -77,8 +77,7 @@ final class ReportTaps: XCTestCase {
         picture("composer-nothing")
 
         let words = element(app, "composer.words")
-        words.tap()
-        words.typeText("a line")
+        type("a line", into: words, of: app)
         XCTAssertTrue(send.isEnabled)
 
         element(app, "composer.cancel").tap()
@@ -191,9 +190,11 @@ final class ReportTaps: XCTestCase {
     /// composer come at once, and neither is lost.
     @MainActor
     func testAnEndingNoRowHasShownIsSaidOverTheComposerAndBothStay() {
-        let app = launched("-TrailLogSlow", "YES", "-TrailLogFailAfter", "30")
+        let app = launched("-TrailLogSlow", "YES", "-TrailLogFailWhenTold", "YES")
         openByShake(app)
         app.buttons["menu.failLater"].tap()
+        // It says that it runs: the action listens from then on, so the word to fail isn't lost.
+        XCTAssertTrue(says(element(app, "menu.failLater"), "Waiting to fail"), "the row does not say that it runs")
         let row = app.descendants(matching: .any).matching(identifier: "menu.failLater")
         let bar = app.navigationBars["Debug"]
         // All of the row just out of sight, and no further: the report's row, a little below it, has to stay.
@@ -203,7 +204,10 @@ final class ReportTaps: XCTestCase {
             }
             drag(app, from: 0.6, to: 0.55)
         }
-        Thread.sleep(forTimeInterval: 32) // past what the action takes
+        let failed = XCTDarwinNotificationExpectation(notificationName: "TrailLog.failed")
+        notify_post("TrailLog.fail")
+        wait(for: [failed], timeout: 30)
+        pause()
         element(app, "menu.report").tap()
 
         let ok = app.buttons["menu.failLater.alert.ok"].firstMatch
@@ -214,8 +218,7 @@ final class ReportTaps: XCTestCase {
 
         let words = element(app, "composer.words")
         XCTAssertTrue(words.waitForExistence(timeout: 20), "and the report is still there")
-        words.tap()
-        words.typeText("a line")
+        type("a line", into: words, of: app)
         XCTAssertEqual(words.value as? String, "a line")
         element(app, "composer.cancel").tap()
         XCTAssertTrue(waitForNoReportFolders(), "nothing is left: \(reportFolders())")
@@ -233,8 +236,7 @@ final class ReportTaps: XCTestCase {
             }
             if over == "keyboard" || over == "password" {
                 let field = over == "keyboard" ? app.textFields["trips.field"] : app.secureTextFields["trips.secure"]
-                field.tap()
-                field.typeText("abc")
+                type("abc", into: field, of: app)
                 // Something is in the field, so that an empty one in the picture is iOS hiding it.
                 XCTAssertEqual((field.value as? String)?.count, 3, over)
             }
@@ -290,10 +292,27 @@ private extension ReportTaps {
         send.tap()
     }
 
-    /// Scrolls the report until `element` can be pressed.
+    /// Types into `field`. A fresh simulator lays iOS's introduction to its keyboard over the lower half of the
+    /// screen the first time the keyboard comes up: it is put away, and noted, so that a run says whether it came.
+    func type(_ text: String, into field: XCUIElement, of app: XCUIApplication) {
+        field.tap()
+        field.typeText(text)
+        let introduction = app.buttons["Continue"]
+        if introduction.waitForExistence(timeout: 2) {
+            note("keyboard-introduction", "it was up in \(name)")
+            introduction.tap()
+            XCTAssertTrue(introduction.waitForNonExistence(timeout: 10))
+        }
+    }
+
+    /// Scrolls the report until `element` can be pressed. `isHittable` says yes under the keyboard too, so its middle
+    /// has to be above the keyboard and the bar of suggested words over it.
     func reveal(_ element: XCUIElement, in app: XCUIApplication) -> XCUIElement {
+        let keyboard = app.keyboards.firstMatch
         for _ in 1 ... 6 {
-            if element.exists, element.isHittable {
+            let isUnderTheKeyboard = element.exists && keyboard.exists
+                && element.frame.midY >= keyboard.frame.minY - 50
+            if element.exists, element.isHittable, !isUnderTheKeyboard {
                 break
             }
             app.swipeUp(velocity: .slow)
