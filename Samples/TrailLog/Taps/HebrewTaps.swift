@@ -159,8 +159,7 @@ extension HebrewTaps {
         XCTAssertTrue(send.waitForExistence(timeout: 20))
         pause() // for the sheet to come to rest, and the parts to be made
         XCTAssertTrue(app.navigationBars["דיווח חדש"].exists)
-        let title = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'המסך כפי שצולם'")).firstMatch
-        XCTAssertTrue(title.exists, "the picture's title")
+        XCTAssertTrue(app.staticTexts["המסך כפי שצולם"].exists, "the picture's title, with no marks for VoiceOver")
         picture("hebrew-composer")
 
         let footer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'דגם המכשיר ('")).firstMatch

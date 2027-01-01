@@ -52,7 +52,7 @@ extension ReportTaps {
             putAwayTheKeyboardIntroduction(app)
             let isUnderTheKeyboard = element.exists && keyboard.exists
                 && element.frame.midY >= keyboard.frame.minY - 50
-            if element.exists, element.isHittable, !isUnderTheKeyboard {
+            if isClear(element, in: app), !isUnderTheKeyboard {
                 return element
             }
             if element.exists, element.frame.midY < app.navigationBars["New report"].frame.maxY {
