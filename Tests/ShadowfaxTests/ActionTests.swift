@@ -264,8 +264,22 @@ struct RunningNoteTests {
 
         #expect(runs["menu.export"].phase.name == "interrupted")
         #expect(runs["menu.reset"].phase.name == "idle")
+        runs.showed(runs["menu.export"])
+        runs.showed(runs["menu.export"])
         #expect(written == nil)
         #expect(ActionRuns(note: RunningNote(kept: kept))["menu.export"].phase.name == "idle")
+    }
+
+    @Test func `what no row has shown is said again at the next launch`() {
+        kept.set(["menu.export"], for: "running")
+        let runs = ActionRuns(note: RunningNote(kept: kept))
+
+        // Another row asks first, and the one that was cut off is asked for and never on the screen.
+        _ = runs["menu.reset"]
+        _ = runs["menu.export"]
+
+        #expect(written == ["menu.export"])
+        #expect(ActionRuns(note: RunningNote(kept: kept))["menu.export"].phase.name == "interrupted")
     }
 
     @Test func `what was left is read before another run is written`() async {
