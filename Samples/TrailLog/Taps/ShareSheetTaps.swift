@@ -137,8 +137,18 @@ extension TrailLogTaps {
     }
 
     private func saveThere(_ app: XCUIApplication) {
-        button(app, saying: "Save").tap()
-        XCTAssertTrue(app.otherElements["ActivityListView"].waitForNonExistence(timeout: 30))
+        let save = button(app, saying: "Save")
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 30), "Save to Files is still up")
+        closeShareSheetIfItStayed(app)
+    }
+
+    /// The share sheet may go by itself after an action, and if it hasn't, the person closes it.
+    private func closeShareSheetIfItStayed(_ app: XCUIApplication) {
+        pause()
+        if app.otherElements["ActivityListView"].exists {
+            closeShareSheet(app)
+        }
         pause()
     }
 
@@ -146,10 +156,7 @@ extension TrailLogTaps {
     private func backOutOfSavingToFiles(_ app: XCUIApplication) {
         chooseSaveToFiles(app)
         cancelThere(app)
-        if app.otherElements["ActivityListView"].waitForExistence(timeout: 5) {
-            closeShareSheet(app)
-        }
-        pause()
+        closeShareSheetIfItStayed(app)
     }
 
     /// What `trips.fileNow` says of the file, asked for a while: the Files app copies it in its own time.
