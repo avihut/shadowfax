@@ -15,9 +15,15 @@ die() {
     echo "taps: $*" >&2
     exit 1
 }
-# TRIAL: `close` is the one test that reads what the menu did as it closed.
-if [ "$1" = close ]; then
-    echo "-only-testing:TrailLogTaps/ParityTaps/testTheMenuClosesAndThenTheAppStartsItsScreensOver"
+# TRIAL: `share` is the share sheet after a back-out, three ways, and close and then the steps, ten times.
+if [ "$1" = share ]; then
+    for test in testTheAppTakesATapAfterABackOutFromARowsShareSheet \
+        testTheAppTakesATapAfterABackOutFromAnEndingSaidOverIt \
+        testTrialRowWithTheHandlerSetAgain testTrialEndingWithTheHandlerSetAgain \
+        testTrialRowWithTheHandlerSetLater testTrialEndingWithTheHandlerSetLater \
+        testCloseThenTheStepsRunOnceTenTimesInARow; do
+        echo "-only-testing:TrailLogTaps/TrailLogTaps/$test"
+    done
     exit 0
 fi
 part=${1%/*}

@@ -26,6 +26,7 @@ import Foundation
             root.view.backgroundColor = .clear
             rootViewController = root
             makeKeyAndVisible()
+            TrialLog.add("a window of ours is made")
         }
 
         @available(*, unavailable)
@@ -34,6 +35,7 @@ import Foundation
         }
 
         func remove() {
+            TrialLog.add("our window goes")
             isHidden = true
             rootViewController = nil
             below?.makeKey()
@@ -44,6 +46,7 @@ import Foundation
 /// The system's share sheet for one file, over whatever is up.
 @MainActor
 enum ShareSheet {
+    // swiftlint:disable function_body_length
     /// False when there is nothing to show it from, or no file.
     ///
     /// - Parameter closed: Run when the sheet is gone, whether or not anything was done with the file.
@@ -54,13 +57,44 @@ enum ShareSheet {
                   let window = OverWindow.make(root: root)
             else { return false }
             let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
-            sheet.completionWithItemsHandler = { [weak sheet] activity, completed, _, _ in
+            // TRIAL: 0.1.1's handler, written down. With TRIAL_SHARE "again" it sets itself again after a back-out,
+            // in the same turn; with "later", in the next one.
+            let way = ProcessInfo.processInfo.environment["TRIAL_SHARE"] ?? "as 0.1.1"
+            weak var shown = sheet
+            func heard(_ activity: UIActivity.ActivityType?, _ completed: Bool, _ error: (any Error)?) {
+                let isUp = shown?.presentingViewController != nil
+                TrialLog.add(
+                    "handler (\(way)): activity \(activity?.rawValue ?? "nil") completed \(completed) "
+                        + "sheet still up \(isUp) beingDismissed \(shown?.isBeingDismissed == true) "
+                        + "error \(error?.localizedDescription ?? "none")",
+                )
+                Task { @MainActor in
+                    TrialLog.add(
+                        "  a turn later: handler \(shown?.completionWithItemsHandler == nil ? "nil" : "set"), "
+                            + "sheet still up \(shown?.presentingViewController != nil)",
+                    )
+                }
                 // Backing out of a chosen action leaves the sheet up.
-                if !completed, activity != nil, sheet?.presentingViewController != nil {
+                if !completed, activity != nil, isUp {
+                    if way == "again" {
+                        shown?.completionWithItemsHandler = { activity, completed, _, error in
+                            heard(activity, completed, error)
+                        }
+                    } else if way == "later" {
+                        Task { @MainActor in
+                            shown?.completionWithItemsHandler = { activity, completed, _, error in
+                                heard(activity, completed, error)
+                            }
+                        }
+                    }
                     return
                 }
+                TrialLog.add("closed() runs")
                 closed()
                 window.remove()
+            }
+            sheet.completionWithItemsHandler = { activity, completed, _, error in
+                heard(activity, completed, error)
             }
             // An iPad shows it as a popover, which needs a place to point from.
             sheet.popoverPresentationController?.sourceView = root.view
@@ -74,6 +108,7 @@ enum ShareSheet {
             return false
         #endif
     }
+    // swiftlint:enable function_body_length
 }
 
 /// An ending, said over the app when the menu that would show it is gone.
