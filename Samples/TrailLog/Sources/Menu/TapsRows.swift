@@ -8,7 +8,22 @@
 
     /// An extension of the app's own. Without one of its launch arguments it shows nothing.
     struct TapsRows: DebugExtension {
+        /// The menu these rows are in, for the row that closes it.
+        private weak static var menu: Shadowfax?
+
+        func attach(to menu: Shadowfax) {
+            Self.menu = menu
+        }
+
         var rows: some View {
+            if TapsHearing.asked != nil {
+                Button("Take the focus") { TapsEar.current?.becomeFirstResponder() }
+                    .accessibilityIdentifier("menu.takeFocus")
+                Button("Close, then take the focus") {
+                    Self.menu?.close { TapsEar.current?.becomeFirstResponder() }
+                }
+                .accessibilityIdentifier("menu.closeAndTakeFocus")
+            }
             if TapsSetup.hasData {
                 TapsDataRow()
             }
