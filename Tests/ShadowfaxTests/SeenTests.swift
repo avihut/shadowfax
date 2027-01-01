@@ -189,7 +189,7 @@ struct MenuPlaceTests {
         place.bar = 70
         place.sheet = CGRect(x: 0, y: sheetTop, width: 402, height: 874 - sheetTop)
 
-        #expect(place.space.minY == top)
+        #expect(place.space.minY == CGFloat(top))
         #expect(place.space.maxY == 840)
     }
 }
@@ -246,6 +246,12 @@ struct MenuPlaceTests {
             settle()
             #expect(run.isSeen)
         }
+    }
+
+    /// A suite of its own: a row of the same run on any other screen would read the ending.
+    @MainActor
+    struct RowInMenuSeenTests {
+        private let runs = ActionRuns(note: RunningNote(kept: emptyKept()))
 
         /// In the menu, what counts is where the row and the list lie at the moment it is asked, and the list moves
         /// without the row.
