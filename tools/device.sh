@@ -32,18 +32,24 @@ app=$(setting TARGET_BUILD_DIR)/$(setting WRAPPER_NAME)
 list=$(mktemp -t shadowfax-devices)
 trap 'rm -f "$list"' EXIT
 xcrun devicectl list devices --timeout 15 --quiet --json-output "$list" >/dev/null 2>&1 || true
+# A name can come in either of Unicode's forms, an ü as one letter or as u and its two dots, typed as much as pasted,
+# and jq tells them apart: the name asked for and the list's names are compared in one form. Shown is the phone's own.
+nfc() { perl -CSD -MUnicode::Normalize -pe '$_ = NFC($_)'; }
+# On a line of its own, so that a failure stops here: an empty name would take any iPhone.
+wanted=$(printf %s "$name" | nfc)
 # A simulator and an iPad are on the list too. A phone on a cable has no tunnel until something uses it, so only
 # "unavailable" means that it can't be reached. A name as iOS gives it, "Ann’s iPhone", is typed with a plain '.
 # shortcut: Xcode 27.3's devicectl calls these three dictionaries deprecated. Once they are gone no iPhone is found:
 # read its `properties` then.
-phones=$(jq -c --arg name "$name" 'def plain: gsub("\u2019"; "\u0027");
-    [.result.devices[]?
+phones=$(jq -c --arg name "$wanted" --slurpfile nfc <(nfc <"$list") 'def plain: gsub("\u2019"; "\u0027");
+    [[.result.devices, $nfc[0].result.devices] | transpose[]
+    | (.[1].deviceProperties.name // "(no name)" | plain) as $same | .[0]
     | select(.hardwareProperties.deviceType == "iPhone" and .hardwareProperties.reality == "physical")
     | select(.connectionProperties.pairingState == "paired" and .connectionProperties.tunnelState != "unavailable")
+    | select($name == "" or $same == ($name | plain))
     | {id: .identifier, udid: .hardwareProperties.udid, name: (.deviceProperties.name // "(no name)"),
        ids: [.identifier, .hardwareProperties.udid, (.hardwareProperties.udid | strings | gsub("-"; "")),
-             .hardwareProperties.ecid, .hardwareProperties.serialNumber]}
-    | select($name == "" or (.name | plain) == ($name | plain))]' "$list" 2>/dev/null) || phones=
+             .hardwareProperties.ecid, .hardwareProperties.serialNumber]}]' "$list" 2>/dev/null) || phones=
 [ -n "$phones" ] || phones='[]' # no list, or an empty one
 case $(jq length <<<"$phones") in
 0) die "found no connected iPhone${name:+ named \"$name\"}: plug it in, unlock it, and trust this Mac" ;;

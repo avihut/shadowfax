@@ -180,6 +180,8 @@
             ([ann, old], "Ann's iPhone", "PHONE-1", "Ann’s iPhone"),
             ([ann, old], "Bo's \"Überphone\"", "PHONE-2", "Bo's \"Überphone\""),
             ([device("PHONE-3", nil)], "", "PHONE-3", "(no name)"),
+            // The list's name with its dots apart, which Process does to the one asked for.
+            ([ann, device("PHONE-4", "Zoe\u{308}")], "Zoë", "PHONE-4", "Zoë"),
         ])
         func `the iPhone taken is the one said`(phones: [String], phone: String, id: String, name: String) throws {
             let ran = try Ran(phones, phone: phone)
