@@ -9,7 +9,7 @@ extension ReportTaps {
         element(app, "menu.report").tap()
         XCTAssertTrue(element(app, "composer.send").waitForExistence(timeout: 20))
         pause() // for the sheet to come to rest, and the parts to be made
-        checkThePictureIsNotOneColour(app)
+        checkThePicture(app)
     }
 
     /// Send is off while a part is still being made.

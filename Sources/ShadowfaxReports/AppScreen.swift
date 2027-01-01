@@ -63,12 +63,17 @@
         /// A picture of the screen's size, with each of the app's windows drawn into it by `draw`, lowest first.
         private static func drawn(_ scene: UIWindowScene, _ draw: (UIWindow) -> Void) -> UIImage {
             let windows = windows(of: scene)
-            // No transparency and eight bits a colour: left to itself the renderer takes sixteen on a wide screen,
-            // twice the memory to fill while the menu waits.
+            // Eight bits a colour: left to itself the renderer takes sixteen on a wide screen, twice the memory to fill
+            // while the menu waits.
             let format = UIGraphicsImageRendererFormat(for: scene.traitCollection)
-            format.opaque = true
+            // Not an opaque one: a see-through window over the app's, such as the keyboard's effects have, then draws
+            // black over everything. It is filled black first instead, so that every pixel is opaque.
+            format.opaque = false
             format.preferredRange = .standard
-            return UIGraphicsImageRenderer(bounds: scene.screen.bounds, format: format).image { _ in
+            let bounds = scene.screen.bounds
+            return UIGraphicsImageRenderer(bounds: bounds, format: format).image { context in
+                UIColor.black.setFill()
+                context.fill(bounds)
                 windows.forEach(draw)
             }
         }

@@ -125,9 +125,9 @@ extension XCTestCase {
     }
 
     /// Reads the report's own copy of the picture, once every part is made. A drawing that failed is one colour all
-    /// over, which no screen of Trail Log is.
+    /// over, which no screen of Trail Log is, and a screen has no pixel that is see-through.
     @MainActor
-    func checkThePictureIsNotOneColour(_ app: XCUIApplication) {
+    func checkThePicture(_ app: XCUIApplication) {
         let send = element(app, "composer.send")
         XCTAssertTrue(holds(NSPredicate(format: "isEnabled == true"), of: send, within: 30), "every part is made")
         let pictures = reportFolders().flatMap { folder in
@@ -144,9 +144,11 @@ extension XCTestCase {
             CGContext(
                 data: bytes.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
                 bytesPerRow: image.width * 4, space: CGColorSpaceCreateDeviceRGB(),
-                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue,
             )?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
         }
         XCTAssertFalse(pixels.allSatisfy { $0 == pixels.first }, "the picture is one colour all over")
+        // The fourth byte of a pixel, and so the highest of its number, is how opaque it is.
+        XCTAssertTrue(pixels.allSatisfy { $0 >> 24 == 0xFF }, "some of the picture is see-through")
     }
 }

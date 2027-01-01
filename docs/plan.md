@@ -286,10 +286,12 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.13: the repository is `shadowfax-swift` now. Never again a repository called `shadowfax` under this account: it would end GitHub's redirect from the old address, by which apps may still name the package.
 - V2.2: the composer shows no offered part and has no way to ask for one, so `offer` puts nothing in a report until V2.4.
 - V2.2: a report from the app's code doesn't get what the app set on the menu (`.tint` on the view, `.around`, its environment), only the window's tint and light or dark.
-- V2.2: after an action is picked in the share sheet and backed out of, the sheet may go without a word, and the composer says “Sending” until Stop.
+- V2.2: after an action is picked in the share sheet and backed out of, the sheet may go without a word, and the composer says “Sending” until Stop. A swipe down then closes it, and the report is gone.
 - V2.2: the system's zip can't be stopped: a large one goes on after the composer closed, and is then deleted.
 - V2.2: every report is `kind` “issue” with no cause: nothing says yet what set it off.
 - V2.2: the picture of the screen has no keyboard, only the empty place for it: iOS draws the keyboard in a window of its own, which no public interface hands to the app.
+- V1.15, MenuWindow.swift: a menu that a button of the app's closes, while the app is live behind it and its window has the key, hands the focus back to nobody.
+- V1.15, MenuWindow.swift: a view that brings no keyboard gets nothing back either where the app put up a sheet meanwhile, though nothing would lie over the sheet.
 
 ## Done
 

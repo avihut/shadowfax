@@ -9,6 +9,7 @@
         /// The one that is up. It holds itself here, and nothing holds it once it has closed.
         private(set) static var current: ReportWindow?
         private weak var below: UIWindow?
+        private weak var composer: Composer?
 
         static func open(_ menu: Shadowfax, _ request: ReportRequest) {
             // A second report asked for while the first was on its way finds it here.
@@ -33,6 +34,7 @@
         private func show(_ composer: Composer, environment: EnvironmentValues?) {
             below = windowScene.flatMap(AppScreen.front)
             below?.endEditing(true)
+            self.composer = composer
             windowLevel = .alert + 1
             tintColor = below?.tintColor
             accessibilityViewIsModal = true
@@ -65,7 +67,8 @@
         }
 
         // shortcut: after an action is picked and backed out of, the sheet may go without a word. The composer then
-        // says "Sending" until Stop is tapped. The real thing notices that the sheet is gone.
+        // says "Sending" until Stop is tapped, and a swipe down closes it, report and all. The real thing notices that
+        // the sheet is gone.
 
         /// The system's share sheet for the archive, over the composer. True only when the system says that it was
         /// completed.
@@ -82,6 +85,9 @@
             )
             sheet.popoverPresentationController?.permittedArrowDirections = []
             let answer = Answer()
+            // The composer's half sheet would keep a tap above it from closing the share sheet.
+            composer?.isCovered = true
+            defer { composer?.isCovered = false }
             sheet.completionWithItemsHandler = { [weak sheet] activity, completed, _, error in
                 // Backing out of a chosen action leaves the sheet up: it isn't over.
                 if !completed, activity != nil, sheet?.presentingViewController != nil {

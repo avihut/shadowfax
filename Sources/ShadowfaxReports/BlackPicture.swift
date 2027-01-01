@@ -1,8 +1,8 @@
 import CoreGraphics
 
 /// Whether every pixel of a picture is black, which is what the renderer starts from and what a drawing that failed
-/// leaves: seen on iOS 18, where a second window over the app's made the whole picture black. A picture of any other
-/// single colour is a screen of that colour.
+/// leaves: a see-through window over the app's, drawn into an opaque context, made the whole picture black. A picture
+/// of any other single colour is a screen of that colour.
 ///
 /// It reads the picture whole only when it is black, and otherwise as far as the first pixel that isn't.
 func isAllBlack(_ image: CGImage) -> Bool {

@@ -307,6 +307,14 @@ struct ComposerTests {
         composer.words = "a line"
         #expect(!composer.maySwipeAway)
 
+        // A share sheet that is up takes the swipes and the taps itself, and must get them.
+        await composer.making?.value
+        composer.send()
+        #expect(!composer.maySwipeAway)
+        composer.isCovered = true
+        #expect(composer.maySwipeAway)
+        composer.isCovered = false
+
         await composer.sendAndWait()
         #expect(composer.maySwipeAway)
     }

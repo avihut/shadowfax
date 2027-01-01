@@ -46,7 +46,7 @@ Each entry of `parts`:
 
 | Field | Type | May be missing | What it is |
 | --- | --- | --- | --- |
-| `title` | string | No | What the part is called, as the reporter saw it. Any text: it may be empty, repeat another or hold line breaks |
+| `title` | string | No | What the part is called. The reporter may have seen it under another name, in their own language, which the report doesn't hold. Any text: it may be empty, repeat another or hold line breaks |
 | `kind` | string | No | `picture`, `recording`, `file`, `text` or `values` |
 | `file` | string | No | Where the part is, from the report's folder: `parts/…` |
 | `size` | number | No | The file's size in bytes |
