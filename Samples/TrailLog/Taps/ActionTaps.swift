@@ -203,9 +203,15 @@ extension TrailLogTaps {
         let sheet = app.otherElements["ActivityListView"]
         XCTAssertTrue(sheet.waitForExistence(timeout: 20))
         pause() // for the sheet to come to rest
-        // It comes as a floating panel with no close button: a tap outside it closes it.
-        let outside = app.otherElements["PopoverDismissRegion"]
-        outside.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+        if #available(iOS 26, *) {
+            // It comes as a floating panel with no close button: a tap outside it closes it.
+            let outside = app.otherElements["PopoverDismissRegion"]
+            outside.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+        } else {
+            // It has a close button of its own. The menu's says "Close" too, and is not it.
+            let notTheMenus = NSPredicate(format: "label == 'Close' AND identifier != 'menu.close'")
+            app.buttons.matching(notTheMenus).firstMatch.tap()
+        }
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 20))
     }
 }

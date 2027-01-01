@@ -12,6 +12,11 @@ enum Words {
         LocalizedStringResource("Debug", table: table)
     }
 
+    /// The menu's close button, on an iOS before 26.
+    static var close: LocalizedStringResource {
+        LocalizedStringResource("Close", table: table)
+    }
+
     static var noRows: LocalizedStringResource {
         LocalizedStringResource("No rows yet", table: table)
     }

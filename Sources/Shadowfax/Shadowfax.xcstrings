@@ -9,6 +9,10 @@
       "comment" : "The heading over the version, build, model and iOS.",
       "extractionState" : "manual"
     },
+    "Close" : {
+      "comment" : "The menu's close button, on an iOS before 26.",
+      "extractionState" : "manual"
+    },
     "Copied" : {
       "comment" : "In place of the Copy row's words for a moment, and said by VoiceOver.",
       "extractionState" : "manual"

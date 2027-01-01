@@ -177,7 +177,7 @@
             }
             if Self.countsLeftovers {
                 Button("Left: \(left)") { left = TapsLeftovers.count }
-                    .buttonStyle(.glass)
+                    .trailButtons()
                     .padding()
                     .accessibilityIdentifier("trips.countLeft")
             }
@@ -197,7 +197,7 @@
                     .accessibilityLabel(Text(verbatim: stalls))
                     .accessibilityIdentifier("trips.stalls")
                 }
-                .buttonStyle(.glass)
+                .trailButtons()
                 .padding()
             }
             if Self.hasMends {
@@ -288,7 +288,7 @@
                         withAnimation(.linear(duration: 4)) { isAcross = true }
                     }
                 }
-                .buttonStyle(.glass)
+                .trailButtons()
                 .accessibilityIdentifier("trips.glide")
                 Color.white
                     .frame(width: 220, height: 20)

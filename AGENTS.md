@@ -11,7 +11,7 @@ The design came first and is the spec. Build what it says. Where it is silent, t
 
 ## The stack
 
-- Swift 6 with strict concurrency, SwiftUI, iOS 26. No third-party dependency goes in without the lead's word.
+- Swift 6 with strict concurrency, SwiftUI, iOS 18. No third-party dependency goes in without the lead's word.
 - One Swift package with a product per part, so an app carries only what it uses: `Shadowfax` (the menu, triggers, rows), `ShadowfaxReports`, `ShadowfaxDiagnostics`, and one small product for each outside system. The core depends on Apple's frameworks only. Reports and Diagnostics depend on the core and not on each other.
 - Logic that is not a screen builds and is tested on macOS, with no simulator.
 - The sample app, Trail Log, lives in `Samples/TrailLog`. An XcodeGen `project.yml` writes its Xcode project.

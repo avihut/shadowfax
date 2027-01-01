@@ -12,6 +12,18 @@
         }
     }
 
+    extension View {
+        /// The glass buttons of iOS 26, and before that the system's bordered ones.
+        @ViewBuilder
+        func trailButtons() -> some View {
+            if #available(iOS 26, *) {
+                buttonStyle(.glass)
+            } else {
+                buttonStyle(.bordered)
+            }
+        }
+    }
+
     /// The menu is built here, at the root, with the store in hand.
     private struct TrailLogMenu: ViewModifier {
         let store: TripStore
@@ -59,7 +71,7 @@
                             .accessibilityIdentifier("trips.openMenu")
                     }
                     .labelStyle(.iconOnly)
-                    .buttonStyle(.glass)
+                    .trailButtons()
                     .controlSize(.large)
                     .padding()
                 }
@@ -132,7 +144,7 @@
                 }
                 .accessibilityIdentifier("trips.shared")
             }
-            .buttonStyle(.glass)
+            .trailButtons()
         }
 
         private func share(_ file: URL, removing: Bool) {
