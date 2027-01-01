@@ -49,7 +49,9 @@ extension ParityTaps {
     /// the screen: scrolled just out of sight, under a pushed screen, or in sight all along.
     func testAnEndingOfARowOutOfSightIsSaidWhenTheMenuCloses() {
         for way in ["scrolled away", "under a pushed screen", "in sight"] {
-            let app = launched("-TrailLogSlow", "YES")
+            // The drags take time of their own, and on a slow Mac more than the 8 seconds.
+            let seconds = way == "scrolled away" ? 30 : 8
+            let app = launched("-TrailLogSlow", "YES", "-TrailLogFailAfter", "\(seconds)")
             openByShake(app)
             app.buttons["menu.failLater"].tap()
             if way == "scrolled away" {
@@ -60,11 +62,15 @@ extension ParityTaps {
                     }
                     drag(app, from: 0.6, to: 0.5)
                 }
+                // The row is more than one element and only the first is asked, and the list reaches up under the
+                // see-through bar: two more, until none of the row is in sight.
+                drag(app, from: 0.6, to: 0.5)
+                drag(app, from: 0.6, to: 0.5)
             } else if way == "under a pushed screen" {
                 app.buttons["menu.tripTotals"].tap()
                 XCTAssertTrue(app.navigationBars["Trip totals"].waitForExistence(timeout: 5))
             }
-            Thread.sleep(forTimeInterval: 10) // past the 8 seconds the action takes
+            Thread.sleep(forTimeInterval: Double(seconds) + 2) // past what the action takes
 
             if way == "under a pushed screen" {
                 // There is no close button on the screen: the sheet is pulled down and away.

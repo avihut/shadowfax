@@ -84,7 +84,7 @@ extension ParityTaps {
     }
 
     /// The switches are kept across a launch: the screens follow one, and every window the other, the menu's own too,
-    /// which opens later. One reset puts both back.
+    /// which opens later.
     func testKeptSwitchesLastAcrossALaunch() {
         turnSlowAnimationsOffShouldThisFail()
         let arguments = ["-openDebugMenu", "YES", "-TrailLogSpeeds", "YES"]

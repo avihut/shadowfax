@@ -157,10 +157,14 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.8, `Actions/OverTheApp.swift:59`, due before the owner's two apps adopt: after an action is chosen in the share sheet and backed out of, as with Mail or Save to Files, a second call when the sheet closes is counted on. If it doesn't come, a file isn't removed and a clear window may stay over the app and take every touch. Not tried.
 - V1.8, `Actions/OverTheApp.swift:62`, due before the owner's two apps adopt, on an iPhone: a file to be removed goes as soon as the sheet says it is done. A large one by AirDrop or Save to Files is untried.
 - V1.8, `Actions/OverTheApp.swift:13`, in the production pass: any scene in front is taken. On an iPad with two windows, or with a scene of the app's on an external display, the sheet or the alert can come up in the other one.
-- V1.8, `Actions/ActionRuns.swift:179` and `:237`, in the production pass: an iPad window closed with the menu up leaves `close` set, so later endings are not said over the app, and an error that closes the menu waits for good.
+- V1.8, `Actions/ActionRuns.swift:208` and `:290`, in the production pass: an iPad window closed with the menu up leaves `close` set, so later endings are not said over the app, and an error that closes the menu waits for good. A run whose ending no row has shown is then held for good too, by what would say it (`unsaid`, `:34`).
 - V1.6, `MenuWindow.swift`, due before 0.1.0: try VoiceOver on an iPhone behind an ordinary menu, a low live one, the same at full height, and under a question; and whether it needs the notifications that went out. The menu tells iOS that it alone is to be read wherever the app takes no touches; not tried with VoiceOver. The tap test finds the app's rows behind every menu, so it can't say.
-- V1.6, `MenuWindow.swift`, `isLeaving`, in the production pass: false for a moment at each end of a closing by the person, after the press on Close and before iOS begins, and after the sheet is gone and before `onDismiss`. An ending in one of those moments is not said over the app. If its row was not drawn, it shows at the next opening.
+- V1.6, `MenuWindow.swift`, `isLeaving`, in the production pass: false for a moment at each end of a closing by the person, after the press on Close and before iOS begins, and after the sheet is gone and before `onDismiss`. A row drawn in one of those moments counts as seen: its ending is not said over the app and is gone at the next opening.
 - V1.6, `tools/reasons.sh:66`, in the production pass: `boolForKey:` and its like belong to iCloud's key-value store too, so code that uses that one would be named as `UserDefaults`. A false alarm, never a miss.
+- V1.7, `Rows/ActionRow.swift:198`: a row under a sheet of another row's counts as on the screen, since the sheet sets off no `onDisappear`. An ending that comes then, with the menu closed from that sheet, is not said, and the row is as usual at the next opening. It was so before V1.7.
+- V1.7, `Shadowfax.swift:113`: a close that an action asks for from a callback, `DispatchQueue.main.async` too, or from a `Task.detached` isn't known as its own, so the row keeps its check mark at the next opening.
+- V1.7, `Actions/ActionRuns.swift:166`: the id of a cut-off row that a later version of the app no longer has stays in `kept.json` for good. Harmless, unless the id comes back: its row then says that the app closed on it.
+- V1.7, `Actions/ActionRuns.swift:123`: an ending with a URL that isn't a file's is told “The file is gone”. Only an app's mistake gets there.
 
 ## Found while building
 
@@ -226,6 +230,8 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.6: `Shake(unless:)` can't hold the shake off on a screen that is itself a sheet or a cover: whatever is presented over the app's root counts as lying over the screen.
 - V1.6: slow animations slows what goes by a window layer's speed, such as sheets and pushes. A view moved by `withAnimation` keeps its speed (iOS 27.2, simulator, one kind of animation in one test). Whatever is drawn frame by frame is to be expected to keep its speed too, which was not measured. V1.7's guide says so. Slowing SwiftUI's own animations is for after version 1, only if the owner asks for it.
 - V1.6: an app's own UI tests get slow while slow animations is on: XCTest waits up to a minute for the animations to end, before and after nearly each step. V1.7's guide says so.
+- V1.7: with slow animations on, XCTest waits a minute at each step only in the run of the app that flipped the switch. A tap test flips it, relaunches, and then presses.
+- V1.7: an action is known to have asked for the close by a task-local, so one that asks from a callback or a `Task.detached` leaves its row's check mark. V1.7's guide can say to ask from the action itself.
 
 ## Done
 

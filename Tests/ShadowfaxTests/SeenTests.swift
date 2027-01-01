@@ -94,6 +94,19 @@ struct EndingSeenTests {
         #expect(run.phase.ending?.file == file)
     }
 
+    @Test func `an action that asks for a close after the person closed the menu leaves nothing on its row`() async {
+        let menu = Shadowfax(startsForCustomers: true) {}
+        let run = runs["menu.startOver"]
+
+        start(run) { _ in
+            menu.close()
+            return .done
+        }
+        #expect(await soon { run.task == nil })
+
+        #expect(run.phase.name == "idle")
+    }
+
     @Test func `an action the menu was closed under by somebody else keeps its ending`() async {
         let stage = Stage()
         let menu = Shadowfax(startsForCustomers: true) {}

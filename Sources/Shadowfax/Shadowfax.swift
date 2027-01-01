@@ -110,11 +110,11 @@ public final class Shadowfax {
     /// the next opening, unless it ended in a failure or in a file.
     public func close(then: (@MainActor () -> Void)? = nil) {
         wantsOpen = false
+        ActionRun.current?.askedToClose = true // also where the person has closed the menu already
         guard let presented else {
             then?()
             return
         }
-        ActionRun.current?.askedToClose = true
         if let then {
             whenClosed.append(then)
         }

@@ -83,7 +83,7 @@
             let question = UIViewController()
             question.modalPresentationStyle = .overCurrentContext
             question.transitioningDelegate = self
-            present(question, animated: true) { self.isUp = true }
+            present(question, animated: true)
             Tools.menu.close {
                 TapsInner.shared.closed = self.isUp ? "after the question was up" : "before the question was up"
             }
@@ -107,6 +107,8 @@
             UIView.animate(withDuration: 3) {
                 question.alpha = 1
             } completion: { isFinished in
+                // Not `present`'s completion, which may run too when UIKit cuts a presentation short.
+                self.isUp = isFinished
                 context.completeTransition(isFinished)
             }
         }

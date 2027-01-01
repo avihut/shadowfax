@@ -29,9 +29,10 @@ import SwiftUI
 /// the next opening.
 ///
 /// When an action ends and the menu is closed, a long action says its ending over the app, and a plain one only a
-/// failure. The same is said when the menu closes, of an ending that came while its row was out of sight. An action
-/// that ends in ``Shadowfax/close(then:)`` leaves nothing on its row, unless it failed or ended in a file. When the
-/// app was ended while an action ran, its row says so the next time the menu opens.
+/// failure. The same is said when the menu closes, of an ending that came while its row was scrolled away or under a
+/// pushed screen; a row under a sheet or a question counts as on the screen. An action that ends in
+/// ``Shadowfax/close(then:)`` leaves nothing on its row, unless it failed or ended in a file. When the app was ended
+/// while an action ran, its row says so the next time the menu opens.
 ///
 /// A row that destroys something belongs in a `Section` of its own, which keeps a clear gap from a harmless one
 /// above it.
