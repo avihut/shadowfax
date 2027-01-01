@@ -11,13 +11,13 @@ Your rows are SwiftUI views, so most of them move as they are. This page says wh
 | Your own shake handling | `Shake()` | Listed |
 | A shake that stays quiet on one screen | `Shake(unless: { TripMap.isOnScreen })`. Not for a screen that is itself a sheet or a cover | Listed |
 | A launch argument that opens it, for UI tests | `LaunchArgument("-showDebugMenu")`, with your argument's name (with none it is `-openDebugMenu`). Launch with `-showDebugMenu YES`: iOS reads arguments in pairs, so a bare name takes the next one for its own. Add the `YES` if you launched without it | Listed |
-| "Reset everything" | `ResetEverything { … }`. It asks first, and puts back every `KeptSwitch`. Your own keys and closing the menu are for your steps | Listed |
+| "Reset everything" | `ResetEverything { … }`. It asks first, in [words you can replace](keeping-it-out.md#words-of-your-own), and puts back every `KeptSwitch`. Your own keys and closing the menu are for your steps | Listed |
 | Version, build and device, with a copy button | `BuildInfo()`, from `ShadowfaxDiagnostics`. It copies version, build, iPhone model and iOS, a line each, then your own, as in `BuildInfo { ["Branch: main"] }` | Listed |
 | Slow animations | `SlowAnimations()`, from `ShadowfaxDiagnostics` | Listed |
 | The menu's list, its sections and screens | Your sections and `NavigationLink`s | In `Rows { … }` |
 | A toggle, a picker, a stepper, a text field | The same SwiftUI view | In `Rows { … }` |
 | A button that shows running, done or failed, with a question if you like | `ActionRow`, and its `ask:` | In `Rows { … }` |
-| A long job with a progress bar, Stop and a file to share | `ActionRow` whose action is handed `progress` and returns `.done(file:)`. The screen does not lock meanwhile | In `Rows { … }` |
+| A long job with a progress bar, Stop and a file to share | `ActionRow` whose action is handed `progress` and returns `.done(file:)`. The screen does not lock meanwhile, and the finished row has a Share button until the menu closes on it, or with `removingAfterwards: true` until it has been shared | In `Rows { … }` |
 | Your own words for an error, or an error that closes the menu | `ActionRow`'s `onError:`, which returns an `ActionFailure` | In `Rows { … }` |
 | A slider that shows its value | `SliderRow` | In `Rows { … }` |
 | A value that a long press copies | `.copies(_:)` on the row | In `Rows { … }` |
@@ -54,7 +54,7 @@ enum TestTools {
         LaunchArgument("-showDebugMenu")
         Rows { TripRows() }
         ResetEverything {
-            UserDefaults.standard.removeObject(forKey: "debug.daysAhead")   // your own keys
+            UserDefaults.standard.removeObject(forKey: "debug.zoom")        // your own keys
             menu.close { startOver() }
         }
         BuildInfo()
@@ -63,26 +63,29 @@ enum TestTools {
 
 private struct TripRows: View {
     @Environment(TripStore.self) private var store
+    @AppStorage("debug.zoom") private var zoom = 1.0
 
     var body: some View {
+        SliderRow("Zoom", value: $zoom, in: 1 ... 4, step: 0.5, id: "menu.zoom") { $0.formatted() }
         // An `id` names the row for UI tests and tells its runs apart. Make it unique in the menu, and keep it
         // across releases: a run that the app was ended in the middle of is found by it.
-        ActionRow("Load sample trips", id: "menu.load") {
+        ActionRow("Load sample trips", id: "menu.load", ask: { .init("Replace your trips?", confirm: "Replace") }) {
             store.loadSamples()
         }
         ActionRow("Export trips", id: "menu.export") { progress in
             var lines: [String] = []
             for (done, trip) in store.trips.enumerated() {
-                try await Task.sleep(for: .milliseconds(300))   // your slow work, awaited, so that Stop can cancel it
+                try Task.checkCancellation()                    // Stop only cancels the task: look for it here,
+                try await Task.sleep(for: .milliseconds(300))   // unless your slow work does so itself
                 lines.append(trip.name)
                 progress.update(done + 1, of: store.trips.count)
             }
             let file = URL.temporaryDirectory.appending(path: "trips.csv")
             try lines.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
-            return .done(file: file, removingAfterwards: true)
+            return .done(file: file, removingAfterwards: true)   // only for a file made for this once: it goes once shared
         }
-        // When it throws, the row says the error's own words, with "Try again". `onError:` is only for other
-        // words or to close the menu: return `ActionFailure("Your words.", closesMenu: true)`.
+        // When it throws, the row says the error's `localizedDescription` (make your errors `LocalizedError`), with
+        // "Try again". `onError:` is only for other words or to close the menu: `ActionFailure("Your words.", closesMenu: true)`.
         ActionRow("Upload trips", id: "menu.upload") {
             try await store.upload()
         }
@@ -95,7 +98,7 @@ The reset's steps run outside any view, so they have no environment. What they n
 
 ```swift
 ContentView()
-    .id(generation)          // raise it, and the screens are made anew
+    .id(generation)          // `@State private var generation = 0`: raise it, and the screens are made anew
 #if TEST_TOOLS
     .debugMenu(TestTools.menu)
     .onAppear {
@@ -146,6 +149,7 @@ Your store build does not have the package, so every line that names something o
 **The menu**
 
 - With no heights given it opens at full height, even with one row.
+- The sheet has its own close button, so a "Done" button of yours is not moved.
 - The keyboard does not come back after it closes.
 - A shake while a text field is in use also brings up the system's "Undo Typing" question.
 - With several windows, as on an iPad, it opens in the one that was attached or updated last, not the one in front.

@@ -39,7 +39,7 @@ targets:
 
 If no version 0.1.0 is found when the package is resolved, it is not tagged yet: take the branch `master` instead. In Xcode, that is **Dependency Rule ▸ Branch**; with XcodeGen, `branch: master` in place of `from: 0.1.0`.
 
-**Testers on TestFlight do not get the menu from `Debug` alone**, since TestFlight takes a release build. They need a third configuration, built like `Release`, with the same two settings: [how to add it](docs/keeping-it-out.md#2-one-target-linked-per-configuration).
+**Testers on TestFlight do not get the menu from `Debug` alone**, since TestFlight takes a release build. They need a third configuration, built like `Release`, with the same two settings: [how to add it](docs/keeping-it-out.md#2-one-target-linked-per-configuration). Archive that one for TestFlight, and **never submit that build to the App Store**: the package is in it.
 
 ### 2. Write one file
 
@@ -77,7 +77,7 @@ Run, and shake (in the simulator, **Device ▸ Shake**).
 
 ## Before you upload
 
-Check the app you are about to send. Copy one file, [`tools/absent.sh`](tools/absent.sh), into your repository as `tools/absent.sh`. Then archive, and check the archive:
+Check the app you are about to submit to the App Store. Copy one file, [`tools/absent.sh`](tools/absent.sh), into your repository as `tools/absent.sh`. Then archive, and check the archive:
 
 ```sh
 xcodebuild archive -scheme MyApp -configuration Release \
@@ -108,7 +108,7 @@ Other ways to keep the package out: [a second app target](docs/keeping-it-out.md
 - The package's words are in English. [Replace or translate them](docs/keeping-it-out.md#words-of-your-own).
 - Should the package get into an App Store install all the same, a [second lock](docs/second-lock.md) is made to keep the menu shut.
 
-**Not tried yet:** nothing here has run on a real iPhone or iPad. That includes a TestFlight and an App Store install, VoiceOver behind the menu, sharing a large file by AirDrop, and backing out of Mail in the share sheet.
+**Not tried yet:** nothing here has run on a real iPhone or iPad. That includes a TestFlight and an App Store install, VoiceOver behind the menu, sharing a large file by AirDrop, and backing out of Mail in the share sheet. Nor has anybody clicked through the steps for Xcode's window.
 
 Reports, with the log and a composer for the tester's words, come after version 1.
 
