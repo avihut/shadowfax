@@ -22,6 +22,7 @@ git merge-base --is-ancestor "$sha" refs/remotes/origin/master ||
   stop "the commit of tag $tag is not on master. Tag a commit of master with a new version: a tag is never moved."
 
 # ci-gate of this very commit, as master's own run had it: a pull request's run doesn't count.
+# shortcut: a run that is still going is not waited for. The tag's pusher starts this job again once it is green.
 runs="repos/$repo/actions/workflows/ci.yml/runs?branch=master&event=push&head_sha=$sha"
 run=$(gh api "$runs" --jq '.workflow_runs[0].id // empty') ||
   stop "the runs of ci.yml can't be read. Start this job again."
@@ -33,6 +34,7 @@ gate=$(gh api "repos/$repo/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | 
 
 notes=$(git show "$sha:docs/releases/$tag.md") ||
   stop "the tag's commit has no docs/releases/$tag.md. Put the notes on master, and tag that commit with a new version."
+# shortcut: a file of nothing but <!-- … --> passes, and its page is blank. The real thing looks past the comments.
 [ -n "${notes//[[:space:]]/}" ] ||
   stop "docs/releases/$tag.md is empty. Write the notes on master, and tag that commit with a new version."
 
