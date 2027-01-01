@@ -196,7 +196,7 @@ extension ParityTaps {
         _ app: XCUIApplication, _ identifier: String, _ title: String, from start: Double = 0.6,
     ) {
         let row = element(app, identifier), bar = app.navigationBars[title].frame, height = app.frame.height
-        for _ in 1 ... 12 {
+        for _ in 1 ... 8 {
             let foot = restingFrame(row)?.maxY
             if let foot, foot > bar.minY, foot <= bar.maxY {
                 break
