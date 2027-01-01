@@ -50,38 +50,58 @@ extension ParityTaps {
     /// sight: scrolled away, wholly under the see-through title bar, or under a pushed screen. Scrolled back into
     /// sight after the ending, it counts as read. The action ends when the test says, so no clock decides.
     func testAnEndingOfARowOutOfSightIsSaidWhenTheMenuCloses() {
-        let ways = ["scrolled away", "under the bar", "under the bar and back", "under a pushed screen", "in sight"]
+        let ways = ["under the bar", "under the bar and back", "scrolled away", "under a pushed screen", "in sight"]
         for way in ways {
             let app = launched("-TrailLogSlow", "YES", "-TrailLogFailWhenTold", "YES")
             openByShake(app)
             app.buttons["menu.failLater"].tap()
             putAway(app, way)
-
-            let failed = XCTDarwinNotificationExpectation(notificationName: "TrailLog.failed")
-            notify_post("TrailLog.fail")
-            wait(for: [failed], timeout: 30)
-            pause()
+            letItFail()
             if way == "under the bar and back" {
                 bringBack(app)
             }
             picture("ended-\(way)")
             closeMenu(app, way)
 
-            let ok = app.buttons["menu.failLater.alert.ok"].firstMatch
-            if way == "in sight" || way == "under the bar and back" {
-                XCTAssertFalse(ok.waitForExistence(timeout: 3), "said though its row had it in sight: \(way)")
-            } else {
-                XCTAssertTrue(ok.waitForExistence(timeout: 10), way)
-                picture("said-\(way)")
-                ok.tap()
-            }
+            expectSaid(app, "menu.failLater", way != "in sight" && way != "under the bar and back", way)
         }
+    }
+
+    /// A row on a screen with its own list is in sight or under that screen's bar as one on the menu's own list is.
+    func testAnEndingOnAPushedScreenIsSaidOnlyFromUnderItsBar() {
+        for isUnder in [false, true] {
+            let app = launched("-TrailLogSlow", "YES", "-TrailLogFailWhenTold", "YES")
+            openByShake(app)
+            app.buttons["menu.moreActions"].tap()
+            XCTAssertTrue(app.navigationBars["More actions"].waitForExistence(timeout: 5))
+            pause()
+            app.buttons["screen.failLater"].tap()
+            if isUnder {
+                slideUnderTheBar(app, "screen.failLater", "More actions")
+            }
+            letItFail()
+            picture("ended-pushed-\(isUnder ? "under the bar" : "in sight")")
+            app.navigationBars["More actions"].buttons.firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["Debug"].waitForExistence(timeout: 5))
+            pause()
+            closeMenu(app, "pushed")
+
+            expectSaid(app, "screen.failLater", isUnder, "on a pushed screen")
+        }
+    }
+
+    /// Has the action that waits for the test's word fail, and waits until it has.
+    private func letItFail() {
+        let failed = XCTDarwinNotificationExpectation(notificationName: "TrailLog.failed")
+        notify_post("TrailLog.fail")
+        wait(for: [failed], timeout: 30)
+        pause()
     }
 
     /// Takes the row of `menu.failLater` out of sight, as `way` says.
     private func putAway(_ app: XCUIApplication, _ way: String) {
-        let row = element(app, "menu.failLater"), bar = app.navigationBars["Debug"]
         if way == "scrolled away" {
+            let row = element(app, "menu.failLater"), bar = app.navigationBars["Debug"]
             for _ in 1 ... 12 {
                 if !row.exists || row.frame.maxY < bar.frame.minY {
                     break
@@ -89,32 +109,42 @@ extension ParityTaps {
                 drag(app, from: 0.6, to: 0.5)
             }
         } else if way.hasPrefix("under the bar") {
-            // Short drags: the bar is not much taller than the row.
-            for _ in 1 ... 30 {
-                if row.frame.maxY <= bar.frame.maxY {
-                    break
-                }
-                drag(app, from: 0.6, to: 0.57)
-            }
-            XCTAssertTrue(row.exists, "the row went past the bar")
-            XCTAssertLessThanOrEqual(row.frame.maxY, bar.frame.maxY, "the row is not wholly under the bar")
-            XCTAssertGreaterThan(row.frame.maxY, bar.frame.minY, "the row went past the bar")
+            slideUnderTheBar(app, "menu.failLater", "Debug")
         } else if way == "under a pushed screen" {
             app.buttons["menu.tripTotals"].tap()
             XCTAssertTrue(app.navigationBars["Trip totals"].waitForExistence(timeout: 5))
         }
     }
 
-    /// Scrolls the row that is under the bar down into sight again.
-    private func bringBack(_ app: XCUIApplication) {
-        let row = element(app, "menu.failLater"), bar = app.navigationBars["Debug"]
-        for _ in 1 ... 30 {
-            if row.frame.minY >= bar.frame.maxY {
+    /// Drags the list until the row lies wholly under the see-through bar titled `title`.
+    private func slideUnderTheBar(_ app: XCUIApplication, _ identifier: String, _ title: String) {
+        let row = element(app, identifier), bar = app.navigationBars[title].frame, height = app.frame.height
+        // Each drag goes by what is left: the bar is not much taller than the row. Its first points move nothing.
+        for _ in 1 ... 8 {
+            let left = row.frame.maxY - bar.maxY
+            if left <= 0 {
                 break
             }
-            drag(app, from: 0.57, to: 0.6)
+            drag(app, from: 0.6, to: 0.6 - min(left + 24, 200) / height)
         }
-        XCTAssertGreaterThanOrEqual(row.frame.minY, bar.frame.maxY, "the row did not come back into sight")
+        XCTAssertTrue(row.exists, "the row went past the bar")
+        XCTAssertLessThanOrEqual(row.frame.maxY, bar.maxY, "the row is not wholly under the bar")
+        XCTAssertGreaterThan(row.frame.maxY, bar.minY, "the row went past the bar")
+        picture("under-\(title)")
+    }
+
+    /// Scrolls the row that is under the menu's bar down into sight again.
+    private func bringBack(_ app: XCUIApplication) {
+        let row = element(app, "menu.failLater"), edge = app.navigationBars["Debug"].frame.maxY
+        let height = app.frame.height
+        for _ in 1 ... 8 {
+            let left = edge - row.frame.minY
+            if left <= 0 {
+                break
+            }
+            drag(app, from: 0.6, to: 0.6 + min(left + 24, 100) / height)
+        }
+        XCTAssertGreaterThanOrEqual(row.frame.minY, edge, "the row did not come back into sight")
         pause()
     }
 
@@ -130,6 +160,17 @@ extension ParityTaps {
         } else {
             app.buttons["menu.close"].tap()
             XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
+        }
+    }
+
+    private func expectSaid(_ app: XCUIApplication, _ identifier: String, _ isSaid: Bool, _ way: String) {
+        let ok = app.buttons["\(identifier).alert.ok"].firstMatch
+        if isSaid {
+            XCTAssertTrue(ok.waitForExistence(timeout: 10), way)
+            picture("said-\(way)")
+            ok.tap()
+        } else {
+            XCTAssertFalse(ok.waitForExistence(timeout: 3), "said though its row had it in sight: \(way)")
         }
     }
 

@@ -11,6 +11,7 @@ struct MenuView: View {
     private let close: () -> Void
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var rowsHeights = RowsHeights()
+    @State private var place = MenuPlace()
 
     init(menu: Shadowfax, goesByRows: Bool = true, close: @escaping () -> Void) {
         self.menu = menu
@@ -62,7 +63,17 @@ struct MenuView: View {
                         .background(Color(uiColor: .systemGroupedBackground))
                     #endif
                 } else {
-                    List { rows }.measured("list")
+                    List { rows }
+                        .onGeometryChange(for: CGRect.self) {
+                            $0.frame(in: .global)
+                        } action: {
+                            place.list = $0
+                        }
+                        .onGeometryChange(for: CGFloat.self) {
+                            $0.safeAreaInsets.top
+                        } action: {
+                            place.bar = $0
+                        }
                 }
             }
             .navigationTitle(menu.title)
@@ -76,6 +87,13 @@ struct MenuView: View {
                     }
                 }
         }
+        .onGeometryChange(for: CGRect.self) {
+            $0.frame(in: .global)
+        } action: {
+            place.sheet = $0
+        }
+        // On the stack, so that the rows of a pushed screen have it too.
+        .environment(\.menuPlace, place)
     }
 
     private var rows: some View {

@@ -194,7 +194,6 @@ public struct ActionRow: View {
         }
         // Each view the row can show has its own: a new one says for itself whether it is in sight.
         .modifier(WhenRead(endings: run.endings) { runs.showed(run) })
-        .measured(id)
         .confirmationDialog(
             Text(asked?.title ?? title),
             isPresented: $isAsking,

@@ -170,8 +170,27 @@ struct CanBeReadTests {
         #expect(canBeRead(row, within: space) == isRead)
     }
 
-    @Test func `a row in no list is read once it has appeared`() {
+    @Test func `a row in no menu is read once it has appeared`() {
         #expect(canBeRead(CGRect(x: 0, y: 0, width: 300, height: 44), within: nil))
+    }
+}
+
+/// A pushed screen's rows are asked by the list below it, whose frame may be from before the sheet was moved.
+@MainActor
+struct MenuPlaceTests {
+    @Test(arguments: [
+        (listTop: 132.0, sheetTop: 62.0, top: 132.0), // the list's own, up to date
+        (listTop: 132.0, sheetTop: 450.0, top: 520.0), // the sheet was pulled down since
+        (listTop: 520.0, sheetTop: 62.0, top: 520.0), // and up: said once too often rather than lost
+    ])
+    func `an old list frame is held to where the sheet is now`(listTop: Double, sheetTop: Double, top: Double) {
+        let place = MenuPlace()
+        place.list = CGRect(x: 0, y: listTop, width: 402, height: 840 - listTop)
+        place.bar = 70
+        place.sheet = CGRect(x: 0, y: sheetTop, width: 402, height: 874 - sheetTop)
+
+        #expect(place.space.minY == top)
+        #expect(place.space.maxY == 840)
     }
 }
 
@@ -228,53 +247,80 @@ struct CanBeReadTests {
             #expect(run.isSeen)
         }
 
-        /// Below the foot of a scroll view the row has appeared, as every row of a stack has, and is not in sight.
-        @Test func `an ending that comes to a row out of sight is seen only when it is scrolled into sight`() async {
-            let scroller = Scroller()
-            let host = NSHostingView(rootView: Scrolled(runs: runs, scroller: scroller))
-            host.frame = CGRect(x: 0, y: 0, width: 300, height: 200)
-            let window = NSWindow(contentRect: host.frame, styleMask: [], backing: .buffered, defer: false)
-            window.contentView = host
-            func settle() {
-                host.layoutSubtreeIfNeeded()
-                RunLoop.main.run(until: Date().addingTimeInterval(0.2))
-            }
+        /// In the menu, what counts is where the row and the list lie at the moment it is asked, and the list moves
+        /// without the row.
+        @Test func `an ending is seen by where the list lies when it comes, and a row scrolled into it`() async {
+            let menu = InMenu(runs: runs)
             let run = runs["menu.export"]
-            settle()
+            // The list is far below the row.
+            menu.place.list = CGRect(x: 0, y: 10000, width: 300, height: 400)
+            await menu.end(run)
+            #expect(!run.isSeen)
 
+            // The list moves over the row, which stays where it is.
+            menu.place.list = CGRect(x: 0, y: -10000, width: 300, height: 20000)
+            await menu.end(run)
+            #expect(run.isSeen)
+
+            // Below the row again, then the row is moved down into it.
+            menu.place.list = CGRect(x: 0, y: 300, width: 300, height: 1000)
+            await menu.end(run)
+            #expect(!run.isSeen)
+
+            menu.above.height = 400
+            menu.settle()
+            #expect(run.isSeen)
+        }
+    }
+
+    /// A row as the menu shows it: with where the list lies said by the test.
+    @MainActor
+    private final class InMenu {
+        let place = MenuPlace()
+        let above = Above()
+        private let host: NSHostingView<Placed>
+        private let window: NSWindow
+
+        init(runs: ActionRuns) {
+            _ = NSApplication.shared
+            host = NSHostingView(rootView: Placed(runs: runs, place: place, above: above))
+            host.frame = CGRect(x: 0, y: 0, width: 300, height: 600)
+            window = NSWindow(contentRect: host.frame, styleMask: [], backing: .buffered, defer: false)
+            window.contentView = host
+            settle()
+        }
+
+        func settle() {
+            host.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        }
+
+        func end(_ run: ActionRun) async {
             run.start { _ in .done }
             #expect(await soon { run.task == nil })
             settle()
-            #expect(!run.isSeen)
-
-            scroller.isAtTheRow = true
-            settle()
-            #expect(run.isSeen)
         }
     }
 
     @Observable
     @MainActor
-    private final class Scroller {
-        var isAtTheRow = false
+    private final class Above {
+        var height = 0.0
     }
 
-    private struct Scrolled: View {
+    private struct Placed: View {
         let runs: ActionRuns
-        let scroller: Scroller
+        let place: MenuPlace
+        let above: Above
 
         var body: some View {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(spacing: 0) {
-                        Color.clear.frame(height: 600)
-                        ActionRow("Export", id: "menu.export") {}
-                            .id("row")
-                    }
-                }
-                .onChange(of: scroller.isAtTheRow) { proxy.scrollTo("row", anchor: .center) }
+            VStack(spacing: 0) {
+                Color.clear.frame(height: above.height)
+                ActionRow("Export", id: "menu.export") {}
             }
+            .frame(maxHeight: .infinity, alignment: .top)
             .environment(\.actionRuns, runs)
+            .environment(\.menuPlace, place)
         }
     }
 
