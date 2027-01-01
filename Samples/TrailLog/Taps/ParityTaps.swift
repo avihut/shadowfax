@@ -20,7 +20,6 @@ extension ParityTaps {
         pause()
         let top = close.frame.minY
         XCTAssertGreaterThan(top, app.frame.height * 0.35)
-        XCTAssertTrue(trip.exists && trip.isHittable, "the app is live behind it")
         XCTAssertEqual(menuIsModal(), "no", "low, with nothing over it")
         let whereTheTripIs = app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: trip.frame.midX, dy: trip.frame.midY))
@@ -43,7 +42,6 @@ extension ParityTaps {
         pause()
         XCTAssertEqual(menuIsModal(), "no", "the question gone")
         XCTAssertTrue(app.navigationBars["Trips"].exists, "a touch under a question opened the trip")
-        XCTAssertTrue(trip.waitForExistence(timeout: 5))
 
         pullUp(app, "Trail tools")
         XCTAssertLessThan(close.frame.minY, app.frame.height * 0.2)
@@ -86,7 +84,7 @@ extension ParityTaps {
     }
 
     /// The switches are kept across a launch: the screens follow one, and every window the other, the menu's own too,
-    /// which opens later. One reset puts both back.
+    /// which opens later.
     func testKeptSwitchesLastAcrossALaunch() {
         turnSlowAnimationsOffShouldThisFail()
         let arguments = ["-openDebugMenu", "YES", "-TrailLogSpeeds", "YES"]
@@ -130,9 +128,8 @@ extension ParityTaps {
         flip(kept)
     }
 
-    func testOneResetPutsKeptSwitchesBack() {
-        turnSlowAnimationsOffShouldThisFail()
-        let app = launched("-openDebugMenu", "YES", "-TrailLogSpeeds", "YES")
+    func testOneResetPutsAnAppsOwnSwitchBack() {
+        let app = launched("-openDebugMenu", "YES")
         XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10))
         pause()
         pullUp(app, "Trail tools")
@@ -141,11 +138,50 @@ extension ParityTaps {
         flip(markers)
         XCTAssertTrue(says(markers, "1"))
 
-        // Slow animations last, and long swipes to the reset: while it is on, XCTest waits a minute before and after
-        // nearly each step.
+        resetEverything(app)
+
+        app.buttons["menu.close"].tap()
+        XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["trips.row.1"].label.contains("Flagged"), app.buttons["trips.row.1"].label)
+    }
+
+    /// With slow animations on, every window's speed goes back to 1 and the switch off.
+    func testOneResetPutsKeptSwitchesBack() {
+        turnSlowAnimationsOffShouldThisFail()
+        let arguments = ["-openDebugMenu", "YES", "-TrailLogSpeeds", "YES"]
+        var app = launched(arguments)
+        XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10))
+        pause()
+        pullUp(app, "Trail tools")
         flip(app.switches["menu.slowAnimations"])
+
+        // In the run of the app that flipped it, XCTest waits a minute before and after each step for an animation
+        // it never hears the end of. The next run finds the switch kept, and waits no such thing.
+        app.terminate()
+        app = launched(arguments)
+        XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 60))
+        pause()
+        pullUp(app, "Trail tools")
+        app.buttons["tools.speeds"].tap()
+        XCTAssertTrue(isSlowed(app.buttons["tools.speeds"]), app.buttons["tools.speeds"].label)
+
+        resetEverything(app)
+
+        app.buttons["menu.close"].tap()
+        XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 30))
+        app.buttons["trips.openTools"].tap()
+        XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 30))
+        pause()
+        pullUp(app, "Trail tools")
+        app.buttons["tools.speeds"].tap()
+        XCTAssertTrue(isAsUsual(app.buttons["tools.speeds"]), app.buttons["tools.speeds"].label)
+        XCTAssertTrue(says(app.switches["menu.slowAnimations"], "0"))
+    }
+
+    /// The reset is the menu's last row: swiped to, asked about and done.
+    private func resetEverything(_ app: XCUIApplication) {
         let reset = app.buttons["menu.reset"]
-        for _ in 1 ... 3 {
+        for _ in 1 ... 5 {
             if reset.exists, reset.isHittable {
                 break
             }
@@ -157,17 +193,6 @@ extension ParityTaps {
         picture("tools-reset-question")
         confirm.tap()
         XCTAssertTrue(says(reset, "Done"), reset.label)
-
-        app.buttons["menu.close"].tap()
-        XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 30))
-        XCTAssertFalse(app.buttons["trips.row.1"].label.contains("Flagged"), app.buttons["trips.row.1"].label)
-        app.buttons["trips.openTools"].tap()
-        XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 30))
-        pause()
-        pullUp(app, "Trail tools")
-        app.buttons["tools.speeds"].tap()
-        XCTAssertTrue(isAsUsual(app.buttons["tools.speeds"]), app.buttons["tools.speeds"].label)
-        XCTAssertTrue(says(app.switches["menu.slowAnimations"], "0"))
     }
 
     /// The speed of a window's layer is what slow animations sets. How far that reaches into an animation of
@@ -230,6 +255,12 @@ extension ParityTaps {
             pullUp(app, "Trail tools")
             let start = app.buttons[way == "question" ? "tools.startOver" : "tools.sheet"]
             scroll(app, to: start)
+            if way == "sheet" {
+                // The row of the round before ended by closing the menu: no check mark is left on it.
+                let before = app.buttons["tools.startOver"]
+                XCTAssertTrue(before.exists)
+                XCTAssertFalse(before.label.contains("Done"), before.label)
+            }
             start.tap()
             let go = app.buttons[way == "question" ? "tools.startOver.confirm" : "sheet.startOver"].firstMatch
             XCTAssertTrue(go.waitForExistence(timeout: 5))

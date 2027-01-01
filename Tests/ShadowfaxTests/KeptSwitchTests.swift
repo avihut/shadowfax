@@ -69,13 +69,14 @@ struct KeptSwitchTests {
     }
 
     @Test func `a reset turns every switch off, and leaves what else is kept`() {
-        let (switches, kept) = emptySwitches(left: ["grid": true])
+        let (switches, kept) = emptySwitches(left: ["grid": true, "markers": true])
         kept.set(["menu.export"], for: "running")
         switches.open()
 
         switches.reset()
 
         #expect(!KeptSwitch("grid", in: switches).isOn)
+        #expect(!KeptSwitch("markers", in: switches).isOn)
         #expect(kept.value(for: "switches") == nil)
         #expect(kept.value(for: "running") as? [String] == ["menu.export"])
     }

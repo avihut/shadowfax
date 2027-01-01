@@ -81,6 +81,10 @@
       "comment" : "On an action's row, when the app was ended in the middle of it.",
       "extractionState" : "manual"
     },
+    "The file is gone." : {
+      "comment" : "On an action's row, when Share found that the file the action made is no longer there.",
+      "extractionState" : "manual"
+    },
     "The menu’s switches go off, and the app resets what is its own." : {
       "comment" : "Under the question of the reset row.",
       "extractionState" : "manual"

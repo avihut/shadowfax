@@ -29,7 +29,10 @@ import SwiftUI
 /// the next opening.
 ///
 /// When an action ends and the menu is closed, a long action says its ending over the app, and a plain one only a
-/// failure. When the app was ended while an action ran, its row says so the next time the menu opens.
+/// failure. The same is said when the menu closes, of an ending that came while its row was scrolled away or under a
+/// pushed screen; a row under a sheet or a question counts as on the screen. An action that ends in
+/// ``Shadowfax/close(then:)`` leaves nothing on its row, unless it failed or ended in a file. When the app was ended
+/// while an action ran, its row says so the next time the menu opens.
 ///
 /// A row that destroys something belongs in a `Section` of its own, which keeps a clear gap from a harmless one
 /// above it.
@@ -70,6 +73,9 @@ public struct ActionRow: View {
     @Environment(\.actionRuns) private var menuRuns
     @State private var asked: Question?
     @State private var isAsking = false
+    /// How many of the row's views are on the screen. It is counted, since when the row changes what it shows, the
+    /// new view may be said to appear before the old one is said to have gone.
+    @State private var onScreen = 0
 
     /// Makes the row of an action that is short, or that can't be stopped.
     ///
@@ -182,13 +188,22 @@ public struct ActionRow: View {
                     .accessibilityIdentifier(id)
                 }
             case let .done(ending, size):
-                ended(run) { doneRow(run, ending, size) }
+                doneRow(run, ending, size)
             case let .failed(error, words):
-                ended(run) {
-                    troubleRow(failed ?? title, words.map { Text($0) } ?? Text(verbatim: error.localizedDescription))
-                }
+                troubleRow(failed ?? title, words.map { Text($0) } ?? Text(verbatim: error.localizedDescription))
             case .interrupted:
-                ended(run) { troubleRow(title, Text(Words.interrupted)) }
+                troubleRow(title, Text(Words.interrupted))
+            }
+        }
+        .onAppear {
+            onScreen += 1
+            runs.showed(run)
+        }
+        .onDisappear { onScreen -= 1 }
+        // An ending of a run that was over at once leaves what the row shows as it was: no view appears for it.
+        .onChange(of: run.endings) {
+            if onScreen > 0 {
+                runs.showed(run)
             }
         }
         .confirmationDialog(
@@ -215,11 +230,6 @@ public struct ActionRow: View {
             .accessibilityIdentifier(id)
     }
 
-    /// A row that shows an ending has been seen.
-    private func ended(_ run: ActionRun, @ViewBuilder row: () -> some View) -> some View {
-        row().onAppear { runs.showed(run) }
-    }
-
     private func press() {
         if let question = ask?() {
             asked = question
@@ -235,11 +245,13 @@ public struct ActionRow: View {
         let done = done ?? title, failed = failed ?? title
         let run = runs[id]
         run.start(awake: isLong ? .screen : nil, work, onError: onError) { phase, failure in
-            await runs.ended(phase, failure, sayingAll: isLong) {
+            await runs.ended(run, phase, failure, sayingAll: isLong) {
                 guard let ending = Ending(phase, done: done, failed: failed, id: id) else { return }
                 ending.say {
-                    if let file = ending.file {
-                        _ = ShareSheet.show(file) { run.shared(file) }
+                    // With the menu gone, that the file is gone is said over the app too.
+                    if let file = ending.file, run.share(file),
+                       let gone = Ending(run.phase, done: done, failed: failed, id: id) {
+                        gone.say {}
                     }
                 }
             }
@@ -292,7 +304,7 @@ extension ActionRow {
         if let file = ending.file {
             LabeledContent {
                 Button {
-                    _ = ShareSheet.show(file) { run.shared(file) }
+                    run.share(file)
                 } label: {
                     Label {
                         Text(Words.share)

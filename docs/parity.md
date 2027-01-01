@@ -15,7 +15,7 @@ Its taps are in `ParityTaps.swift`.
 | The menu closes, and then the app starts its screens over | `menu.close { … }` | Tap `testTheMenuClosesAndThenTheAppStartsItsScreensOver`, from a question and from a sheet. Test `CloseTests`, with no menu up too |
 | A shake held off on one screen, but not under what lies over it | `Shake(unless: { … })` | Tap `testAShakeIsHeldOffOnAScreenButNotUnderWhatLiesOverIt`: a sheet, a cover and an alert |
 | A switch kept across launches, which a screen follows while it is up | `KeptSwitch` | Taps `testAScreenFollowsAKeptSwitchWhileItIsUp` and `testKeptSwitchesLastAcrossALaunch`. Test `KeptSwitchTests` |
-| One reset of all the menu keeps, with a place for the app's own steps | `ResetEverything { … }`, or `Shadowfax.resetKept()` | Tap `testOneResetPutsKeptSwitchesBack`. Test `KeptSwitchTests`, for the order |
+| One reset of all the menu keeps, with a place for the app's own steps | `ResetEverything { … }`, or `Shadowfax.resetKept()` | Taps `testOneResetPutsKeptSwitchesBack`, with slow animations, and `testOneResetPutsAnAppsOwnSwitchBack`, with a `KeptSwitch` of the app's. Test `KeptSwitchTests`, for the order |
 | The app's own modifiers around the whole menu | `.around { … }` | Tap `testBuildAndDeviceIsCopiedSaysSoAndTheAppsOwnLookReachesTheRows`: a value of the app's reaches a row |
 | Row texts from the app's String Catalog, right to left, the app's identifiers as they are | Nothing to do: the rows are the app's own views | Tap `testTheMenuSpeaksTheAppsLanguageRightToLeft`, in Hebrew |
 | Scrolling a low menu scrolls it, and only its grabber makes it taller | `.sheet(heights:)` | Tap `testALowMenuScrollsAndItsGrabberMakesItTaller` |
@@ -24,7 +24,7 @@ What a tester sees of it is in the sample's second menu, "Trail tools": twelve s
 
 ## Long actions (V1.8)
 
-A test is in `Tests/`, on macOS. A tap is in `ActionTaps.swift`.
+A test is in `Tests/`, on macOS. A tap is in `ActionTaps.swift` or `MendTaps.swift`.
 
 | What | Shown by |
 | --- | --- |
@@ -41,9 +41,11 @@ A test is in `Tests/`, on macOS. A tap is in `ActionTaps.swift`.
 | Failed, with the reason and "Try again" | tap `testAnActionEndsDoneOrFailedAndAsksWhatIsTrueThen` |
 | For each error the app decides the words and what follows, the menu closing and the screens rebuilt | tap `testAnErrorOfTheAppsChoosingClosesTheMenuAndTheScreensAreRebuilt`; test `an error that closes the menu waits for it, is said, and then what follows runs` |
 | An ending is said when the menu is gone: every one of a long action, only a failure of a plain one | tap `testAnEndingIsSaidOverTheAppWhenTheMenuIsGone`; test `with the menu gone, a long action says every ending and a plain one only a failure` |
+| An ending that comes while its row is scrolled away or under a pushed screen is said when the menu closes, as with the menu gone | tap `testAnEndingOfARowOutOfSightIsSaidWhenTheMenuCloses`; tests `an ending no row had on the screen is said when the menu closes, and once`, `an ending that comes while the row is gone is not seen until it is back` |
 | An ending seen in the menu is gone at the next opening | the same tap; test `an ending the row showed is gone at the next opening, and one it didn't stays` |
-| The app ended in the middle: the row says so at the next opening, once | tap `testAnAppEndedInTheMiddleIsSaidAtTheNextOpening`; tests `a run the app was ended in the middle of says so, once`, `what was left is read before another run is written` |
+| The app ended in the middle: the row says so at the next opening, once, and at a later launch if it wasn't shown | tap `testAnAppEndedInTheMiddleIsSaidAtTheNextOpening`; tests `a run the app was ended in the middle of says so, once`, `what no row has shown is said again at the next launch`, `what was left is read before another run is written` |
 | Ends in a file for the share sheet, over the menu and with the menu gone | taps `testALongActionShowsItsProgressIsStoppedAndEndsInAFile`, `testAnEndingIsSaidOverTheAppWhenTheMenuIsGone` |
+| Share on a file that is gone says so, on the row and over the app | tap `testShareOnAFileThatIsGoneSaysSoOnTheRowAndOverTheApp`; test `share on a file that is gone says so, and one that only can't be shown changes nothing` |
 | The share sheet from outside the menu, and asked for while the app isn't in front | tap `testAFileIsSharedFromOutsideTheMenu` |
 | The app is told when there is nothing to show the sheet from | tap `testAFileIsSharedFromOutsideTheMenu` (a file that isn't there); test `with nothing to show it from, it says so and removes nothing`. No test takes every scene from the app: that is by reading only |
 | A file is removed only when the app says so: once its sheet closes | tap `testAFileIsSharedFromOutsideTheMenu`; tests `once the sheet closes, the file is removed only when the app says so`, `a shared file is removed only when the app says so` |

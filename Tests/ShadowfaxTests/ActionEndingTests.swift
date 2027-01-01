@@ -11,7 +11,7 @@ struct ActionEndingSaidTests {
 
     private func isSaid(_ phase: ActionRun.Phase, sayingAll: Bool, by runs: ActionRuns) async -> Bool {
         var isSaid = false
-        await runs.ended(phase, nil, sayingAll: sayingAll) { isSaid = true }
+        await runs.ended(runs["menu.said"], phase, nil, sayingAll: sayingAll) { isSaid = true }
         return isSaid
     }
 
@@ -24,9 +24,13 @@ struct ActionEndingSaidTests {
 
     @Test func `with the menu up, the row says it and nothing is put over the app`() async {
         runs.close = {}
+        var said = 0
 
-        #expect(await !isSaid(failed, sayingAll: true, by: runs))
+        await runs.ended(runs["menu.export"], failed, nil, sayingAll: true) { said += 1 }
+        runs.showed(runs["menu.export"])
         runs.menuClosed()
+
+        #expect(said == 0)
         #expect(await isSaid(failed, sayingAll: true, by: runs))
     }
 
@@ -39,7 +43,7 @@ struct ActionEndingSaidTests {
         runs.isLeaving = { true }
         var said = 0
 
-        await runs.ended(run.phase, nil, sayingAll: false) { said += 1 }
+        await runs.ended(run, run.phase, nil, sayingAll: false) { said += 1 }
         runs.showed(run)
         #expect(said == 0)
         runs.menuClosed()
@@ -58,7 +62,7 @@ struct ActionEndingSaidTests {
         let failure = ActionFailure(closesMenu: true) { steps.append("then") }
 
         let ending = Task {
-            await runs.ended(failed, failure, sayingAll: false) { steps.append("said") }
+            await runs.ended(runs["menu.export"], failed, failure, sayingAll: false) { steps.append("said") }
         }
         #expect(await soon { steps == ["closing"] })
         runs.menuClosed()
@@ -73,7 +77,7 @@ struct ActionEndingSaidTests {
         #expect(await soon { run.task == nil })
         runs.close = {}
         let ending = Task {
-            await runs.ended(run.phase, ActionFailure(closesMenu: true), sayingAll: true) {}
+            await runs.ended(run, run.phase, ActionFailure(closesMenu: true), sayingAll: true) {}
         }
         #expect(await soon { runs.isAskedToClose })
 

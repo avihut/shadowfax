@@ -35,5 +35,28 @@
             // A file made for this export only, so the package may remove it.
             return .done(file: file, removingAfterwards: true, missing: missing)
         }
+
+        /// A file of zeros made for this one time, written a megabyte at a time so that memory stays small: something
+        /// large to share on an iPhone.
+        @MainActor
+        static func writeLarge(megabytes: Int, progress: ActionProgress) async throws -> ActionEnding {
+            let file = FileManager.default.temporaryDirectory.appending(path: "trail-log-large.bin")
+            try Data().write(to: file)
+            do {
+                let handle = try FileHandle(forWritingTo: file)
+                defer { try? handle.close() }
+                let piece = Data(count: 1_000_000)
+                for written in 1 ... megabytes {
+                    try Task.checkCancellation() // Stop
+                    try handle.write(contentsOf: piece)
+                    progress.update(written, of: megabytes, "\(written) of \(megabytes) MB")
+                    await Task.yield() // so that the bar is drawn
+                }
+            } catch {
+                try? FileManager.default.removeItem(at: file)
+                throw error
+            }
+            return .done(file: file, removingAfterwards: true)
+        }
     }
 #endif

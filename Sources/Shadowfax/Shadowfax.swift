@@ -106,9 +106,11 @@ public final class Shadowfax {
     ///
     /// A question or a sheet of a row's that is still closing finishes first, and so does the menu's own sheet. With
     /// no menu up, `then` runs before this returns. It is kept by the menu, not by the row that asked, so it runs
-    /// though the row is gone by then.
+    /// though the row is gone by then. An ``ActionRow`` whose action asked for the close shows nothing of that run at
+    /// the next opening, unless it ended in a failure or in a file.
     public func close(then: (@MainActor () -> Void)? = nil) {
         wantsOpen = false
+        ActionRun.current?.askedToClose = true // also where the person has closed the menu already
         guard let presented else {
             then?()
             return
