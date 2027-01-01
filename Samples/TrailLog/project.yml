@@ -75,10 +75,10 @@ targets:
       configs:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) TRAIL_LOG_MENU
-          OTHER_LDFLAGS: $(inherited) $(BUILT_PRODUCTS_DIR)/Shadowfax.o $(BUILT_PRODUCTS_DIR)/ShadowfaxDiagnostics.o
+          OTHER_LDFLAGS: $(inherited) "$(BUILT_PRODUCTS_DIR)/Shadowfax.o" "$(BUILT_PRODUCTS_DIR)/ShadowfaxDiagnostics.o"
         Beta:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) TRAIL_LOG_MENU
-          OTHER_LDFLAGS: $(inherited) $(BUILT_PRODUCTS_DIR)/Shadowfax.o $(BUILT_PRODUCTS_DIR)/ShadowfaxDiagnostics.o
+          OTHER_LDFLAGS: $(inherited) "$(BUILT_PRODUCTS_DIR)/Shadowfax.o" "$(BUILT_PRODUCTS_DIR)/ShadowfaxDiagnostics.o"
         Release:
           EXCLUDED_SOURCE_FILE_NAMES: Shadowfax.xcstrings
         StoreDebug:

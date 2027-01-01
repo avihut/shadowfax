@@ -149,7 +149,7 @@ static let menu = Shadowfax {
     Logs()                                       // the app's own Apple log, read when asked for
     SlowAnimations()
     BuildInfo()
-    FullReset()                                  // the app's own
+    ResetEverything { await trips.startOver() }  // the menu's switches, then the app's own steps
 }
 .sheet(heights: [.points(320), .medium, .large], liveBehindLowest: true)
 ```
@@ -275,11 +275,11 @@ The menu is a plain list in the app’s own style. Each extension adds its secti
 
 **How the menu behaves**
 
-- **One sheet, at heights the app picks.** At a low height the app behind it can stay live, so a slider’s effect shows at once.
+- **One sheet, at heights the app picks.** At a low height the app behind it can stay live, so a slider’s effect shows at once. Scrolling a low menu scrolls it, and only its grabber makes it taller.
 - **It closes safely before an action rebuilds the app’s screens.**
 - **The app’s language and direction.** In an app that reads right to left, so does the menu. The package’s own words are few, and each can be replaced.
 - **Every control has a stable identifier,** made from its extension’s and its row’s names, so UI tests and agents can press it.
-- **Values an extension keeps across launches** sit under one prefix. One call puts them all back, and a full reset clears them.
+- **Values an extension keeps across launches** are in one small file of the package’s own. One call puts them all back. So does the ready-made row “Reset everything”, which then runs the app’s own steps.
 
 The drawings of the menu and of the report screens are in [`screens/`](screens/), with their empty and worst cases.
 
@@ -292,7 +292,7 @@ Each ready-made diagnostic is an extension the app adds by name, and one it does
 | Build and device | Version, build, kind of install, iPhone model, iOS, language, text size | The same lines | No | First version |
 | Logs | A reader for the app’s own Apple log, with search and levels | The last lines, trimmed by the app’s rules | No: it reads the system’s log when asked | First version |
 | Crashes | A list of past crashes | Apple’s record of the crash being reported | No: it looks once at launch | First version |
-| Slow animations | A switch | Whether it is on | No | First version |
+| Slow animations | A switch. Sheets and pushes go at a fifth of their speed | Whether it is on | No | First version |
 | Appearance | Dark or light, text size and direction, for this app only | What is overridden | No | Later |
 | Trail | The last screens and events the app noted, kept on disk so they survive a crash | The same | Only when the app notes something | Later |
 | Network | A list of requests, built on Pulse | The last requests | Yes, while switched on | Later, when an app needs it |
