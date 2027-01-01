@@ -7,8 +7,8 @@
 # here and one more number in ci.yml's matrix.
 set -eu
 list='
-ParityTaps
-MendTaps ActionTaps
+ParityTaps ActionTaps
+MendTaps ReportTaps
 '
 
 die() {

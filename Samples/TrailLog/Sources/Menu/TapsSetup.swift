@@ -19,7 +19,7 @@
     /// while something is scrolled, and offers the long menu's rows in a plain list of the app's own to compare.
     /// `-TrailLogFlatSlider YES` adds a slider with a range of no length, and `-TrailLogGlide YES` a square that
     /// crosses the trips by an animation of the app's own. `-TrailLogHebrew YES` adds rows for the Hebrew pictures.
-    /// `TapsMends.swift` holds two more.
+    /// `TapsMends.swift`, `TapsReports.swift`, `TapsFocus.swift` and `TapsTransition.swift` hold more.
     struct TapsSetup: ViewModifier {
         static var hasNoShake: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogNoShake")
@@ -98,7 +98,6 @@
         @State private var isSheet = false
         @State private var isCover = false
         @State private var isAlert = false
-        @State private var text = ""
         @State private var left = -1
         @State private var wakes = "not counted"
         @State private var counted = 0 // said with each count's result, so that the test never reads an older one
@@ -110,7 +109,9 @@
                 .redacted(reason: Self.isDisabled ? .placeholder : [])
                 // The app's own light or dark, which `menu.turnDark` changes while the menu is up.
                 .preferredColorScheme(TapsScheme.shared.isDark ? .dark : nil)
+                .tapsForReports()
                 .overlay(alignment: .bottomLeading) { corner }
+                .overlay(alignment: .leading) { TapsFocusCorner() }
                 .onAppear {
                     TapsModal.listen()
                     TapsSheetTop.listen()
@@ -134,9 +135,7 @@
                 .alert("An alert", isPresented: $isAlert) {
                     Button("OK") {}
                 }
-                .sheet(isPresented: $isPlain) {
-                    plain
-                }
+                .sheet(isPresented: $isPlain) { plain }
         }
 
         /// The long menu's rows with nothing of the menu around them.
@@ -170,12 +169,9 @@
                 TapsGlide()
             }
             if hasField || TrailSettings.shared.showsField {
-                TextField("Note", text: $text)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(width: 200)
-                    .padding()
-                    .accessibilityIdentifier("trips.field")
+                TapsField()
             }
+            TapsSecureField()
             if Self.countsLeftovers {
                 Button("Left: \(left)") { left = TapsLeftovers.count }
                     .trailButtons()

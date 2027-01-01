@@ -8,7 +8,39 @@
 
     /// An extension of the app's own. Without one of its launch arguments it shows nothing.
     struct TapsRows: DebugExtension {
+        /// The menu these rows are in, for the row that closes it. Two menus list them, and each has its own.
+        private final class Host {
+            weak var menu: Shadowfax?
+        }
+
+        private let host = Host()
+
+        func attach(to menu: Shadowfax) {
+            host.menu = menu
+        }
+
+        /// A file too large to pack at once, which takes no room on the disk, and one that carries a note the
+        /// system keeps beside a file, which must not travel with it.
+        func collect(into report: inout ReportDraft) {
+            if TapsSetup.hasLargePart {
+                report.add("Large file", TapsFiles.sparse(gigabytes: 3))
+            }
+            if TapsSetup.hasMarkedFile {
+                report.add("Marked file", TapsFiles.marked())
+            }
+        }
+
         var rows: some View {
+            if TapsHearing.asked != nil {
+                Button("Take the focus") { TapsEar.current?.becomeFirstResponder() }
+                    .accessibilityIdentifier("menu.takeFocus")
+                Button("Close, then take the focus") {
+                    host.menu?.close { TapsEar.current?.becomeFirstResponder() }
+                }
+                .accessibilityIdentifier("menu.closeAndTakeFocus")
+                Button("Put up a sheet in the app") { TapsAppSheet.shared.isUp = true }
+                    .accessibilityIdentifier("menu.putUpSheet")
+            }
             if TapsSetup.hasData {
                 TapsDataRow()
             }
@@ -30,6 +62,14 @@
             }
             if TapsSetup.readsPasteboard {
                 TapsPasteRow()
+            }
+            if TapsSetup.canPaint {
+                Button("Paint the app") { TapsPaint.shared.isOn = true }
+                    .accessibilityIdentifier("menu.paint")
+            }
+            if TapsSetup.timesOpening {
+                LabeledContent("Reports at the opening", value: TapsStopwatch.said)
+                    .accessibilityIdentifier("menu.stopwatch")
             }
             if TapsSetup.canTurnDark {
                 Button("Turn dark") { TapsScheme.shared.isDark = true }

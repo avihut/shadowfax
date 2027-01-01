@@ -76,14 +76,14 @@
     }
 
     /// The window the menu is shown in, above the app's sheets, covers and alerts. It exists only while the menu is
-    /// up, and closing the menu leaves what was under it as it was.
+    /// up, and closing the menu leaves what was under it as it was: who was first responder there is again.
     final class MenuWindow: UIWindow, MenuOnScreen {
         let model: MenuModel
         private weak var below: UIWindow?
         /// The height the app is live behind the sheet at, as it was when the menu opened. Nil where it never is.
         private let liveHeight: PresentationDetent?
-        /// Takes the window off the screen and tells the menu. Nil once it has.
-        private var leaving: (() -> Void)?
+        /// Takes the window off the screen and tells the menu.
+        private let departure = Departure()
         private var isAskedToClose = false
 
         var isLeaving: Bool {
@@ -104,16 +104,28 @@
             below = scene.keyWindow
             super.init(windowScene: scene)
 
+            // Looked for before the keyboard is put away: afterwards nobody is first responder.
+            // shortcut: only the window below is walked. A field in an `inputAccessoryView` lies in the keyboard's
+            // window; the real thing looks there too.
+            let focused = below?.firstResponderWithin
+            // What the app had put up by then, so that what it puts up later is told apart.
+            let wasUp = NSHashTable<UIViewController>.weakObjects()
+            below?.rootViewController?.putUp.forEach { wasUp.add($0) }
             // The keyboard sits above every window level, so it goes first.
-            // shortcut: it does not come back when the menu closes. The real thing restores the field's focus.
             below?.endEditing(true)
             windowLevel = .alert + 1
             tintColor = appWindow.tintColor
             follow(environment)
-            leaving = { [weak self, weak menu] in
+            departure.steps = { [weak self, weak menu, weak focused] in
+                // Asked before the window goes. Where another has taken the key meanwhile, the focus is its own.
+                let hadTheKey = self.map { $0.windowScene?.keyWindow === $0 } == true
                 self?.isHidden = true
                 self?.rootViewController = nil
                 self?.below?.makeKey()
+                // Before `closed()`, so that what the app does after the close has the last word.
+                if hadTheKey, let focused, let below = self?.below {
+                    handBack(focused, in: below, wasUp: wasUp)
+                }
                 menu?.closed()
             }
             let host = UIHostingController(rootView: MenuHost(
@@ -122,7 +134,7 @@
                 heights: menu.detents, // as they are at this opening
                 liveHeight: liveHeight,
             ) { [weak self] in
-                self?.leave()
+                self?.departure.leave()
             })
             host.view.backgroundColor = .clear
             rootViewController = host
@@ -173,22 +185,59 @@
         func close() {
             isAskedToClose = true
             // No sheet on the screen, nothing to wait for.
-            guard let sheet = rootViewController?.presentedViewController else { return leave() }
+            guard let sheet = rootViewController?.presentedViewController else { return departure.leave() }
             for controller in [sheet] + sheet.putUp where controller.isBeingPresented || controller.isBeingDismissed {
                 guard let transition = controller.transitionCoordinator else { continue }
-                transition.animate(alongsideTransition: nil) { [weak self] _ in
-                    Task { @MainActor in self?.close() }
+                departure.wait { done in
+                    // An animation of nothing, and not nil: what UIKit answers is about queueing one.
+                    transition.animate(alongsideTransition: { _ in }, completion: { _ in done() })
+                } then: { [weak self] in
+                    self?.close()
                 }
                 return
             }
             model.isClosing = true
         }
+    }
 
-        private func leave() {
-            let leaving = leaving
-            self.leaving = nil
-            leaving?()
+    private extension UIView {
+        /// The first responder among this view and what it holds: a view, or a controller that one of them is the
+        /// view of.
+        var firstResponderWithin: UIResponder? {
+            if isFirstResponder {
+                return self
+            }
+            if let controller = next as? UIViewController, controller.isFirstResponder {
+                return controller
+            }
+            for view in subviews {
+                if let found = view.firstResponderWithin {
+                    return found
+                }
+            }
+            return nil
         }
+    }
+
+    /// This view, or this controller's view, is still in a window.
+    @MainActor
+    private func isInAWindow(_ responder: UIResponder) -> Bool {
+        ((responder as? UIViewController)?.viewIfLoaded ?? responder as? UIView)?.window != nil
+    }
+
+    /// Makes `responder` first responder again, unless the app has had its say since the menu opened: it gave the
+    /// focus to another, or put something up, which a keyboard would lie over.
+    @MainActor
+    private func handBack(_ responder: UIResponder, in window: UIWindow, wasUp: NSHashTable<UIViewController>) {
+        guard isInAWindow(responder), window.firstResponderWithin == nil,
+              window.rootViewController?.putUp.allSatisfy({ wasUp.contains($0) }) != false
+        else { return }
+        // A text field that clears itself as editing begins would lose its text to this beginning.
+        let field = responder as? UITextField
+        let clears = field?.clearsOnBeginEditing == true
+        field?.clearsOnBeginEditing = false
+        responder.becomeFirstResponder()
+        field?.clearsOnBeginEditing = clears
     }
 
     private extension UIViewController {
@@ -257,3 +306,25 @@
         }
     }
 #endif
+
+/// A menu's leaving: once, whoever asks and however often.
+@MainActor
+final class Departure {
+    /// Takes the menu off the screen and tells it. Nil once it has.
+    var steps: (() -> Void)?
+
+    func leave() {
+        let steps = steps
+        self.steps = nil
+        steps?()
+    }
+
+    /// For a close that has to wait. `queue` is UIKit's `animate(alongsideTransition:completion:)` on what is still
+    /// on its way, and `again` closes once that has ended. At NO the completion may come or not, so nothing waits
+    /// for it: the menu leaves now, and one that does come finds it gone.
+    func wait(_ queue: (@escaping @Sendable () -> Void) -> Bool, then again: @escaping @MainActor () -> Void) {
+        if !queue({ Task { @MainActor in again() } }) {
+            leave()
+        }
+    }
+}

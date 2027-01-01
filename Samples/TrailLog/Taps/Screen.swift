@@ -81,8 +81,10 @@ extension XCTestCase {
         XCTAssertTrue(sheet.waitForExistence(timeout: 20))
         pause() // for the sheet to come to rest
         if #available(iOS 26, *) {
-            // It comes as a floating panel with no close button: a tap outside it closes it.
-            let outside = app.otherElements["PopoverDismissRegion"]
+            // It comes as a floating panel with no close button: a tap outside it closes it. A sheet under it, as the
+            // composer is, has such a region too, and the share sheet's, which came last, is the last.
+            let regions = app.otherElements.matching(identifier: "PopoverDismissRegion")
+            let outside = regions.element(boundBy: regions.count - 1)
             outside.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
         } else {
             // It has a close button of its own, in the language of the app. The menu's says the same, and is not it.
