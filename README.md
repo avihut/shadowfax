@@ -8,8 +8,8 @@
 
 # Shadowfax
 
-[![CI](https://github.com/avihut/shadowfax/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/avihut/shadowfax/actions/workflows/ci.yml?query=branch%3Amaster)
-[![version](https://img.shields.io/github/v/tag/avihut/shadowfax?sort=semver&label=version&color=2F3850)](https://github.com/avihut/shadowfax/releases)
+[![CI](https://github.com/avihut/shadowfax-swift/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/avihut/shadowfax-swift/actions/workflows/ci.yml?query=branch%3Amaster)
+[![version](https://img.shields.io/github/v/tag/avihut/shadowfax-swift?sort=semver&label=version&color=2F3850)](https://github.com/avihut/shadowfax-swift/releases)
 ![iOS 18+](https://img.shields.io/badge/iOS-18%2B-2F3850?logo=apple&logoColor=white)
 ![Swift 6.2+](https://img.shields.io/badge/Swift-6.2%2B-F05138?logo=swift&logoColor=white)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-2F3850)](LICENSE)
@@ -26,7 +26,9 @@ Here `Debug` is what you test, and `Release` is what goes to the store.
 
 Until 1.0.0, a change that could break an app gets a new middle number, so **Up to Next Minor Version** is the safe rule.
 
-1. **File ▸ Add Package Dependencies…**, paste `https://github.com/avihut/shadowfax`, and set **Dependency Rule** to **Up to Next Minor Version**, from 0.1.0. Add it to **no target**: in **Choose Package Products**, choose **None** for each. If one lands in your target all the same, remove it under **General ▸ Frameworks, Libraries, and Embedded Content**.
+**Added it when its address ended in `/shadowfax`?** Swift knows a package by the last part of its address, so in a `Package.swift` change the `url:` and every `package: "shadowfax"` to `shadowfax-swift` together, and never name both addresses in one app. With XcodeGen change the `url:` alone, since `package: Shadowfax` there is XcodeGen's own name for it. In Xcode, the sure way is to remove the package and add it again, then check its products and targets.
+
+1. **File ▸ Add Package Dependencies…**, paste `https://github.com/avihut/shadowfax-swift`, and set **Dependency Rule** to **Up to Next Minor Version**, from 0.1.0. Add it to **no target**: in **Choose Package Products**, choose **None** for each. If one lands in your target all the same, remove it under **General ▸ Frameworks, Libraries, and Embedded Content**.
 2. Your target ▸ **Build Phases ▸ Target Dependencies ▸ +** ▸ `Shadowfax`.
 3. Your target ▸ **Build Settings**, for `Debug` only: add `TEST_TOOLS` to **Active Compilation Conditions**, and `"$(BUILT_PRODUCTS_DIR)/Shadowfax.o"`, quotes too, to **Other Linker Flags**.
 
@@ -35,7 +37,7 @@ Until 1.0.0, a change that could break an app gets a new middle number, so **Up 
 ```yaml
 packages:
   Shadowfax:
-    url: https://github.com/avihut/shadowfax
+    url: https://github.com/avihut/shadowfax-swift
     minorVersion: 0.1.0
 targets:
   MyApp:                 # your app's target: add these to what it has

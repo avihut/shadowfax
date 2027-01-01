@@ -1,0 +1,27 @@
+# A release by a tag: a pushed X.Y.Z gets its page on GitHub, from docs/releases/X.Y.Z.md. tools/release.sh says when
+# it doesn't. Such a tag is the only thing that starts this: no pull request and no branch does. The tagged commit brings
+# its own copy of this file and of the script, and who may push such a tag isn't restricted yet.
+name: Release
+
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # the release page
+      actions: read # ci.yml's run on master, and its ci-gate
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # all of master, to tell whether the tag's commit is on it
+          persist-credentials: false
+      - run: bash tools/release.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
