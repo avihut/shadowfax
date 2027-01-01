@@ -184,6 +184,8 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.7, `tools/reasons.sh:75`: with Xcode 26.6 `mise run reasons` stops with "can't read" for `ShadowfaxReports.o`, so it can't be run there. It stops and doesn't pass, and the gate runs it with 27.3.
 - V1.7, `tools/device.sh:48`: when the second list fails with no name asked for, it ends with "found no connected iPhone: plug it in". Nothing is built, but that isn't the reason.
 - V1.12, `tools/taps.sh`: a folder of crash reports that can't be searched looks the same as one with no match.
+- V1.12, `tools/taps.sh`, `judge_reports`: if a crash report can't be copied into the results, the run is red and never says that Trail Log crashed. Say it first, then copy.
+- V1.12, `tools/taps.sh`, `no_crash`: an old crash report of Trail Log's on a developer's Mac ends every failed run there with no second try, since a failed run's diagnostics gather reports of any age. GitHub's Macs start clean.
 
 ## Found while building
 
