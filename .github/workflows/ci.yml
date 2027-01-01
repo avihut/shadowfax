@@ -76,7 +76,7 @@ jobs:
           name: taps-${{ matrix.part }}-${{ github.run_attempt }}
           path: .build/taps
           include-hidden-files: true # or nothing under .build is taken
-          if-no-files-found: error # a tap run that left no result can't pass
+          if-no-files-found: error # record.txt is always here: a run with no result fails in the task
           retention-days: 7
 
   absent:

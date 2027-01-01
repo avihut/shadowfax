@@ -17,7 +17,7 @@ import SwiftUI
 
 @MainActor
 enum TestTools {
-    static let menu = Shadowfax {
+    static let menu: Shadowfax = Shadowfax {
         Shake()
         Rows { Button("Load sample data") { Samples.load() } }
     }
@@ -36,6 +36,8 @@ Decide by your own flag, not by `DEBUG`: a test build is often a release build, 
 
 The sample app, [Trail Log](../Samples/TrailLog/project.yml), is set up all three ways, and `mise run absent` checks all three.
 
+If no version 0.1.0 is found when the package is resolved, it is not tagged yet: take the branch `master`, with `branch: master` wherever this page has `from: 0.1.0`.
+
 ## The check
 
 Build what you are going to upload, and give it to [`tools/absent.sh`](../tools/absent.sh):
@@ -43,7 +45,7 @@ Build what you are going to upload, and give it to [`tools/absent.sh`](../tools/
 ```sh
 xcodebuild archive -scheme MyApp -configuration Release \
   -destination 'generic/platform=iOS' -archivePath MyApp.xcarchive
-bash absent.sh MyApp.xcarchive
+bash tools/absent.sh MyApp.xcarchive
 ```
 
 The script is one file that needs Xcode's command line tools and nothing else. Copy it into your repository, or run the one in the package's checkout. It takes an `.xcarchive` or an `.app`, and an archive made in Xcode's window is in `~/Library/Developer/Xcode/Archives`.
@@ -63,7 +65,7 @@ It reads every file of the app, extensions and frameworks included: the librarie
 Name each part that the build is meant to hold, and what is of those parts alone is not counted:
 
 ```sh
-bash absent.sh --may-hold Shadowfax --may-hold ShadowfaxReports MyApp.xcarchive
+bash tools/absent.sh --may-hold Shadowfax --may-hold ShadowfaxReports MyApp.xcarchive
 ```
 
 A part is a product of the package. Name every one your app links, those a part stands on too: each stands on the core, `Shadowfax`. Whatever is of another part is still found, and with no `--may-hold` everything counts. Holding a part is not starting it: in a customer's install the [second lock](second-lock.md) keeps the package shut unless you open it.
@@ -77,7 +79,8 @@ Only the test target depends on the package. The store target has the same sourc
 ```yaml
 packages:
   Shadowfax:
-    url: <the package's address>
+    url: https://github.com/avihut/shadowfax
+    from: 0.1.0
 
 targets:
   MyApp:                       # what goes to the store
@@ -99,7 +102,7 @@ targets:
 **Xcode**
 
 1. Select the project, then your app's target, and choose **Editor ▸ Duplicate** (or right-click the target ▸ **Duplicate**). Rename the copy, and give it a bundle identifier of its own under **Signing & Capabilities**.
-2. **File ▸ Add Package Dependencies…**, enter the package's address, and add the `Shadowfax` product to the **copy only**. In the dialog, choose **None** for your store target.
+2. **File ▸ Add Package Dependencies…** and enter `https://github.com/avihut/shadowfax`. **Choose Package Products** then lists each product with a target to add it to: give `Shadowfax` the **copy**, and `ShadowfaxDiagnostics` the copy too if you use it, else **None**.
 3. Select the copy ▸ **Build Settings** ▸ **Active Compilation Conditions**, and add `TEST_TOOLS` to each configuration.
 
 A file added later goes into both targets: tick both under **Target Membership**.
@@ -120,7 +123,8 @@ configs:
 
 packages:
   Shadowfax:
-    url: <the package's address>
+    url: https://github.com/avihut/shadowfax
+    from: 0.1.0
 
 targets:
   MyApp:
@@ -134,18 +138,18 @@ targets:
       configs:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) TEST_TOOLS
-          OTHER_LDFLAGS: $(inherited) $(BUILT_PRODUCTS_DIR)/Shadowfax.o
+          OTHER_LDFLAGS: $(inherited) "$(BUILT_PRODUCTS_DIR)/Shadowfax.o"
         Beta:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) TEST_TOOLS
-          OTHER_LDFLAGS: $(inherited) $(BUILT_PRODUCTS_DIR)/Shadowfax.o
+          OTHER_LDFLAGS: $(inherited) "$(BUILT_PRODUCTS_DIR)/Shadowfax.o"
 ```
 
 **Xcode**
 
-1. **File ▸ Add Package Dependencies…**, enter the package's address, and in the dialog choose **None** as the target. (If `Shadowfax` is already under **General ▸ Frameworks, Libraries, and Embedded Content**, remove it there.)
+1. **File ▸ Add Package Dependencies…**, enter `https://github.com/avihut/shadowfax`, and in **Choose Package Products** choose **None** for each product. (If one is already under **General ▸ Frameworks, Libraries, and Embedded Content**, remove it there.)
 2. Select your target ▸ **Build Phases** ▸ **Target Dependencies** ▸ **+**, and choose `Shadowfax`. Leave it out of **Link Binary With Libraries**.
-3. Make your configurations if you have only two: select the project ▸ **Info** ▸ **Configurations** ▸ **+**.
-4. Target ▸ **Build Settings** ▸ **Other Linker Flags**: for each test configuration add `$(BUILT_PRODUCTS_DIR)/Shadowfax.o`.
+3. Make your configurations if you have only two: select the project ▸ **Info** ▸ **Configurations** ▸ **+**, and duplicate `Release`.
+4. Target ▸ **Build Settings** ▸ **Other Linker Flags**: for each test configuration add `"$(BUILT_PRODUCTS_DIR)/Shadowfax.o"`. The quotes are for a configuration with a space in its name.
 5. Target ▸ **Build Settings** ▸ **Active Compilation Conditions**: add `TEST_TOOLS` to the same configurations and no other.
 
 The flag and the linker flag go together. With the flag alone, the build fails to link. With the linker flag alone, the store build holds the package, and the check says so.
@@ -164,12 +168,32 @@ Each further product you use has its own object file, named after it, and its ow
       configs:
         Beta:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) TEST_TOOLS
-          OTHER_LDFLAGS: $(inherited) $(BUILT_PRODUCTS_DIR)/Shadowfax.o $(BUILT_PRODUCTS_DIR)/ShadowfaxDiagnostics.o
+          OTHER_LDFLAGS: $(inherited) "$(BUILT_PRODUCTS_DIR)/Shadowfax.o" "$(BUILT_PRODUCTS_DIR)/ShadowfaxDiagnostics.o"
 ```
 
 Reporting is added the same way: the product `ShadowfaxReports` with `link: false`, and `"$(BUILT_PRODUCTS_DIR)/ShadowfaxReports.o"` beside the others.
 
 In Xcode, add each product under **Target Dependencies**, and each object file to **Other Linker Flags**. In the ways 1 and 3, an app simply adds the further product to the target that links the package.
+
+**For TestFlight, archive with `Beta`**: give `xcodebuild archive` `-configuration Beta`, or make a second scheme whose **Archive** uses it, so that your own stays on `Release` (**Product ▸ Scheme ▸ Edit Scheme… ▸ Duplicate Scheme**). Archive for the store with `Release`. **Never submit a `Beta` build to the App Store.** It has the package in it, and in App Store Connect choosing it for a release is one click.
+
+With XcodeGen, write out both schemes, your own one too:
+
+```yaml
+schemes:
+  MyApp:                 # your own
+    build:
+      targets:
+        MyApp: all
+    archive:
+      config: Release
+  MyAppBeta:             # for TestFlight
+    build:
+      targets:
+        MyApp: all
+    archive:
+      config: Beta
+```
 
 **Proof:** archive with the store configuration and run the check on it.
 
@@ -198,4 +222,4 @@ A Swift package's resources are in a bundle of their own, and Xcode copies it in
 
 ## How a build reaches a phone
 
-It makes no difference here: a cable, TestFlight or another service. What the store holds is decided by the configuration or target you archive for it.
+It makes no difference here: a cable, TestFlight or another service. What the store holds is decided by the build you submit to it: archive that one with the store configuration or target, and never submit one you made for testers.

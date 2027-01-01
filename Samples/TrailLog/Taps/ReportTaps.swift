@@ -286,8 +286,7 @@ private extension ReportTaps {
     /// Send is off while a part is still being made.
     func send(_ app: XCUIApplication) {
         let send = element(app, "composer.send")
-        let on = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: send)
-        XCTAssertEqual(XCTWaiter.wait(for: [on], timeout: 30), .completed, "every part is made")
+        XCTAssertTrue(holds(NSPredicate(format: "isEnabled == true"), of: send, within: 30), "every part is made")
         send.tap()
     }
 

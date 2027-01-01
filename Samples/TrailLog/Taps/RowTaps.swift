@@ -262,8 +262,7 @@ extension XCTestCase {
         let before = toggle.value as? String ?? ""
         let flipped = NSPredicate(format: "value != %@", before)
         func took() -> Bool {
-            let expected = XCTNSPredicateExpectation(predicate: flipped, object: toggle)
-            return XCTWaiter.wait(for: [expected], timeout: 4) == .completed
+            holds(flipped, of: toggle, within: 4)
         }
         control.tap()
         if took() {

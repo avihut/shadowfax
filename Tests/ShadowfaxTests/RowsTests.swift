@@ -40,10 +40,10 @@ struct SliderRowTests {
 
 @MainActor
 struct SheetTests {
-    @Test func `with no heights the sheet is large alone, and the app behind is not live`() {
+    @Test func `with no heights the app names none, and the app behind is not live`() {
         let menu = Shadowfax {}
 
-        #expect(menu.detents == [.large])
+        #expect(menu.detents.isEmpty)
         #expect(!menu.isLiveBehind)
         #expect(!Shadowfax {}.sheet(heights: [], liveBehindLowest: true).isLiveBehind)
     }

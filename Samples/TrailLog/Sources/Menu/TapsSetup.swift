@@ -113,6 +113,7 @@
                 .overlay(alignment: .bottomLeading) { corner }
                 .onAppear {
                     TapsModal.listen()
+                    TapsSheetTop.listen()
                     if Self.countsStalls {
                         TapsStalls.start()
                     }
@@ -133,9 +134,7 @@
                 .alert("An alert", isPresented: $isAlert) {
                     Button("OK") {}
                 }
-                .sheet(isPresented: $isPlain) {
-                    plain
-                }
+                .sheet(isPresented: $isPlain) { plain }
         }
 
         /// The long menu's rows with nothing of the menu around them.
@@ -310,10 +309,10 @@
     @MainActor
     enum TapsWakes {
         /// Yields each time the test asks for a count.
-        static func asked() -> AsyncStream<Void> {
+        static func asked(_ name: String = "TrailLog.countWakes") -> AsyncStream<Void> {
             AsyncStream { continuation in
                 var token: Int32 = 0
-                notify_register_dispatch("TrailLog.countWakes", &token, .main) { _ in continuation.yield() }
+                notify_register_dispatch(name, &token, .main) { _ in continuation.yield() }
                 continuation.onTermination = { [token] _ in notify_cancel(token) }
             }
         }

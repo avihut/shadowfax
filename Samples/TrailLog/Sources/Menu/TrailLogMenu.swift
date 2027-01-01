@@ -31,6 +31,8 @@
                 if TapsSetup.isWorstCase {
                     WorstReportRows()
                     Rows { WorstOwnRows() }
+                } else if let count = TapsSetup.rowCount {
+                    Rows { TapsShortRows(count: count) }
                 } else if !TapsSetup.hasNoRows {
                     // The two around `Reports()` time what it does as the menu opens, for a tap test.
                     if TapsSetup.timesOpening {
@@ -45,7 +47,8 @@
                         TrailRows(store: store)
                     }
                 }
-            })
+            }
+            .sheet(heights: TapsSetup.heights)) // none, unless a tap test asks
         }
 
         func body(content: Content) -> some View {

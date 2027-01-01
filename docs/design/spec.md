@@ -156,7 +156,7 @@ static let menu = Shadowfax {
     Logs()                                       // the app's own Apple log, read when asked for
     SlowAnimations()
     BuildInfo()
-    FullReset()                                  // the app's own
+    ResetEverything { await trips.startOver() }  // the menu's switches, then the app's own steps
 }
 .sheet(heights: [.points(320), .medium, .large], liveBehindLowest: true)
 ```
@@ -243,7 +243,7 @@ struct TeamInbox: DebugExtension {
 }
 ```
 
-The app writes no base class, no app delegate code and no window subclass, and changes nothing in its screens. A UIKit app starts the menu with one call instead of the modifier.
+The app writes no base class, no app delegate code and no window subclass, and changes nothing in its screens. Version 1 attaches to a SwiftUI view. A UIKit app gets one call instead of the modifier, after version 1.
 
 ## Triggers
 
@@ -256,7 +256,7 @@ A trigger is anything that opens the menu or starts a report. The app lists the 
 | After a screenshot | The tester takes a screenshot | “Report this?” | Nothing: it waits for one system notice |
 | After a crash | The app starts again after it crashed | “The app closed unexpectedly. Report it?”, with Apple’s crash record | Nothing: it looks once at launch |
 | A raised issue | The app’s code finds an odd state, or catches an error, and says so | “Report it?”, with what the app attached | Nothing |
-| A launch argument or a link | A UI test or an agent starts the app with it | The menu, or one action in it | Nothing |
+| A launch argument or a link | A UI test or an agent starts the app with it | The menu. From a link, or one action in it: after version 1 | Nothing |
 
 **What holds for every trigger**
 
@@ -284,11 +284,11 @@ The menu is a plain list in the app’s own style. Each extension adds its secti
 
 **How the menu behaves**
 
-- **One sheet, at heights the app picks.** At a low height the app behind it can stay live, so a slider’s effect shows at once.
+- **One sheet, at heights the app picks.** At a low height the app behind it can stay live, so a slider’s effect shows at once. Scrolling a low menu scrolls it, and only its grabber makes it taller. With no heights from the app, a menu of four rows or fewer comes up at half the screen and can be dragged to full. A longer one comes up full, and so does every menu at an accessibility text size.
 - **It closes safely before an action rebuilds the app’s screens.**
 - **The app’s language and direction.** In an app that reads right to left, so does the menu. The package’s own words are few, and each can be replaced.
 - **Every control has a stable identifier,** made from its extension’s and its row’s names, so UI tests and agents can press it.
-- **Values an extension keeps across launches** sit under one prefix. One call puts them all back, and a full reset clears them.
+- **Values an extension keeps across launches** are in one small file of the package’s own. One call puts them all back. So does the ready-made row “Reset everything”, which then runs the app’s own steps.
 
 The drawings of the menu and of the report screens are in [`screens/`](screens/), with their empty and worst cases.
 
@@ -301,7 +301,7 @@ Each ready-made diagnostic is an extension the app adds by name, and one it does
 | Build and device | Version, build, kind of install, iPhone model, iOS, language, text size | The same lines | No | First version |
 | Logs | A reader for the app’s own Apple log, with search and levels | The last lines, trimmed by the app’s rules | No: it reads the system’s log when asked | First version |
 | Crashes | A list of past crashes | Apple’s record of the crash being reported | No: it looks once at launch | First version |
-| Slow animations | A switch | Whether it is on | No | First version |
+| Slow animations | A switch. Sheets and pushes go at a fifth of their speed | Whether it is on | No | First version |
 | Appearance | Dark or light, text size and direction, for this app only | What is overridden | No | Later |
 | Trail | The last screens and events the app noted, kept on disk so they survive a crash | The same | Only when the app notes something | Later |
 | Network | A list of requests, built on Pulse | The last requests | Yes, while switched on | Later, when an app needs it |
@@ -418,7 +418,7 @@ Six additions go into the first version. They all serve reporting, or the way ap
 | “Report this?” after a screenshot | Shake, Luciq | First version | It is how TestFlight’s own feedback starts, so testers have the habit |
 | A crash offered as a report at the next launch | [Beagle](https://github.com/pandulapeter/beagle), [DebugSwift](https://github.com/DebugSwift/DebugSwift), [Scyther](https://github.com/bstillitano/Scyther) | First version | The reports that matter most are the ones nobody was awake to write |
 | An outbox for reports that couldn’t be sent | [ersel95/collie](https://github.com/ersel95/collie), which retries by itself | First version | A report written with no connection mustn’t be lost |
-| Opening the menu, or running one action, from a launch argument or a link | Some apps’ own menus | First version | Agents and UI tests can drive the app |
+| Opening the menu from a launch argument. From a link, and running one action, come after version 1 | Some apps’ own menus | First version | Agents and UI tests can drive the app |
 | Switches for the app’s own gated features | [Scyther](https://github.com/bstillitano/Scyther) | First version, as a ready row | Apps have their own gates. The package brings no flag system |
 | Appearance: dark or light, text size, language and direction | [Scyther](https://github.com/bstillitano/Scyther) | Later | Apps are checked at large text and right to left |
 | A trail of the last screens and events | [DebugSwift](https://github.com/DebugSwift/DebugSwift) marks taps on pictures | Later | It gives the steps before a crash, which the system’s log can’t |

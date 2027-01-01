@@ -310,8 +310,8 @@ extension TrailLogTaps {
 }
 
 /// What every class of tap tests shares.
+@MainActor
 extension XCTestCase {
-    @MainActor
     func openByShake(_ app: XCUIApplication) {
         shake()
         XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10))
@@ -320,11 +320,10 @@ extension XCTestCase {
 
     /// How light the screen is near its foot, under the rows, where the menu shows only its background: from 0,
     /// black, to 1, white.
-    @MainActor
     func brightnessUnderTheRows() -> Double {
         guard let screen = XCUIScreen.main.screenshot().image.cgImage,
               let spot = screen.cropping(to: CGRect(
-                  x: screen.width / 50, // the margin, where there is never a row
+                  x: screen.width / 30, // the margin, never a row, and inside a low sheet's edge
                   y: screen.height * 9 / 10,
                   width: 1,
                   height: 1,
@@ -345,7 +344,6 @@ extension XCTestCase {
     }
 
     /// Keeps a line with the test's results: something seen that the test doesn't hold the app to.
-    @MainActor
     func note(_ name: String, _ text: String) {
         let attachment = XCTAttachment(string: text)
         attachment.name = name
@@ -355,7 +353,6 @@ extension XCTestCase {
     }
 
     /// Keeps a picture of the screen with the test's results, to be looked at.
-    @MainActor
     func picture(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
@@ -363,32 +360,24 @@ extension XCTestCase {
         add(attachment)
     }
 
-    /// A shake as the Simulator's menu sends it. The test runner is inside the simulator, so this reaches the
-    /// app in front.
-    func shake() {
-        notify_post("com.apple.UIKit.SimulatorShake")
-    }
-
-    /// Time for something that must not happen to have happened.
-    func pause() {
-        _ = XCTWaiter.wait(for: [expectation(description: "a pause")], timeout: 1.5)
-    }
-
-    @MainActor
-    func says(_ element: XCUIElement, _ text: String) -> Bool {
-        let predicate = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)
+    /// Waits for `predicate` to hold of `element`, and looks once more when the time is up, as XCTest's own waits do: a
+    /// look that used up the time, on a runner that stands still, isn't counted. An element that isn't there is a no.
+    func holds(_ predicate: NSPredicate, of element: XCUIElement, within seconds: TimeInterval) -> Bool {
         let expected = XCTNSPredicateExpectation(predicate: predicate, object: element)
+        return XCTWaiter.wait(for: [expected], timeout: seconds) == .completed
+            || element.exists && predicate.evaluate(with: element)
+    }
+
+    func says(_ element: XCUIElement, _ text: String) -> Bool {
         // Long, since a runner that stands still can spend seconds on one look. It ends at the first yes.
-        return XCTWaiter.wait(for: [expected], timeout: 20) == .completed
+        holds(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text), of: element, within: 20)
     }
 
     /// Trail Log in English whatever the simulator's language, since the tests read its words.
-    @MainActor
     func launched(_ arguments: String...) -> XCUIApplication {
         launched(arguments)
     }
 
-    @MainActor
     func launched(_ arguments: [String], environment: [String: String] = [:]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment = environment

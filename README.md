@@ -2,12 +2,118 @@
 
 # Shadowfax
 
-A debug menu and issue reporter for iPhone apps, as a Swift package for test builds.
+A debug menu for your iPhone app's test builds, as a Swift package. Your store build holds none of it, and a check reads the finished app to prove it.
 
-- **The app decides everything.** How the menu opens, what is in it, and where a report goes. Every part is an extension, the ready-made ones included.
-- **A store build holds none of it.** The package ships with a check that reads a built app and says so: [keeping it out](docs/keeping-it-out.md).
-- **A tester sees what they send.** A report is put together on the phone, shown whole, and leaves only on their tap.
+## Quick start
 
-Nothing is built yet. [`docs/plan.md`](docs/plan.md) says what comes in which order, and [`docs/design/README.md`](docs/design/README.md) holds the design.
+For a SwiftUI app on iOS 26 or later. Tried with Xcode 27.3.
+
+### 1. Add the package, kept out of your store build
+
+Here `Debug` is what you test, and `Release` is what goes to the store.
+
+1. **File ▸ Add Package Dependencies…**, paste `https://github.com/avihut/shadowfax`, from version 0.1.0. Add it to **no target**: in **Choose Package Products**, choose **None** for each. If one lands in your target all the same, remove it under **General ▸ Frameworks, Libraries, and Embedded Content**.
+2. Your target ▸ **Build Phases ▸ Target Dependencies ▸ +** ▸ `Shadowfax`.
+3. Your target ▸ **Build Settings**, for `Debug` only: add `TEST_TOOLS` to **Active Compilation Conditions**, and `"$(BUILT_PRODUCTS_DIR)/Shadowfax.o"`, quotes too, to **Other Linker Flags**.
+
+<details><summary>With XcodeGen, in place of the three steps</summary>
+
+```yaml
+packages:
+  Shadowfax:
+    url: https://github.com/avihut/shadowfax
+    from: 0.1.0
+targets:
+  MyApp:                 # your app's target: add these to what it has
+    dependencies:
+      - package: Shadowfax
+        link: false
+    settings:            # settings you already have here go under `base:`, beside `configs:`
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) TEST_TOOLS
+          OTHER_LDFLAGS: $(inherited) "$(BUILT_PRODUCTS_DIR)/Shadowfax.o"
+```
+
+</details>
+
+If no version 0.1.0 is found when the package is resolved, it is not tagged yet: take the branch `master` instead. In Xcode, that is **Dependency Rule ▸ Branch**; with XcodeGen, `branch: master` in place of `from: 0.1.0`.
+
+**Testers on TestFlight do not get the menu from `Debug` alone**, since TestFlight takes a release build. They need a third configuration, built like `Release`, with the same two settings: [how to add it](docs/keeping-it-out.md#2-one-target-linked-per-configuration). Archive that one for TestFlight, and **never submit that build to the App Store**: the package is in it.
+
+### 2. Write one file
+
+`TestTools.swift`, in your app:
+
+```swift
+#if TEST_TOOLS
+import Shadowfax
+import SwiftUI
+
+@MainActor
+enum TestTools {
+    static let menu: Shadowfax = Shadowfax {     // with the type written, a row can name `menu`
+        Shake()                                  // how it opens
+        Rows {                                   // what it shows: any SwiftUI rows
+            Button("Say hello") { print("Hello from the menu") }
+        }
+    }
+}
+#endif
+```
+
+### 3. Add one line
+
+On your root view, before any `.environment(…)` or `.modelContainer(…)`, so that the rows can read them:
+
+```swift
+ContentView()
+#if TEST_TOOLS
+    .debugMenu(TestTools.menu)
+#endif
+```
+
+Run, and shake (in the simulator, **Device ▸ Shake**).
+
+## Before you upload
+
+Check the app you are about to submit to the App Store. Copy one file, [`tools/absent.sh`](tools/absent.sh), into your repository as `tools/absent.sh`. Then archive, and check the archive:
+
+```sh
+xcodebuild archive -scheme MyApp -configuration Release \
+  -destination 'generic/platform=iOS' -archivePath MyApp.xcarchive
+bash tools/absent.sh MyApp.xcarchive
+```
+
+It ends with 0 when nothing of Shadowfax is in it. [What else it takes and says](docs/keeping-it-out.md#the-check).
+
+Other ways to keep the package out: [a second app target](docs/keeping-it-out.md#1-a-second-app-target), or [a flag alone](docs/keeping-it-out.md#3-linked-everywhere-used-behind-a-flag), which leaves unused code in the store build.
+
+## Good to know
+
+**Your menu**
+
+- Keep it in a `static let`, as above. A menu that your app makes anew loses what its actions were doing.
+- Open it from your own button or gesture with `TestTools.menu.open()`, behind your flag. Then you may leave `Shake()` out.
+- A menu of four rows or fewer comes up at half the screen and can be dragged to full. A longer one comes up full, and so does every menu at an accessibility text size. `.sheet(heights:)` after its closing brace names other heights.
+- A row that destroys something goes in a `Section` of its own, so there is a gap above it.
+- Ready rows, where SwiftUI has none: `ActionRow` (running, done, failed, progress, Stop), `SliderRow`, `.copies(_:)`.
+- If your app has a type of its own called `Shake` or `Rows`, write `Shadowfax::Shake` (Xcode 26.4 or later). On an older Xcode, rename yours.
+
+**More of it**
+
+- `BuildInfo()` and `SlowAnimations()` are in a second product, `ShadowfaxDiagnostics`: [add it the same way](docs/keeping-it-out.md#2-one-target-linked-per-configuration), then `import ShadowfaxDiagnostics`.
+- Slow animations slows sheets and pushes, not what `withAnimation` moves. A UI test that switches it on should relaunch the app before it goes on: in the run that flipped the switch, XCTest waits up to a minute at nearly each step.
+- Have a debug menu already? [Move it over](docs/moving-from-your-own-menu.md).
+- The package's words are in English. [Replace or translate them](docs/keeping-it-out.md#words-of-your-own).
+- Should the package get into an App Store install all the same, a [second lock](docs/second-lock.md) is made to keep the menu shut.
+
+**Not tried yet:** nothing here has run on a real iPhone or iPad. That includes a TestFlight and an App Store install, VoiceOver behind the menu, sharing a large file by AirDrop, and backing out of Mail in the share sheet. Nor has anybody clicked through the steps for Xcode's window.
+
+Reports, with the log and a composer for the tester's words, come after version 1.
+
+## About
+
+Trail Log, the [sample app](Samples/TrailLog/), shows it all: `mise run sim`. The [design](docs/design/README.md) says what Shadowfax is meant to be, and the [plan](docs/plan.md) what comes in which order.
 
 MIT licence. See [`LICENSE`](LICENSE).

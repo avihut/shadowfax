@@ -148,6 +148,48 @@ struct EndingSeenTests {
     }
 }
 
+/// How much of a row has to be in sight for it to have been read.
+struct CanBeReadTests {
+    /// The row is 100 tall at 0, and `space` is what of the list is under the title bar, from `top` to `foot`.
+    @Test(arguments: [
+        (top: -200.0, foot: 500.0, isRead: true), // wholly in sight
+        (top: 50.0, foot: 750.0, isRead: true), // half of it under the bar
+        (top: 51.0, foot: 750.0, isRead: false), // more than half under the bar
+        (top: 120.0, foot: 820.0, isRead: false), // wholly under the bar
+        (top: -650.0, foot: 50.0, isRead: true), // half of it past the foot of the list
+        (top: -651.0, foot: 49.0, isRead: false),
+        (top: 20.0, foot: 60.0, isRead: true), // taller than the space, and fills it
+        (top: 80.0, foot: 120.0, isRead: true), // taller than the space, and fills half of it
+        (top: 81.0, foot: 121.0, isRead: false),
+        (top: 10.0, foot: 10.0, isRead: false), // no space at all: said rather than lost
+    ])
+    func `a row is read while half of it, or of the space, is in sight`(top: Double, foot: Double, isRead: Bool) {
+        let row = CGRect(x: 0, y: 0, width: 300, height: 100)
+        let space = CGRect(x: 0, y: top, width: 300, height: foot - top)
+
+        #expect(canBeRead(row, within: space) == isRead)
+    }
+}
+
+/// A pushed screen's rows are asked by the list below it, whose frame may be from before the sheet was moved.
+@MainActor
+struct MenuPlaceTests {
+    @Test(arguments: [
+        (listTop: 132.0, sheetTop: 62.0, top: 132.0), // the list's own, up to date
+        (listTop: 132.0, sheetTop: 450.0, top: 520.0), // the sheet was pulled down since
+        (listTop: 520.0, sheetTop: 62.0, top: 520.0), // and up: said once too often rather than lost
+    ])
+    func `an old list frame is held to where the sheet is now`(listTop: Double, sheetTop: Double, top: Double) {
+        let place = MenuPlace()
+        place.list = CGRect(x: 0, y: listTop, width: 402, height: 840 - listTop)
+        place.bar = 70
+        place.sheet = CGRect(x: 0, y: sheetTop, width: 402, height: 874 - sheetTop)
+
+        #expect(place.space.minY == CGFloat(top))
+        #expect(place.space.maxY == 840)
+    }
+}
+
 #if canImport(AppKit)
     import AppKit
 
@@ -199,6 +241,88 @@ struct EndingSeenTests {
             shown.isShown = true
             settle()
             #expect(run.isSeen)
+        }
+    }
+
+    /// A suite of its own: a row of the same run on any other screen would read the ending.
+    @MainActor
+    struct RowInMenuSeenTests {
+        private let runs = ActionRuns(note: RunningNote(kept: emptyKept()))
+
+        /// In the menu, what counts is where the row and the list lie at the moment it is asked, and the list moves
+        /// without the row.
+        @Test func `an ending is seen by where the list lies when it comes, and a row scrolled into it`() async {
+            let menu = InMenu(runs: runs)
+            let run = runs["menu.export"]
+            // The list is far below the row.
+            menu.place.list = CGRect(x: 0, y: 10000, width: 300, height: 400)
+            await menu.end(run)
+            #expect(!run.isSeen)
+
+            // The list moves over the row, which stays where it is.
+            menu.place.list = CGRect(x: 0, y: -10000, width: 300, height: 20000)
+            await menu.end(run)
+            #expect(run.isSeen)
+
+            // Below the row again, then the row is moved down into it.
+            menu.place.list = CGRect(x: 0, y: 300, width: 300, height: 1000)
+            await menu.end(run)
+            #expect(!run.isSeen)
+
+            menu.above.height = 400
+            menu.settle()
+            #expect(run.isSeen)
+        }
+    }
+
+    /// A row as the menu shows it: with where the list lies said by the test.
+    @MainActor
+    private final class InMenu {
+        let place = MenuPlace()
+        let above = Above()
+        private let host: NSHostingView<Placed>
+        private let window: NSWindow
+
+        init(runs: ActionRuns) {
+            _ = NSApplication.shared
+            host = NSHostingView(rootView: Placed(runs: runs, place: place, above: above))
+            host.frame = CGRect(x: 0, y: 0, width: 300, height: 600)
+            window = NSWindow(contentRect: host.frame, styleMask: [], backing: .buffered, defer: false)
+            window.contentView = host
+            settle()
+        }
+
+        func settle() {
+            host.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        }
+
+        func end(_ run: ActionRun) async {
+            run.start { _ in .done }
+            #expect(await soon { run.task == nil })
+            settle()
+        }
+    }
+
+    @Observable
+    @MainActor
+    private final class Above {
+        var height = 0.0
+    }
+
+    private struct Placed: View {
+        let runs: ActionRuns
+        let place: MenuPlace
+        let above: Above
+
+        var body: some View {
+            VStack(spacing: 0) {
+                Color.clear.frame(height: above.height)
+                ActionRow("Export", id: "menu.export") {}
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
+            .environment(\.actionRuns, runs)
+            .environment(\.menuPlace, place)
         }
     }
 

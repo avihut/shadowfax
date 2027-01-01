@@ -194,12 +194,27 @@
     @MainActor
     final class MenuModel {
         var environment: EnvironmentValues
+        /// Holds only for heights the app named: where it names none, nothing writes it.
         var detent: PresentationDetent
         var isClosing = false
 
         init(environment: EnvironmentValues, detent: PresentationDetent) {
             self.environment = environment
             self.detent = detent
+        }
+    }
+
+    /// The heights the app named, said on the sheet. With none, the menu's view says them, by its rows.
+    private struct NamedHeights: ViewModifier {
+        let heights: Set<PresentationDetent>
+        @Binding var selection: PresentationDetent
+
+        func body(content: Content) -> some View {
+            if heights.isEmpty {
+                content
+            } else {
+                content.presentationDetents(heights, selection: $selection)
+            }
         }
     }
 
@@ -217,10 +232,8 @@
                 .ignoresSafeArea()
                 .onAppear { isShown = true }
                 .sheet(isPresented: $isShown, onDismiss: closed) {
-                    // shortcut: with no heights from the app, the system's full height, also for a menu of one row,
-                    // which the boards draw low. The real thing sizes the sheet to what is in it.
-                    menu.surround(AnyView(MenuView(menu: menu) { isShown = false }))
-                        .presentationDetents(heights, selection: $model.detent)
+                    menu.surround(AnyView(MenuView(menu: menu, goesByRows: heights.isEmpty) { isShown = false }))
+                        .modifier(NamedHeights(heights: heights, selection: $model.detent))
                         .presentationBackgroundInteraction(liveHeight.map { .enabled(upThrough: $0) } ?? .automatic)
                         .presentationContentInteraction(.scrolls)
                 }
