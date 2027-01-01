@@ -1,18 +1,22 @@
 // For the tap tests of the short menu: a menu of as many rows as a test asks for, and how high its sheet came.
 #if TRAIL_LOG_MENU
     import notify
+    import Shadowfax
     import SwiftUI
 
     /// `-TrailLogRows 3` swaps Trail Log's rows for that many, two at the least. `-TrailLogNamesLarge YES` names the
-    /// full height for the Debug menu.
+    /// full height for the Debug menu, and `-TrailLogNamesLow YES` a low one under it.
     extension TapsSetup {
         static var rowCount: Int? {
             let count = UserDefaults.standard.integer(forKey: "TrailLogRows")
             return count > 1 ? count : nil
         }
 
-        static var namesLarge: Bool {
-            UserDefaults.standard.bool(forKey: "TrailLogNamesLarge")
+        static var heights: [Shadowfax.SheetHeight] {
+            if UserDefaults.standard.bool(forKey: "TrailLogNamesLow") {
+                return [.points(320), .large]
+            }
+            return UserDefaults.standard.bool(forKey: "TrailLogNamesLarge") ? [.large] : []
         }
     }
 

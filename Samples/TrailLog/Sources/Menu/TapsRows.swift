@@ -1,6 +1,7 @@
 // Rows that only the tap tests ask for, by a launch argument, to try what Trail Log itself has no use for. An
 // app that adds Shadowfax writes none of this.
 #if TRAIL_LOG_MENU
+    import notify
     import Shadowfax
     import SwiftData
     import SwiftUI
@@ -63,8 +64,8 @@
                 awake = UIApplication.shared.isIdleTimerDisabled ? "yes" : "no"
             }
             .accessibilityIdentifier("menu.awake")
-            ActionRow("Fail in a while", id: "menu.failLater", failed: "Couldn’t send") {
-                try await Task.sleep(for: .seconds(max(8, UserDefaults.standard.double(forKey: "TrailLogFailAfter"))))
+            ActionRow("Fail in a while", id: "menu.failLater", running: "Waiting to fail", failed: "Couldn’t send") {
+                try await Self.untilItFails()
                 throw Refused()
             }
             ActionRow("Finish in a while", id: "menu.doneLater", done: "Finished") {
@@ -75,6 +76,39 @@
                 ask: { .init("Go on?", message: "This can’t be undone.", confirm: "Go on") },
                 action: {},
             )
+            if UserDefaults.standard.bool(forKey: "TrailLogFailWhenTold") {
+                NavigationLink("More actions") { TapsMoreActions() }
+                    .accessibilityIdentifier("menu.moreActions")
+            }
+        }
+
+        /// Eight seconds, as a person who presses the row waits. With `-TrailLogFailWhenTold YES` it is until the
+        /// tap test says so, so that no clock decides what comes first, and the test is told just before it fails.
+        fileprivate static func untilItFails() async throws {
+            guard UserDefaults.standard.bool(forKey: "TrailLogFailWhenTold") else {
+                return try await Task.sleep(for: .seconds(8))
+            }
+            for await _ in TapsWakes.asked("TrailLog.fail") {
+                break
+            }
+            notify_post("TrailLog.failed")
+        }
+    }
+
+    /// A screen of its own with a list of its own, for a row that lies under a pushed screen's title bar.
+    private struct TapsMoreActions: View {
+        var body: some View {
+            List {
+                ActionRow(
+                    "Fail on this screen", id: "screen.failLater",
+                    running: "Waiting to fail", failed: "Couldn’t send",
+                ) {
+                    try await TapsSlowRows.untilItFails()
+                    throw Refused()
+                }
+                ForEach(1 ... 30, id: \.self) { Text("Line \($0)") }
+            }
+            .navigationTitle("More actions")
         }
     }
 
