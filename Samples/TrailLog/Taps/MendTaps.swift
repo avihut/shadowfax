@@ -107,8 +107,9 @@ extension ParityTaps {
         }
     }
 
-    /// Pulled down to the low height, the sheet takes the row and the list with it: the row is under the bar all
-    /// along, so the ending is said.
+    /// Flicked down and let go high, the sheet goes the rest of the way to its low height by itself, and takes the row
+    /// and the list with it: the row is under the bar all along, so the ending is said. By itself it moves in steps as
+    /// large as it likes, which is when the row's report could come before the list's.
     func testAnEndingUnderTheBarIsSaidWhenTheSheetIsPulledDown() {
         let app = launched("-TrailLogSlow", "YES", "-TrailLogFailWhenTold", "YES", "-TrailLogNamesLow", "YES")
         openByShake(app)
@@ -118,14 +119,21 @@ extension ParityTaps {
         letItFail()
 
         let bar = app.navigationBars["Debug"]
-        bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).press(
-            forDuration: 0.1,
-            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65)),
-            withVelocity: .slow,
-            thenHoldForDuration: 0.3,
+        // Let go past the middle of its two heights, the sheet drops to the low one however slow a busy Mac makes the
+        // finger: let go short of it, it can spring back up. What is left of the way it still goes by itself.
+        let top = bar.frame.minY, pull = 280.0
+        let finger = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+        finger.press(
+            forDuration: 0.05,
+            thenDragTo: finger.withOffset(CGVector(dx: 0, dy: pull)),
+            withVelocity: XCUIGestureVelocity(900),
+            thenHoldForDuration: 0,
         )
         pause()
+        let above = bar.frame.minY - top - pull
+        note("let-go", "the sheet was let go \(above) points above its low height")
         XCTAssertGreaterThan(bar.frame.minY, app.frame.height / 2, "the sheet is not at its low height")
+        XCTAssertGreaterThanOrEqual(above, 100, "the sheet was let go too low to drop far in one step")
         let row = element(app, "menu.failLater")
         XCTAssertLessThanOrEqual(row.frame.maxY, bar.frame.maxY, "the row came out from under the bar")
         picture("pulled-down")

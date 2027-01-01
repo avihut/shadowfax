@@ -172,6 +172,9 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.9, `tools/taps-record.sh:79`: where Trail Log has ended and XCTest gives up on it all the same, `record.txt` has its load lines only. One line that says the process is gone and no step has followed, without using up the one sample, would tell that apart from a recorder that saw nothing. Until then, a “Failed to terminate” with no line of the ask, while the log's count grows, means the app was most likely gone.
 - V1.9, `tools/taps-record.sh:49`: `spindump` starts at 20 s and may take 60, and XCTest gives up at 60, so on a very slow Mac the app's `sample` can come too late. How `spindump` ends when its limit stops it isn't known: if that counts as success, `record.txt` names a `spindump.txt` that is empty or cut.
 - V1.9, `Samples/TrailLog/Taps/ParityTaps.swift:67`: the Copy row says “Copied” for a moment only, so on a runner that stands still the look for it can come too late, and one more look can't bring the word back.
+- V1.7, `Rows/WhenRead.swift`: where SwiftUI keeps one state for all of a row's views, a failed row much taller than the running one, at the foot of the list and at the largest text, may be judged by the running one's frame and count as read with less than half in sight. By reading, not tried.
+- V1.7, `Rows/WhenRead.swift`: an `ActionRow` in a sheet that a menu row puts up is judged by the menu's place, so over a low menu a row high in that sheet counts as not read: its ending is said once too often.
+- V1.7, `Rows/WhenRead.swift`: a row that comes back may be asked with its frame from before it went. A low menu, the row under the bar, a screen pushed, the sheet pulled up, the action fails, back: the ending may count as read under the bar. By reading, not tried.
 
 ## Found while building
 
@@ -243,6 +246,7 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.9: the tap jobs' false reds have a recorder (`tools/taps-record.sh`). In the job's `taps-<part>-<attempt>` artifact: `record.txt`, every 10 s the Mac's age, load and five busiest processes, and once Trail Log has been asked to end for 20 s, `sample.txt` of it and `spindump.txt` of the Mac; a sample slows the app a little.
 - V1.7: `GeometryProxy.bounds(of: .scrollView)` is nil inside a `List` (iOS 27.2, simulator), so a row can't ask for the list itself. The menu hands the list's frame down.
 - V1.7: a row on a pushed screen is asked by the menu's list below it, so on a screen whose bar is taller than the menu's, with a large title or a search field, a row under the extra height counts as read. What a pushed screen's bar is, the package doesn't see.
+- V1.7: that the sheet and the list report their places before the rows do was seen on iOS 27.3 in the simulator. Apple promises it nowhere, and the tap test of the flicked sheet holds it.
 
 ## Done
 
