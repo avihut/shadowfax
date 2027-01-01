@@ -103,7 +103,7 @@ Moved to after version 1, and in no task yet:
 V1.10 and V1.11 are in Done. Nothing of theirs landed before the tag 0.1.0, and they didn't have to land before V2.2: whichever was ready first landed first. They go out as 0.1.1.
 
 - [ ] V1.13: **A release by a tag** (full: it changes gate files). A pushed tag `X.Y.Z` makes the release page on GitHub, with that version's notes from a file in the repo. It stops if the commit isn't on `master`, if its `ci-gate` isn't green, or if there are no notes. The one job may write the repo's contents (`contents: write`), nothing else, and holds no secret. Who may push such a tag is a ruleset. No other place needs an action: Xcode reads the tag, and the Swift Package Index looks at each package every few hours by itself. **You see:** a release page for a pushed tag. **Proof:** each of the three stops, shown once.
-- [ ] V1.15: **Closing leaves the app as it was.** Two mends of 0.1.1, found by reading. The menu goes, and the steps of `close { … }` run once, whatever UIKit answers when the menu asks to wait for a question that is still closing. And whoever was first responder under the menu is first responder again after it: a text field has its keyboard back, and a view that hears a shake by itself hears it again. Where the app moves the focus itself, its wish wins. **You see:** type in Trail Log, open the menu and close it, and go on typing. **Proof:** tests with a stand-in for UIKit's transition that says no, with and without its completion; taps for the field and for the view that hears a shake.
+- [ ] V1.15: **Closing leaves the app as it was.** Two mends of 0.1.1, found by reading. The menu goes, and the steps of `close { … }` run once, whatever UIKit answers when the menu asks to wait for a question that is still closing. And whoever was first responder under the menu is first responder again after it: a text field has its keyboard back, and a view that hears a shake by itself hears it again. Where the app moves the focus itself, its wish wins. **You see:** type in Trail Log, open the menu and close it, and go on typing. **Proof:** tests with a stand-in for UIKit's transition that says no, with and without its completion; taps for the field and for the view that hears a shake. A real no was never seen: UIKit's answer had never been looked at before this.
 
 ## Version 2: a report from the phone
 
@@ -213,7 +213,6 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V2.1, for V2.2: packing never checks whether its task was cancelled. It leaves nothing behind, but a large zip goes on after the composer closed, though work has to stop then.
 - V2.1, for V2.2: an offered part that is removed while it is made, and asked for again, is made twice at once. If the first run fails, the part says it failed and the good result of the second is thrown away.
 - V1.2: an app with its own type called `Shake` or `Rows` writes `Shadowfax::Shake`, which needs Swift 6.3 (Xcode 26.4). On an older Xcode a scoped import and a typealias still name the app's type, so it has to rename its own. For V1.7's guide.
-- V1.2: the keyboard does not come back after the menu closes.
 - V1.2: with several scenes, as on an iPad, the menu opens in the scene attached or updated last, not the one in front.
 - V1.2: `mise run build` does not compile the tap tests, so a mistake in them shows first in the tap run. `xcodebuild build-for-testing` finds it without a simulator.
 - V1.2: a shake while a text field is being edited opens the menu and brings up iOS's "Undo Typing" question too. The question is still there after the menu closes, and the typed text stays. The package left shake-to-undo alone, since turning it off would change the app. Seen on a real iPhone with iOS 27.3 too. V1.11 has mended it: the question is off for a shake that opens the menu.
@@ -278,6 +277,9 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.14, for V2.2 and V2.6: a number inside a word is `%lld` in a catalog, and the words test takes every value for a text, `%@`. The first word with a number needs the test told.
 - V1.14: Trail Log has Hebrew for the Tools menu and for the rows the Hebrew pictures show. Much of the rest of it reads in English when it runs in Hebrew.
 - V1.14: in a right-to-left app a line that begins with a Latin word is laid out from the left. The package marks the lines it starts with a name (`Ending.line`, internal to the core; the composer's builder needs it as `package`). It marks no sentence of the app's, such as an error's words on a failed row, and not the copied build text, whose "iOS" line begins in Latin.
+- V1.15: a field inside an `inputAccessoryView`, as in many chats, is in the keyboard's window and not in the window under the menu. While a person types in it the menu finds no first responder, so neither the field nor the bar is handed back. By reading, not tried.
+- V1.15: the tests of UIKit's NO hold `Departure`, with a stand-in that has a `close()` of its own, and not `MenuWindow.close()`. With the mend undone in the window alone they would stay green.
+- V1.15: a row's action that only takes the focus away (`endEditing`, `isFocused = false`) can't be told from nothing, since the menu has taken it already. An app says it in `close { … }`.
 
 ## Done
 

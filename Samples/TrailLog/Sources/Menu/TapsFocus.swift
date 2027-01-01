@@ -20,13 +20,50 @@
         }
     }
 
-    /// What `-TrailLogHears` asks for, and nothing without it.
-    struct TapsHearingCorner: View {
+    /// What the taps of the focus ask for by a launch argument, each nothing without it.
+    struct TapsFocusCorner: View {
         var body: some View {
-            if TapsHearing.asked != nil {
-                TapsHearing().fixedSize().padding()
+            VStack(alignment: .leading) {
+                if TapsHearing.asked != nil {
+                    TapsHearing()
+                        .frame(width: 160, height: 44)
+                        .sheet(isPresented: Bindable(TapsAppSheet.shared).isUp) {
+                            Button("Done") { TapsAppSheet.shared.isUp = false }
+                                .accessibilityIdentifier("appSheet.done")
+                        }
+                }
+                // A UIKit field that clears itself as editing begins.
+                if UserDefaults.standard.bool(forKey: "TrailLogClears") {
+                    TapsClearingField().frame(width: 200, height: 44)
+                }
+                if TapsTransition.isAsked {
+                    TapsAnswer()
+                }
             }
+            .padding()
         }
+    }
+
+    /// A sheet of the app's own, which a row of the menu puts up without closing the menu.
+    @Observable
+    @MainActor
+    final class TapsAppSheet {
+        static let shared = TapsAppSheet()
+        var isUp = false
+    }
+
+    private struct TapsClearingField: UIViewRepresentable {
+        func makeUIView(context _: Context) -> UITextField {
+            let field = UITextField()
+            field.clearsOnBeginEditing = true
+            field.borderStyle = .roundedRect
+            field.accessibilityIdentifier = "trips.clearing"
+            // With something that hears it, Return puts the keyboard away.
+            field.addAction(UIAction { _ in }, for: .editingDidEndOnExit)
+            return field
+        }
+
+        func updateUIView(_: UITextField, context _: Context) {}
     }
 
     /// `-TrailLogHears view` puts over the trips a view that a tap makes first responder, and that says how many

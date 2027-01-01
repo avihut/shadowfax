@@ -105,20 +105,26 @@
             super.init(windowScene: scene)
 
             // Looked for before the keyboard is put away: afterwards nobody is first responder.
+            // shortcut: only the window below is walked. A field in an `inputAccessoryView` lies in the keyboard's
+            // window; the real thing looks there too.
             let focused = below?.firstResponderWithin
+            // What the app had put up by then, so that what it puts up later is told apart.
+            let wasUp = NSHashTable<UIViewController>.weakObjects()
+            below?.rootViewController?.putUp.forEach { wasUp.add($0) }
             // The keyboard sits above every window level, so it goes first.
             below?.endEditing(true)
             windowLevel = .alert + 1
             tintColor = appWindow.tintColor
             follow(environment)
             departure.steps = { [weak self, weak menu, weak focused] in
+                // Asked before the window goes. Where another has taken the key meanwhile, the focus is its own.
+                let hadTheKey = self.map { $0.windowScene?.keyWindow === $0 } == true
                 self?.isHidden = true
                 self?.rootViewController = nil
                 self?.below?.makeKey()
-                // Unless the app has given the focus to another meanwhile. Before `closed()`, so that what the app
-                // does after the close has the last word too.
-                if let focused, focused.isInAWindow, self?.below?.firstResponderWithin == nil {
-                    focused.becomeFirstResponder()
+                // Before `closed()`, so that what the app does after the close has the last word.
+                if hadTheKey, let focused, let below = self?.below {
+                    handBack(focused, in: below, wasUp: wasUp)
                 }
                 menu?.closed()
             }
@@ -183,7 +189,8 @@
             for controller in [sheet] + sheet.putUp where controller.isBeingPresented || controller.isBeingDismissed {
                 guard let transition = controller.transitionCoordinator else { continue }
                 departure.wait { done in
-                    transition.animate(alongsideTransition: nil) { _ in done() }
+                    // An animation of nothing, and not nil: what UIKit answers is about queueing one.
+                    transition.animate(alongsideTransition: { _ in }, completion: { _ in done() })
                 } then: { [weak self] in
                     self?.close()
                 }
@@ -212,11 +219,25 @@
         }
     }
 
-    private extension UIResponder {
-        /// This view, or this controller's view, is still in a window.
-        var isInAWindow: Bool {
-            ((self as? UIViewController)?.viewIfLoaded ?? self as? UIView)?.window != nil
-        }
+    /// This view, or this controller's view, is still in a window.
+    @MainActor
+    private func isInAWindow(_ responder: UIResponder) -> Bool {
+        ((responder as? UIViewController)?.viewIfLoaded ?? responder as? UIView)?.window != nil
+    }
+
+    /// Makes `responder` first responder again, unless the app has had its say since the menu opened: it gave the
+    /// focus to another, or put something up, which a keyboard would lie over.
+    @MainActor
+    private func handBack(_ responder: UIResponder, in window: UIWindow, wasUp: NSHashTable<UIViewController>) {
+        guard isInAWindow(responder), window.firstResponderWithin == nil,
+              window.rootViewController?.putUp.allSatisfy({ wasUp.contains($0) }) != false
+        else { return }
+        // A text field that clears itself as editing begins would lose its text to this beginning.
+        let field = responder as? UITextField
+        let clears = field?.clearsOnBeginEditing == true
+        field?.clearsOnBeginEditing = false
+        responder.becomeFirstResponder()
+        field?.clearsOnBeginEditing = clears
     }
 
     private extension UIViewController {

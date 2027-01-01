@@ -1,3 +1,4 @@
+import notify
 import XCTest
 
 /// A shake while the person is typing, which iOS by itself answers with a question to undo the typing.
@@ -77,7 +78,8 @@ extension TrailLogTaps {
 
         shake()
         XCTAssertTrue(close.waitForExistence(timeout: 10))
-        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 10), "the keyboard is over the menu")
+        pause()
+        XCTAssertFalse(isKeyboardUp(app), "the keyboard is over the menu")
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 10))
         XCTAssertTrue(keyboard.waitForExistence(timeout: 10), "the keyboard is not back after Close")
@@ -143,7 +145,7 @@ extension TrailLogTaps {
             }
             XCTAssertTrue(close.waitForNonExistence(timeout: 10))
             pause() // a keyboard on its way would be up by now
-            XCTAssertFalse(app.keyboards.firstMatch.exists, "the field took the focus back after \(row)")
+            XCTAssertFalse(isKeyboardUp(app), "the field took the focus back after \(row)")
 
             shake()
             XCTAssertTrue(close.waitForExistence(timeout: 10))
@@ -157,7 +159,9 @@ extension TrailLogTaps {
     /// An ending said over the app, and the share sheet asked for from outside the menu, come in a window of the
     /// package's own. The typing goes on after each.
     func testTheTypingGoesOnAfterWhatIsPutOverTheApp() {
-        let app = launched("-TrailLogField", "YES", "-TrailLogSlow", "YES", "-TrailLogShare", "YES")
+        let app = launched(
+            "-TrailLogField", "YES", "-TrailLogShare", "YES", "-TrailLogSlow", "YES", "-TrailLogFailWhenTold", "YES",
+        )
         let field = app.textFields["trips.field"]
         let close = app.buttons["menu.close"]
         field.tap()
@@ -167,10 +171,17 @@ extension TrailLogTaps {
         let fail = app.buttons["menu.failLater"]
         XCTAssertTrue(fail.waitForExistence(timeout: 10))
         fail.tap()
+        // The action listens for the test's word once its row says that it runs.
+        XCTAssertTrue(says(element(app, "menu.failLater"), "Waiting to fail"), "the row does not say that it runs")
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 10))
+        let failed = XCTDarwinNotificationExpectation(notificationName: "TrailLog.failed")
+        notify_post("TrailLog.fail")
+        wait(for: [failed], timeout: 30)
         let ok = app.buttons["menu.failLater.alert.ok"].firstMatch
         XCTAssertTrue(ok.waitForExistence(timeout: 30))
+        pause()
+        picture("alert-while-typing")
         ok.tap()
         XCTAssertTrue(ok.waitForNonExistence(timeout: 10))
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "no keyboard after the alert")
@@ -178,9 +189,68 @@ extension TrailLogTaps {
         XCTAssertEqual(field.value as? String, "abcdef")
 
         app.buttons["trips.share"].tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 20))
+        pause()
+        picture("share-sheet-while-typing")
         closeShareSheet(app)
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "no keyboard after the share sheet")
         app.typeText("g")
         XCTAssertEqual(field.value as? String, "abcdefg")
+    }
+
+    /// A sheet that the app puts up while the menu is open covers the field: no keyboard comes up over it.
+    func testNoKeyboardComesUpOverWhatTheAppPutUpMeanwhile() {
+        let app = launched("-TrailLogField", "YES", "-TrailLogHears", "view")
+        let field = app.textFields["trips.field"]
+        let close = app.buttons["menu.close"]
+        field.tap()
+        field.typeText("abc")
+
+        shake()
+        let putUp = app.buttons["menu.putUpSheet"]
+        XCTAssertTrue(putUp.waitForExistence(timeout: 10))
+        putUp.tap()
+        pause() // the app's sheet comes up under the menu
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 10))
+        let done = app.buttons["appSheet.done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 10))
+        pause() // a keyboard on its way would be up by now
+        picture("sheet-put-up-meanwhile")
+        XCTAssertFalse(isKeyboardUp(app), "a keyboard over the app's sheet")
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 10))
+        XCTAssertEqual(field.value as? String, "abc")
+    }
+
+    /// A UIKit field that clears itself as editing begins keeps its text over the menu, and still clears itself when
+    /// the person begins to edit it.
+    func testAFieldThatClearsAsEditingBeginsKeepsItsTextOverTheMenu() {
+        let app = launched("-TrailLogClears", "YES")
+        let field = app.textFields["trips.clearing"]
+        let close = app.buttons["menu.close"]
+        field.tap()
+        field.typeText("abc")
+
+        shake()
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 10))
+        pause()
+        XCTAssertEqual(field.value as? String, "abc", "cleared by the menu")
+        app.typeText("d")
+        XCTAssertEqual(field.value as? String, "abcd")
+
+        app.typeText("\n") // Return puts the keyboard away
+        pause()
+        field.tap()
+        app.typeText("e")
+        XCTAssertEqual(field.value as? String, "e", "it no longer clears itself")
+    }
+
+    /// A keyboard that is listed is not always up.
+    private func isKeyboardUp(_ app: XCUIApplication) -> Bool {
+        let keyboard = app.keyboards.firstMatch
+        return keyboard.exists && keyboard.frame.minY < app.frame.height * 0.8
     }
 }
