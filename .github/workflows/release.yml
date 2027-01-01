@@ -1,6 +1,6 @@
 # A release by a tag: a pushed X.Y.Z gets its page on GitHub, from docs/releases/X.Y.Z.md. tools/release.sh says when
-# it doesn't. Such a tag is the only thing that starts this: no pull request and no branch does. GitHub runs the file as
-# the tag's commit has it, so who may push such a tag is a ruleset's to say.
+# it doesn't. Such a tag is the only thing that starts this: no pull request and no branch does. The tagged commit brings
+# its own copy of this file and of the script, and who may push such a tag isn't restricted yet.
 name: Release
 
 on:

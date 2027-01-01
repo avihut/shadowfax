@@ -13,7 +13,8 @@
     private let plain = ["/bin/bash", "/bin/cat", "/usr/bin/git", "/usr/bin/grep", "/usr/bin/jq"]
 
     /// Answers from files in `github/`, with the script's own `--jq`, and lists the runs of ci.yml by what the query
-    /// asks for, as GitHub does. A file that isn't there is an answer that can't be had.
+    /// asks for, as GitHub does. A `null` is an empty line, as `gh` prints it. A file that isn't there is an answer
+    /// that can't be had.
     private let standIn = #"""
     #!/bin/bash
     set -o pipefail
@@ -23,6 +24,7 @@
         [ "$previous" != --jq ] || filter=$argument
         previous=$argument
     done
+    shown() { jq -r "$filter | if . == null then \"\" else . end" "$@"; }
     case "$*" in
     "release create "*)
         cat >page
@@ -33,15 +35,18 @@
         jq --arg query "$query" '($query | split("&") | map(split("=") | {(.[0]): .[1]}) | add) as $q
             | {workflow_runs: map(select(.head_sha == ($q.head_sha // .head_sha)
                 and .head_branch == ($q.branch // .head_branch) and .event == ($q.event // .event)))}' \
-            github/runs.json | jq -r "$filter"
+            github/runs.json | shown
         ;;
-    *"/actions/runs/7/jobs?"*) jq -r "$filter" github/jobs.json ;;
-    *"/releases?"*) jq -r "$filter" github/releases.json ;;
+    *"/actions/runs/"*"/jobs?"*)
+        run=${2#*/actions/runs/}
+        shown "github/jobs-${run%%/*}.json"
+        ;;
+    *"/releases?"*) shown github/releases.json ;;
     *) exit 9 ;;
     esac
     """#
 
-    private let writtenNotes = "What is new.\n\n- A thing, with `code`, $HOME and a 100% <!-- mark -->.\n"
+    private let writtenNotes = "What is new.\n\n- A thing, with `code`, $HOME and a 100% <mark>.\n"
 
     /// As master's own run of the tag's commit is. Without a `sha` it is of that commit.
     private struct CIRun {
@@ -62,6 +67,8 @@
         var run: CIRun? = CIRun()
         /// The jobs of that run: `nil` for the conclusion of one that hasn't ended.
         var jobs: [(String, String?)]? = [("checks", "success"), ("ci-gate", "success")]
+        /// The jobs of a second, newer run of that commit, which GitHub lists first.
+        var newer: [(String, String?)]?
         var pages: [String]? = ["1.2.2", "1.2.30"]
         var refuses = false
         var runsRead = true
@@ -153,14 +160,19 @@
                 try JSONSerialization.data(withJSONObject: value).write(to: url.appending(path: "github/\(name)"))
             }
             if world.runsRead {
-                try answer("runs.json", world.run.map {
-                    [["id": 7, "event": $0.event, "head_branch": $0.branch, "head_sha": $0.sha ?? sha] as [String: Any]]
-                } ?? [])
+                let older = world.run.map { (7, $0) }
+                let newer = world.newer.map { _ in (8, CIRun()) }
+                try answer("runs.json", [newer, older].compactMap(\.self).map { id, run in
+                    ["id": id, "event": run.event, "head_branch": run.branch, "head_sha": run.sha ?? sha]
+                        as [String: Any]
+                })
             }
-            try world.jobs.map { jobs in
-                try answer("jobs.json", ["jobs": jobs.map { name, conclusion in
-                    ["name": name, "conclusion": conclusion.map { $0 as Any } ?? NSNull()]
-                }])
+            for (id, jobs) in [(7, world.jobs), (8, world.newer)] {
+                try jobs.map { jobs in
+                    try answer("jobs-\(id).json", ["jobs": jobs.map { name, conclusion in
+                        ["name": name, "conclusion": conclusion.map { $0 as Any } ?? NSNull()]
+                    }])
+                }
             }
             try world.pages.map { try answer("releases.json", $0.map { ["tag_name": $0] }) }
             if world.refuses {
@@ -235,11 +247,16 @@
             ("ci-gate is not green", changed { $0.jobs = [("ci-gate", "skipped")] }),
             ("ci-gate is not green", changed { $0.jobs = [("ci-gate", nil)] }),
             ("ci-gate is not green", changed { $0.jobs = [("checks", "success")] }),
+            ("ci-gate is not green", changed { $0.jobs = [("ci-gate", "success"), ("ci-gate", nil)] }),
+            ("ci-gate is not green", changed { $0.jobs = [("ci-gate", "success"), ("ci-gate", "failure")] }),
+            ("ci-gate is not green", changed { $0.newer = [("ci-gate", "failure")] }),
             ("the runs of ci.yml can't be read", changed { $0.runsRead = false }),
             ("the jobs of master's run can't be read", changed { $0.jobs = nil }),
             ("has no docs/releases/1.2.3.md", changed { $0.notes = nil }),
             ("docs/releases/1.2.3.md is empty", changed { $0.notes = "" }),
             ("docs/releases/1.2.3.md is empty", changed { $0.notes = " \n\t\n" }),
+            ("still holds <!--", changed { $0.notes = "What is new. <!-- waits for a result -->\n" }),
+            ("still holds <!--", changed { $0.notes = "<!-- nothing yet -->\n" }),
             ("has a release page already", changed { $0.pages = ["1.2.2", "1.2.3"] }),
             ("the release pages can't be read", changed { $0.pages = nil }),
         ]) private func `a stop says why, and makes no page`(_ words: String, world: World) throws {
