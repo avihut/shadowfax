@@ -17,8 +17,8 @@
     /// from outside the menu. `-TrailLogHeld YES` holds the shake off on every screen, `-TrailLogSpeeds YES` adds a
     /// row that reads each window's speed, and `-TrailLogStalls YES` keeps the longest the main thread stands still
     /// while something is scrolled, and offers the long menu's rows in a plain list of the app's own to compare.
-    /// `-TrailLogFlatSlider YES` adds a slider with a range of no length, `-TrailLogGlide YES` a square that crosses
-    /// the trips by an animation of the app's own, and `-TrailLogLow YES` turns the menu's low switch on at launch.
+    /// `-TrailLogFlatSlider YES` adds a slider with a range of no length, and `-TrailLogGlide YES` a square that
+    /// crosses the trips by an animation of the app's own. `TapsMends.swift` and `TapsReports.swift` hold more.
     struct TapsSetup: ViewModifier {
         static var hasNoShake: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogNoShake")
@@ -109,7 +109,7 @@
                 .redacted(reason: Self.isDisabled ? .placeholder : [])
                 // The app's own light or dark, which `menu.turnDark` changes while the menu is up.
                 .preferredColorScheme(TapsScheme.shared.isDark ? .dark : nil)
-                .overlay { TapsPainted() }
+                .tapsForReports()
                 .overlay(alignment: .bottomLeading) { corner }
                 .onAppear {
                     TapsModal.listen()
@@ -123,9 +123,6 @@
                     isSheet = over == "sheet"
                     isCover = over == "cover"
                     isAlert = over == "alert"
-                    if UserDefaults.standard.bool(forKey: "TrailLogLow") {
-                        TrailSettings.shared.opensLow = true
-                    }
                 }
                 .sheet(isPresented: $isSheet) {
                     under("A sheet") { isSheet = false }
@@ -171,7 +168,7 @@
             if UserDefaults.standard.bool(forKey: "TrailLogGlide") {
                 TapsGlide()
             }
-            if hasField {
+            if hasField || TrailSettings.shared.showsField {
                 TextField("Note", text: $text)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 200)
@@ -203,6 +200,9 @@
                 }
                 .buttonStyle(.glass)
                 .padding()
+            }
+            if Self.hasMends {
+                TapsInnerAnswer()
             }
             if Self.countsWakes {
                 // No button: a pressed glass one starts drawing that can go on for many seconds.

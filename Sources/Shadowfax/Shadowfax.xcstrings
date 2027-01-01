@@ -153,6 +153,10 @@
       "comment" : "On an action's row, when the app was ended in the middle of it.",
       "extractionState" : "manual"
     },
+    "The file is gone." : {
+      "comment" : "On an action's row, when Share found that the file the action made is no longer there.",
+      "extractionState" : "manual"
+    },
     "The iPhone model (%@), iOS %@ and the date go with it." : {
       "comment" : "Under the report: what goes outside any part.",
       "extractionState" : "manual"

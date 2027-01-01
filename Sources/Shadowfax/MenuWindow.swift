@@ -125,7 +125,7 @@
         /// The app behind is to take touches and be there for VoiceOver only while the sheet rests at the height it is
         /// live behind, with no question or sheet of a row's over it.
         private var reachesApp: Bool {
-            model.detent == liveHeight && rootViewController?.presentedViewController?.hasPutSomethingUp != true
+            model.detent == liveHeight && rootViewController?.presentedViewController?.putUp.isEmpty != false
         }
 
         /// Modal wherever the app can't be reached: the menu tells iOS that it alone is to be read. It is asked for
@@ -159,17 +159,14 @@
         /// closing finishes first.
         func close() {
             isAskedToClose = true
-            var next = rootViewController?.presentedViewController
-            guard next != nil else { return leave() } // no sheet on the screen to wait for
-            while let controller = next {
-                if controller.isBeingPresented || controller.isBeingDismissed,
-                   let transition = controller.transitionCoordinator {
-                    transition.animate(alongsideTransition: nil) { [weak self] _ in
-                        Task { @MainActor in self?.close() }
-                    }
-                    return
+            // No sheet on the screen, nothing to wait for.
+            guard let sheet = rootViewController?.presentedViewController else { return leave() }
+            for controller in [sheet] + sheet.putUp where controller.isBeingPresented || controller.isBeingDismissed {
+                guard let transition = controller.transitionCoordinator else { continue }
+                transition.animate(alongsideTransition: nil) { [weak self] _ in
+                    Task { @MainActor in self?.close() }
                 }
-                next = controller.presentedViewController
+                return
             }
             model.isClosing = true
         }
@@ -182,11 +179,12 @@
     }
 
     private extension UIViewController {
-        /// Whether this one, or any it holds, has put something up. By UIKit's header the root puts a question up
-        /// unless a controller in between asks to. Whether the sheet's own `presentedViewController` misses one of
-        /// the menu's isn't known, so every controller is asked.
-        var hasPutSomethingUp: Bool {
-            presentedViewController != nil || children.contains { $0.hasPutSomethingUp }
+        /// What this one, or any it holds, has put up, and what that has put up in turn. A controller may be in it
+        /// more than once. By UIKit's header the root puts a question up unless a controller in between asks to, and
+        /// then the sheet's own `presentedViewController` doesn't say it, so every controller is asked.
+        var putUp: [UIViewController] {
+            let own = presentedViewController.map { [$0] + $0.putUp } ?? []
+            return own + children.flatMap(\.putUp)
         }
     }
 

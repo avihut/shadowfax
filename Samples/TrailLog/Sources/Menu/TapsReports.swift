@@ -7,7 +7,8 @@
     /// `-TrailLogReport YES` puts a button over the trips that reports from code, `-TrailLogPaint YES` adds a row
     /// that paints the app red behind the menu, `-TrailLogStopwatch YES` times what reporting adds to an opening,
     /// `-TrailLogSecure YES` puts a password field over the trips, and `-TrailLogLargePart YES` and
-    /// `-TrailLogMarkedFile YES` put a file of each kind in a report.
+    /// `-TrailLogMarkedFile YES` put a file of each kind in a report. `-TrailLogLow YES` turns the menu's low switch
+    /// on at launch.
     extension TapsSetup {
         static var reportsFromCode: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogReport")
@@ -92,13 +93,20 @@
         var isOn = false
     }
 
-    /// Red over the whole app, once the menu's row has asked for it.
-    struct TapsPainted: View {
-        var body: some View {
-            if TapsPaint.shared.isOn {
-                Color.red
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
+    extension View {
+        /// Red over the whole app, once the menu's row has asked for it, and the low switch on from the launch.
+        func tapsForReports() -> some View {
+            overlay {
+                if TapsPaint.shared.isOn {
+                    Color.red
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                }
+            }
+            .onAppear {
+                if UserDefaults.standard.bool(forKey: "TrailLogLow") {
+                    TrailSettings.shared.opensLow = true
+                }
             }
         }
     }

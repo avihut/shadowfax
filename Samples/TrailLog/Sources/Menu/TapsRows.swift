@@ -53,6 +53,9 @@
                 Button("Turn dark") { TapsScheme.shared.isDark = true }
                     .accessibilityIdentifier("menu.turnDark")
             }
+            if TapsSetup.hasMends {
+                TapsMendRows()
+            }
         }
     }
 
@@ -80,7 +83,7 @@
             }
             .accessibilityIdentifier("menu.awake")
             ActionRow("Fail in a while", id: "menu.failLater", failed: "Couldn’t send") {
-                try await Task.sleep(for: .seconds(8))
+                try await Task.sleep(for: .seconds(max(8, UserDefaults.standard.double(forKey: "TrailLogFailAfter"))))
                 throw Refused()
             }
             ActionRow("Finish in a while", id: "menu.doneLater", done: "Finished") {

@@ -17,6 +17,8 @@
         var opacity = 0.8
         var zoom = 2.0
         var usesMiles = false
+        /// The text field of the tap tests, over the trips: for a try of the menu and the keyboard on an iPhone.
+        var showsField = false
 
         /// What a full reset puts back: the app's own part of it.
         func reset() {
@@ -28,6 +30,7 @@
             opacity = 0.8
             zoom = 2
             usesMiles = false
+            showsField = false
         }
     }
 
