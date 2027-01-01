@@ -37,6 +37,8 @@ public final class Shadowfax {
     let runs = ActionRuns()
     /// Set by the view the menu is attached to: puts the menu on the screen and returns what holds it there.
     var present: ((Shadowfax) -> AnyObject?)?
+    /// Set beside ``present``, by the same view: whether that would put a menu up if it were asked now.
+    var canPresent: (() -> Bool)?
     /// What holds the menu on the screen. It is nil while the menu is closed.
     private(set) var presented: AnyObject?
     private var isAttached = false
@@ -98,6 +100,11 @@ public final class Shadowfax {
         }
     }
 
+    /// Whether ``open()``, called now, would put the menu up: asked of a shake before it is known to open one.
+    var wouldOpen: Bool {
+        lock.isOpen == true && presented == nil && canPresent?() == true
+    }
+
     /// Closes the menu, and then runs `then`: for an action that rebuilds the app's screens, or leaves them.
     ///
     /// ```swift
@@ -134,7 +141,7 @@ public final class Shadowfax {
     public func around(_ modify: @escaping @MainActor (AnyView) -> any View) -> Shadowfax {
         // `any View`, not `some View`: with that, a call in a property's first value, where an app writes it, warns
         // that the conformance may be isolated (seen with Swift 6.4).
-        surround = { AnyView(modify($0)) }
+        surround = { modify($0).erased }
         return self
     }
 
@@ -170,6 +177,13 @@ public final class Shadowfax {
         for then in waiting {
             then()
         }
+    }
+}
+
+private extension View {
+    /// As ``DebugExtension/erasedRows`` does it, for an `any View`.
+    var erased: AnyView {
+        AnyView(self)
     }
 }
 

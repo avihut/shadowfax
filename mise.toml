@@ -87,7 +87,7 @@ description = "Build the package for iOS and fail on any interface Apple asks a 
 run = """
 set -euo pipefail
 root=$PWD
-flags="-c release --triple arm64-apple-ios26.0 --sdk $(xcrun --sdk iphoneos --show-sdk-path) --scratch-path .build/reasons"
+flags="-c release --triple arm64-apple-ios18.0 --sdk $(xcrun --sdk iphoneos --show-sdk-path) --scratch-path .build/reasons"
 # Nothing of an earlier build may be in what is read.
 # shortcut: the Release build only. What only a debug build keeps is not read. The real thing reads both.
 rm -rf .build/reasons

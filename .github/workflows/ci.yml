@@ -19,7 +19,7 @@ concurrency:
 # The runners are xcode-27, macos-26 or ubuntu-latest and no other: a larger one is billed, public repo or not.
 jobs:
   # One after another on one Mac: together they take about a third of what a part of the taps does, and a full run holds
-  # four Macs. Each step after `check` runs after a red one too, which leaves the job red. None runs where the setup
+  # five Macs. Each step after `check` runs after a red one too, which leaves the job red. None runs where the setup
   # failed, so that nothing looks green that never had its tools.
   checks:
     runs-on: xcode-27
@@ -75,12 +75,24 @@ jobs:
           if-no-files-found: error # record.txt is always here: a run with no result fails in the task
           retention-days: 7
 
+  # The oldest Xcode the package is built with: what is said of it and never built breaks again. The package's
+  # products alone, for a phone, with no simulator and no tool of mise's.
+  oldest-xcode:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - run: xcodebuild build -scheme Shadowfax-Package -destination 'generic/platform=iOS' -quiet
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+
   # `needs` lists every job above, one a line: a job left out of it can fail and not be noticed.
   # `always()`: without it a failed job would skip this one, and GitHub lets a skipped required check pass.
   ci-gate:
     needs:
       - checks
       - taps
+      - oldest-xcode
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

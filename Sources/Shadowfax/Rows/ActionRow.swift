@@ -47,8 +47,8 @@ public struct ActionRow: View {
         /// - Parameters:
         ///   - title: The question.
         ///   - message: A smaller line under it.
-        ///   - confirm: The button that goes on. No button that says no is shown with it: a tap beside the question
-        ///     puts it away.
+        ///   - confirm: The button that goes on. A tap beside the question puts it away, and on iOS 26 and later no
+        ///     button that says no is shown with it. Before that iOS adds its own Cancel.
         public init(
             _ title: LocalizedStringResource,
             message: LocalizedStringResource? = nil,

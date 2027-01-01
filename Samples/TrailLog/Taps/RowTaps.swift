@@ -245,12 +245,12 @@ extension XCTestCase {
     func scroll(_ app: XCUIApplication, to element: XCUIElement) {
         // It stops there: a `where` on the loop would go on asking all twelve times, right before the press.
         for _ in 1 ... 12 {
-            if element.exists, element.isHittable {
+            if isClear(element, in: app) {
                 break
             }
             drag(app, from: 0.8, to: 0.5)
         }
-        XCTAssertTrue(element.isHittable, "\(element) is not on the screen")
+        XCTAssertTrue(isClear(element, in: app), "\(element) is not on the screen")
     }
 
     /// A switch is flipped by its knob: a tap on the middle of its row does nothing. A tap the switch didn't take is

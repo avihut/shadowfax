@@ -367,7 +367,7 @@ The package asks for nothing the platform doesn’t ask for, and it puts the per
 - **Use private Apple interfaces, or ask for a permission of its own.** It adds no line to the app’s privacy prompts.
 - **Weaken the app’s network rules.** It sends over HTTPS only.
 - **Put an id of the device or the person in a report.** The iPhone model and the iOS version go. The device’s name and ids don’t.
-- **Change system behaviour behind the app’s back.** The two changes it makes are the shake hook, only when the app lists the shake trigger, and a screen that stays on while a long action the person started runs.
+- **Change system behaviour behind the app’s back.** The three changes it makes are the shake hook, only when the app lists the shake trigger; shake to undo, off for as long as the system handles a shake that opens the menu; and a screen that stays on while a long action the person started runs.
 
 **What it gives a developer to do it right**
 

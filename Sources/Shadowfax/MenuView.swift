@@ -82,7 +82,7 @@ struct MenuView: View {
             #endif
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
-                        Button(role: .close, action: close)
+                        CloseButton(action: close)
                             .accessibilityIdentifier("menu.close")
                     }
                 }
@@ -98,11 +98,23 @@ struct MenuView: View {
 
     private var rows: some View {
         ForEach(menu.extensions.indices, id: \.self) { index in
-            rows(of: menu.extensions[index])
+            menu.extensions[index].erasedRows
         }
     }
+}
 
-    private func rows(of one: some DebugExtension) -> AnyView {
-        AnyView(one.rows)
+/// The button in a bar that puts a sheet of the package's away: the system's own, and before iOS 26, which has none,
+/// a plain one that says "Close".
+struct CloseButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        if #available(iOS 26, *) {
+            Button(role: .close, action: action)
+        } else {
+            Button(action: action) {
+                Text(Words.close)
+            }
+        }
     }
 }
