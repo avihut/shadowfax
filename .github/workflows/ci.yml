@@ -23,14 +23,15 @@ jobs:
   taps:
     name: taps iOS ${{ matrix.ios }} ${{ matrix.tests.name }}
     runs-on: xcode-27
-    timeout-minutes: 120
+    # Part 1 has room for a second full run, if the first stands still. `cut` leaves 8 minutes to send results up.
+    timeout-minutes: ${{ matrix.tests.minutes }}
     strategy:
       fail-fast: false # one red job mustn't take the others' evidence with it
       matrix:
         ios: ["26.0", "26.5"]
         tests:
-          - { name: part1, part: 1/2 }
-          - { name: four, part: trial }
+          - { name: part1, part: 1/2, minutes: 150, cut: 142 }
+          - { name: four, part: trial, minutes: 120, cut: 112 }
     steps:
       - name: Note when the job began
         run: echo "JOB_STARTED=$(date +%s)" >> "$GITHUB_ENV"
@@ -58,6 +59,7 @@ jobs:
       - name: Tap tests, watched
         env:
           IOS_VERSION: ${{ matrix.ios }}
+          END_AFTER_MINUTES: ${{ matrix.tests.cut }}
         run: bash tools/watch-taps.sh "${{ matrix.tests.part }}"
       # Read from the result itself: a green run on a newer iOS would be worse than none.
       - name: Which iOS the tests were on
