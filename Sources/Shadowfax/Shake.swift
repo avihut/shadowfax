@@ -32,7 +32,7 @@ public struct Shake: DebugExtension {
                 // shortcut: what lies over is anything presented over the window's root. The real thing knows which
                 // view the screen is, and looks at what lies over that.
                 let isHeld = isHeldOff() && window.rootViewController?.presentedViewController == nil
-                return !isHeld && menu.wouldOpen(over: window) ? .opens { menu.open() } : .staysShut
+                return !isHeld && menu.wouldOpen ? .opens { menu.open() } : .staysShut
             }
         #endif
     }
@@ -88,7 +88,11 @@ public struct Shake: DebugExtension {
                 let asksToUndo = application.applicationSupportsShakeToEdit
                 application.applicationSupportsShakeToEdit = false
                 original(window, selector, motion, event)
-                application.applicationSupportsShakeToEdit = asksToUndo
+                // Put back only if it is still as we left it, as `Awake` does: an app that turned it on meanwhile, in
+                // its own handling of the shake, keeps its word.
+                if !application.applicationSupportsShakeToEdit {
+                    application.applicationSupportsShakeToEdit = asksToUndo
+                }
                 for open in openings {
                     open()
                 }

@@ -85,7 +85,9 @@
 
         @ViewBuilder
         private func attached(_ content: Content) -> some View {
-            if TapsSetup.hasNoMenu {
+            if TapsSignOut.isAsked {
+                content.modifier(TapsSignOut())
+            } else if TapsSetup.hasNoMenu {
                 content // for the tap test that needs a measure of the app without the package
             } else {
                 content.debugMenu(menu).debugMenu(Tools.menu)

@@ -23,6 +23,31 @@ extension TrailLogTaps {
         XCTAssertEqual(field.value as? String, "abc")
     }
 
+    /// A menu that is kept while the view it hangs on is gone opens nothing, so the shake is iOS's as always.
+    func testAShakeAfterSigningOutAsksToUndoTheTypingAsAlways() {
+        let app = launched("-TrailLogSignsOut", "YES")
+        shake()
+        let close = app.buttons["menu.close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10)) // the menu is there while signed in
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 10))
+
+        app.buttons["signedIn.signOut"].tap()
+        let field = app.textFields["signedOut.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("abc")
+
+        shake()
+
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10), "iOS didn't ask to undo the typing")
+        picture("shake-after-sign-out")
+        XCTAssertFalse(close.exists)
+        app.alerts.buttons["Cancel"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 10))
+        XCTAssertEqual(field.value as? String, "abc")
+    }
+
     /// The switch the menu turns off is off for its own shakes only.
     func testAShakeThatIsHeldOffAsksToUndoTheTypingAsAlways() {
         let app = launched("-TrailLogField", "YES", "-TrailLogHeld", "YES")

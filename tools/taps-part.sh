@@ -15,14 +15,11 @@ die() {
     echo "taps: $*" >&2
     exit 1
 }
-# TRIAL: `short` is the six tests of the short job on iOS 18.6.
+# TRIAL: `short` is the three typing tests, for the mend of V1.11 on iOS 18.6.
 if [ "$1" = short ]; then
-    for test in ParityTaps/testOneResetPutsAnAppsOwnSwitchBack \
-        ParityTaps/testTheMenuClosesAndThenTheAppStartsItsScreensOver \
-        ParityTaps/testTheSecondMenusOtherRowsDoWhatTheySay \
-        TrailLogTaps/testAShakeOpensTheMenuAndCloseLeavesNoWindowBehind \
-        ParityTaps/testTheLastRowOfTheFullMenuClearsTheHomeIndicator \
-        ParityTaps/testTheLastRowOfTheLowMenuClearsTheHomeIndicator; do
+    for test in TrailLogTaps/testAShakeThatOpensTheMenuWhileTypingAsksToUndoNothing \
+        TrailLogTaps/testAShakeThatIsHeldOffAsksToUndoTheTypingAsAlways \
+        TrailLogTaps/testAShakeAfterSigningOutAsksToUndoTheTypingAsAlways; do
         echo "-only-testing:TrailLogTaps/$test"
     done
     exit 0
