@@ -266,7 +266,6 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V2.2: after an action is picked in the share sheet and backed out of, the sheet may go without a word, and the composer says “Sending” until Stop.
 - V2.2: the system's zip can't be stopped: a large one goes on after the composer closed, and is then deleted.
 - V2.2: every report is `kind` “issue” with no cause: nothing says yet what set it off.
-- V2.2: a large attached file that is removed while it is copied still holds back the parts after it until the copy ends.
 - V2.2: the picture of the screen has no keyboard, only the empty place for it: iOS draws the keyboard in a window of its own, which no public interface hands to the app.
 
 ## Done

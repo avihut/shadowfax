@@ -303,12 +303,13 @@ struct ReportArchiveTests {
         defer { try? FileManager.default.removeItem(at: scratch) }
         for drop in [false, true] {
             var assembly: ReportAssembly?
+            var late: Task<Void, Never>?
             var draft = ReportDraft()
             draft.offer("Slow") { () -> String in
                 if drop {
                     assembly?.discard()
                 } else {
-                    assembly?.remove(1)
+                    late = assembly?.remove(1)
                 }
                 return "too late"
             }
@@ -316,6 +317,7 @@ struct ReportArchiveTests {
             let made = try #require(assembly)
             // After a discard there is nowhere to write to, so it may throw.
             try? await made.make(1)
+            await late?.value
             #expect(made.items.allSatisfy { $0.state.made == nil })
             #expect(files(under: made.folder).isEmpty)
             if drop {
