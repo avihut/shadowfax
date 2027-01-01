@@ -42,7 +42,7 @@ extension TrailLogTaps {
         expectTheAppTakesATap(app)
     }
 
-    private func launchedToExport(_ environment: [String: String]) -> XCUIApplication {
+    func launchedToExport(_ environment: [String: String]) -> XCUIApplication {
         let log = "/tmp/trial-share.txt" // TRIAL
         try? FileManager.default.removeItem(atPath: log) // TRIAL
         let app = launched(
@@ -57,16 +57,7 @@ extension TrailLogTaps {
 
     /// Chooses "Save to Files" in the share sheet, cancels there, and then closes the share sheet.
     private func backOutOfSavingToFiles(_ app: XCUIApplication) {
-        let sheet = app.otherElements["ActivityListView"]
-        XCTAssertTrue(sheet.waitForExistence(timeout: 30))
-        pause()
-        let save = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Save to Files'")).firstMatch
-        for _ in 1 ... 4 where !(save.exists && save.isHittable) {
-            sheet.swipeUp()
-        }
-        note("share-sheet", app.debugDescription) // TRIAL
-        XCTAssertTrue(save.waitForExistence(timeout: 10), "no Save to Files in the share sheet")
-        save.tap()
+        let sheet = chooseSavingToFiles(app)
         // The Files sheet's own Cancel. It is another process's, so it is looked for by its words.
         let cancel = app.buttons.matching(NSPredicate(format: "label == 'Cancel'")).firstMatch
         let hasCancel = cancel.waitForExistence(timeout: 30)
@@ -85,7 +76,22 @@ extension TrailLogTaps {
         pause()
     }
 
-    private func expectTheAppTakesATap(_ app: XCUIApplication) {
+    /// Chooses "Save to Files" in the share sheet, and returns the sheet.
+    func chooseSavingToFiles(_ app: XCUIApplication) -> XCUIElement {
+        let sheet = app.otherElements["ActivityListView"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 30))
+        pause()
+        let save = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Save to Files'")).firstMatch
+        for _ in 1 ... 4 where !(save.exists && save.isHittable) {
+            sheet.swipeUp()
+        }
+        note("share-sheet", app.debugDescription) // TRIAL
+        XCTAssertTrue(save.waitForExistence(timeout: 10), "no Save to Files in the share sheet")
+        save.tap()
+        return sheet
+    }
+
+    func expectTheAppTakesATap(_ app: XCUIApplication) {
         note("windows-at-the-end", windowClasses() ?? "no answer") // TRIAL
         picture("before-the-tap-on-the-app")
         app.buttons["trips.row.3"].tap()

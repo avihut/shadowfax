@@ -43,6 +43,35 @@ import Foundation
     }
 #endif
 
+#if canImport(UIKit)
+    /// TRIAL: when the sheet disappears, and what the root of our window presents then and a turn later. Does an action
+    /// take the sheet away first and then show its own screen from that root?
+    final class TrialSheet: UIActivityViewController {
+        /// Our window's root, which the sheet is presented from.
+        weak var root: UIViewController?
+
+        override func viewDidDisappear(_ animated: Bool) {
+            super.viewDidDisappear(animated)
+            TrialLog.add(
+                "sheet viewDidDisappear: isBeingDismissed \(isBeingDismissed) "
+                    + "presentingViewController \(presentingViewController == nil ? "nil" : "there") "
+                    + "our root presents \(presented)",
+            )
+            Task { @MainActor [weak self, weak root] in
+                guard let self else { return TrialLog.add("  a turn later: the sheet is gone from memory") }
+                TrialLog.add(
+                    "  a turn later: presentingViewController \(presentingViewController == nil ? "nil" : "there"), "
+                        + "our root presents \(root?.presentedViewController.map { "\(type(of: $0))" } ?? "nothing")",
+                )
+            }
+        }
+
+        private var presented: String {
+            root?.presentedViewController.map { "\(type(of: $0))" } ?? "nothing"
+        }
+    }
+#endif
+
 /// The system's share sheet for one file, over whatever is up.
 @MainActor
 enum ShareSheet {
@@ -56,10 +85,12 @@ enum ShareSheet {
             guard file.isFileURL, FileManager.default.fileExists(atPath: file.path(percentEncoded: false)),
                   let window = OverWindow.make(root: root)
             else { return false }
-            let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+            // TRIAL: the system's sheet, which writes down when it disappears.
+            let sheet = TrialSheet(activityItems: [file], applicationActivities: nil)
             // TRIAL: 0.1.1's handler, written down. With TRIAL_SHARE "again" it sets itself again after a back-out,
             // in the same turn; with "later", in the next one.
             let way = ProcessInfo.processInfo.environment["TRIAL_SHARE"] ?? "as 0.1.1"
+            sheet.root = root
             weak var shown = sheet
             func heard(_ activity: UIActivity.ActivityType?, _ completed: Bool, _ error: (any Error)?) {
                 let isUp = shown?.presentingViewController != nil

@@ -21,7 +21,7 @@ if [ "$1" = share ]; then
         testTheAppTakesATapAfterABackOutFromAnEndingSaidOverIt \
         testTrialRowWithTheHandlerSetAgain testTrialEndingWithTheHandlerSetAgain \
         testTrialRowWithTheHandlerSetLater testTrialEndingWithTheHandlerSetLater \
-        testCloseThenTheStepsRunOnceTenTimesInARow; do
+        testTrialReallySavingToFiles testCloseThenTheStepsRunOnceTenTimesInARow; do
         echo "-only-testing:TrailLogTaps/TrailLogTaps/$test"
     done
     exit 0
