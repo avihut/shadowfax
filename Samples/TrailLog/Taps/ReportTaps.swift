@@ -66,6 +66,21 @@ final class ReportTaps: XCTestCase {
         let app = launched()
         openComposer(app)
 
+        // A picture and a text whose copies are gone say so on their own pages, rather than opening empty.
+        let isAllMade = holds(
+            NSPredicate(format: "isEnabled == true"), of: element(app, "composer.send"), within: 30,
+        )
+        XCTAssertTrue(isAllMade)
+        for folder in reportFolders() {
+            try? FileManager.default.removeItem(at: folder.appending(path: "made"))
+        }
+        for (part, title) in [(1, "As captured"), (3, "Trip names")] {
+            reveal(element(app, "composer.part.\(part).open"), in: app).tap()
+            XCTAssertTrue(app.staticTexts["“\(title)” couldn’t be read."].waitForExistence(timeout: 10), title)
+            picture("composer-part-unreadable-\(part)")
+            back(app, from: title)
+        }
+
         for part in 1 ... 3 {
             let remove = reveal(element(app, "composer.part.\(part).remove"), in: app)
             remove.tap()

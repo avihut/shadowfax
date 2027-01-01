@@ -58,6 +58,7 @@
 
     private struct LoadedPicture: View {
         let url: URL
+        var failed: @MainActor () -> Void = {}
         @State private var image: UIImage?
 
         var body: some View {
@@ -73,6 +74,9 @@
             }
             .task {
                 image = await UIImage(contentsOfFile: url.path(percentEncoded: false))?.byPreparingForDisplay()
+                if image == nil {
+                    failed()
+                }
             }
         }
     }
@@ -147,12 +151,9 @@
             if let item = composer.parts.first(where: { $0.id == id }), let made = item.state.made {
                 Group {
                     if made.kind == .picture {
-                        LoadedPicture(url: made.url)
-                            .accessibilityElement()
-                            .accessibilityLabel(Text(verbatim: item.title))
-                            .accessibilityIdentifier("part.picture")
+                        WholePicture(url: made.url, title: item.title)
                     } else {
-                        WholeText(made: made)
+                        WholeText(made: made, title: item.title)
                     }
                 }
                 .navigationTitle(Text(verbatim: item.title))
@@ -161,9 +162,43 @@
         }
     }
 
+    /// Said on a part's own page where its copy can't be read.
+    private struct Unreadable: View {
+        let title: String
+
+        var body: some View {
+            ContentUnavailableView {
+                Label {
+                    Text(ReportsWords.unreadable(title))
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle")
+                }
+            }
+        }
+    }
+
+    private struct WholePicture: View {
+        let url: URL
+        let title: String
+        @State private var isUnreadable = false
+
+        var body: some View {
+            if isUnreadable {
+                Unreadable(title: title)
+            } else {
+                LoadedPicture(url: url) { isUnreadable = true }
+                    .accessibilityElement()
+                    .accessibilityLabel(Text(verbatim: title))
+                    .accessibilityIdentifier("part.picture")
+            }
+        }
+    }
+
     private struct WholeText: View {
         let made: ReportAssembly.Made
+        let title: String
         @State private var lines: [Substring] = []
+        @State private var isUnreadable = false
 
         var body: some View {
             ScrollView {
@@ -178,9 +213,15 @@
             }
             .font(made.kind == .text ? .footnote.monospaced() : .body)
             .textSelection(.enabled)
+            .overlay {
+                if isUnreadable {
+                    Unreadable(title: title)
+                }
+            }
             .task {
-                let text = await (try? PartText.read(made)) ?? ""
-                lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+                let read = await PartText.lines(made)
+                lines = read ?? []
+                isUnreadable = read == nil
             }
         }
     }

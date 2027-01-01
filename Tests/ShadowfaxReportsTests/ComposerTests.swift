@@ -326,5 +326,12 @@ struct ComposerTests {
         #expect(try await PartText.read(made[0]) == "line one\nline two")
         #expect(try await PartText.read(made[0], limit: 8) == "line one")
         #expect(try await PartText.read(made[1]) == "smoothing: 4.5\nraw points: true\ntiles: 14\nname: x")
+
+        // A copy that is gone is not a part with nothing in it.
+        #expect(await PartText.lines(made[0]) == ["line one", "line two"])
+        for part in made {
+            try FileManager.default.removeItem(at: part.url)
+            #expect(await PartText.lines(part) == nil)
+        }
     }
 }

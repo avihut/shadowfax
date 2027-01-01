@@ -2,6 +2,12 @@ import Foundation
 
 /// What a part holds, as text to read. It is read from the report's own copy, so it is what goes.
 enum PartText {
+    /// The lines of a part's own page, or nil where its copy can't be read: no lines would look like an empty part.
+    @concurrent
+    static func lines(_ made: ReportAssembly.Made) async -> [Substring]? {
+        await (try? read(made))?.split(separator: "\n", omittingEmptySubsequences: false)
+    }
+
     /// Empty for a part that isn't text or values.
     ///
     /// - Parameter limit: The most bytes read of a text part, for a card that shows its first lines.
