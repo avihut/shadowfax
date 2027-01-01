@@ -1,7 +1,4 @@
 import SwiftUI
-#if canImport(UIKit)
-    import UIKit
-#endif
 
 /// An app's debug menu: what opens it, and what it shows.
 ///
@@ -40,6 +37,8 @@ public final class Shadowfax {
     let runs = ActionRuns()
     /// Set by the view the menu is attached to: puts the menu on the screen and returns what holds it there.
     var present: ((Shadowfax) -> AnyObject?)?
+    /// Set beside ``present``, by the same view: whether that would put a menu up if it were asked now.
+    var canPresent: (() -> Bool)?
     /// What holds the menu on the screen. It is nil while the menu is closed.
     private(set) var presented: AnyObject?
     private var isAttached = false
@@ -101,13 +100,10 @@ public final class Shadowfax {
         }
     }
 
-    #if canImport(UIKit)
-        /// Whether ``open()``, called now, would put the menu up: asked of a shake before it is known to open one.
-        func wouldOpen(over window: UIWindow) -> Bool {
-            lock.isOpen == true && presented == nil && present != nil
-                && window.windowScene.map(MenuWindow.isUp) != true
-        }
-    #endif
+    /// Whether ``open()``, called now, would put the menu up: asked of a shake before it is known to open one.
+    var wouldOpen: Bool {
+        lock.isOpen == true && presented == nil && canPresent?() == true
+    }
 
     /// Closes the menu, and then runs `then`: for an action that rebuilds the app's screens, or leaves them.
     ///

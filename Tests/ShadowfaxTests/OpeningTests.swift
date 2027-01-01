@@ -9,6 +9,8 @@ private final class Screen {
 
     private(set) var shown = 0
     private(set) weak var sheet: Sheet?
+    /// The view has left its window, as the signed-in screens do at a sign out.
+    var isGone = false
 
     func attach(_ menu: Shadowfax) {
         menu.present = { [weak self] _ in
@@ -17,6 +19,7 @@ private final class Screen {
             self?.sheet = sheet
             return sheet
         }
+        menu.canPresent = { [weak self] in self?.isGone == false }
         menu.attach()
     }
 }
@@ -73,6 +76,28 @@ struct OpeningTests {
         menu.open()
 
         #expect(screen.shown == 1)
+    }
+
+    @Test func `a shake is told that the menu would open only where it would`() {
+        let menu = Shadowfax(startsForCustomers: true) {}
+        #expect(!menu.wouldOpen, "never attached")
+
+        screen.attach(menu)
+        #expect(menu.wouldOpen)
+
+        screen.isGone = true
+        #expect(!menu.wouldOpen, "attached, and its view has left its window")
+
+        screen.isGone = false
+        menu.open()
+        #expect(!menu.wouldOpen, "up already")
+    }
+
+    @Test func `a shake is told no while the second lock is shut`() {
+        let menu = Shadowfax(title: nil, lock: lock(.appStore)) {}
+        screen.attach(menu)
+
+        #expect(!menu.wouldOpen)
     }
 
     @Test func `attaching again starts no extension twice`() {
