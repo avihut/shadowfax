@@ -7,5 +7,7 @@ once)
     ;;
 always) echo "-only-testing:TrailLogTaps/TrialTaps/testAlwaysFails" ;;
 crash) echo "-only-testing:TrailLogTaps/TrialTaps/testTrailLogCrashes" ;;
+last) echo "-only-testing:TrailLogTaps/TrialTaps/testPassesWhileTrailLogCrashes" ;;
+second) echo "-only-testing:TrailLogTaps/TrialTaps/testFailsFirstAndPassesThenWhileTrailLogCrashes" ;;
 *) echo "taps: no such trial case: ${1:-}" >&2; exit 1 ;;
 esac

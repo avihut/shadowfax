@@ -17,7 +17,7 @@ concurrency:
 jobs:
   trial:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,23 +51,71 @@ jobs:
         shell: bash
         run: |
           if mise run taps --sim "iPhone 17" --part crash 2>&1 | tee "$RUNNER_TEMP/trial/crash.txt"; then
-            echo "::error::trial: the run was green"; exit 1
+            green=yes
+          else
+            green=no
           fi
           cp -R .build/taps "$RUNNER_TEMP/trial/crash"
-          grep -q 'Trail Log crashed' "$RUNNER_TEMP/trial/crash.txt"
-          grep -q 'second tries: 0' "$RUNNER_TEMP/trial/crash.txt"
-      # Which of the two ways would have found the crash, and what the crash reads like.
-      - name: What the crash left behind
-        if: ${{ !cancelled() }}
+          sh tools/trial-look.sh "$RUNNER_TEMP/trial/crash.txt" || true
+          [ "$green" = no ] || { echo "::error::trial: the run was green"; exit 1; }
+          grep -qE 'Trail Log crashed|speak of a crash' "$RUNNER_TEMP/trial/crash.txt"
+          grep -qE 'second tries: 0' "$RUNNER_TEMP/trial/crash.txt"
+      # A report of the case before may still be on its way: wait for it. Then take Trail Log's reports off this
+      # runner: a failed run's diagnostics gather them whatever their age, and the next case would find the last one's.
+      - if: ${{ !cancelled() }}
         run: |
-          echo "--- the words of the failure"
-          xcrun xcresulttool get test-results summary --path .build/taps/result.xcresult | jq -r '.testFailures[].failureText'
-          echo "--- reports macOS wrote, and whether each names a simulator"
-          find "$HOME/Library/Logs/DiagnosticReports" "$HOME/Library/Developer/CoreSimulator/Devices" \
-            -name 'TrailLog*.ips' -exec sh -c 'echo "${1##*/}: $(grep -c "CoreSimulator/Devices\|SimDevice" "$1")"' _ {} \;
-          echo "--- reports in the result"
-          xcrun xcresulttool export diagnostics --path .build/taps/result.xcresult --output-path "$RUNNER_TEMP/diag" >/dev/null
-          find "$RUNNER_TEMP/diag" -name 'TrailLog*.ips' | sed 's|.*/||'
+          sleep 90
+          [ ! -d "$HOME/Library/Logs/DiagnosticReports" ] ||
+            find "$HOME/Library/Logs/DiagnosticReports" -name 'TrailLog-*.ips' -print -delete | sed 's|.*/|removed |'
+      - name: A test that passes while Trail Log crashes on its last tap is red
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          if mise run taps --sim "iPhone 17" --part last 2>&1 | tee "$RUNNER_TEMP/trial/last.txt"; then
+            green=yes
+          else
+            green=no
+          fi
+          cp -R .build/taps "$RUNNER_TEMP/trial/last"
+          sh tools/trial-look.sh "$RUNNER_TEMP/trial/last.txt" || true
+          [ "$green" = no ] || { echo "::error::trial: the run was green"; exit 1; }
+          grep -qE 'Trail Log crashed|speak of a crash' "$RUNNER_TEMP/trial/last.txt"
+          grep -qE 'second tries: 0' "$RUNNER_TEMP/trial/last.txt"
+          counts=$(xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/trial/last/result.xcresult" |
+            jq -r '"passed \(.passedTests), failed \(.failedTests)"')
+          case $counts in
+          "passed 1, failed 0") echo "::notice::trial last: shown, the test passed while Trail Log crashed" ;;
+          "passed 0, failed 1") echo "::warning::trial last: NOT shown, XCTest failed the test itself" ;;
+          *) echo "::error::trial last: the result holds $counts"; exit 1 ;;
+          esac
+      # A report of the case before may still be on its way: wait for it. Then take Trail Log's reports off this
+      # runner: a failed run's diagnostics gather them whatever their age, and the next case would find the last one's.
+      - if: ${{ !cancelled() }}
+        run: |
+          sleep 90
+          [ ! -d "$HOME/Library/Logs/DiagnosticReports" ] ||
+            find "$HOME/Library/Logs/DiagnosticReports" -name 'TrailLog-*.ips' -print -delete | sed 's|.*/|removed |'
+      - name: So is one that fails first, and passes the second time while Trail Log crashes
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          if mise run taps --sim "iPhone 17" --part second 2>&1 | tee "$RUNNER_TEMP/trial/second.txt"; then
+            green=yes
+          else
+            green=no
+          fi
+          cp -R .build/taps "$RUNNER_TEMP/trial/second"
+          sh tools/trial-look.sh "$RUNNER_TEMP/trial/second.txt" || true
+          [ "$green" = no ] || { echo "::error::trial: the run was green"; exit 1; }
+          grep -qE 'Trail Log crashed|speak of a crash|failed twice' "$RUNNER_TEMP/trial/second.txt"
+          grep -qE 'second tries: 1' "$RUNNER_TEMP/trial/second.txt"
+          counts=$(xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/trial/second/second.xcresult" |
+            jq -r '"passed \(.passedTests), failed \(.failedTests)"')
+          case $counts in
+          "passed 1, failed 0") echo "::notice::trial second: shown, the test passed while Trail Log crashed" ;;
+          "passed 0, failed 1") echo "::warning::trial second: NOT shown, XCTest failed the test itself" ;;
+          *) echo "::error::trial second: the result holds $counts"; exit 1 ;;
+          esac
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

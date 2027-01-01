@@ -24,7 +24,9 @@ For a SwiftUI app on iOS 26 or later. Tried with Xcode 26.6 and 27.3.
 
 Here `Debug` is what you test, and `Release` is what goes to the store.
 
-1. **File ▸ Add Package Dependencies…**, paste `https://github.com/avihut/shadowfax`, from version 0.1.0. Add it to **no target**: in **Choose Package Products**, choose **None** for each. If one lands in your target all the same, remove it under **General ▸ Frameworks, Libraries, and Embedded Content**.
+Until 1.0.0, a change that could break an app gets a new middle number, so **Up to Next Minor Version** is the safe rule.
+
+1. **File ▸ Add Package Dependencies…**, paste `https://github.com/avihut/shadowfax`, and set **Dependency Rule** to **Up to Next Minor Version**, from 0.1.0. Add it to **no target**: in **Choose Package Products**, choose **None** for each. If one lands in your target all the same, remove it under **General ▸ Frameworks, Libraries, and Embedded Content**.
 2. Your target ▸ **Build Phases ▸ Target Dependencies ▸ +** ▸ `Shadowfax`.
 3. Your target ▸ **Build Settings**, for `Debug` only: add `TEST_TOOLS` to **Active Compilation Conditions**, and `"$(BUILT_PRODUCTS_DIR)/Shadowfax.o"`, quotes too, to **Other Linker Flags**.
 
@@ -34,7 +36,7 @@ Here `Debug` is what you test, and `Release` is what goes to the store.
 packages:
   Shadowfax:
     url: https://github.com/avihut/shadowfax
-    from: 0.1.0
+    minorVersion: 0.1.0
 targets:
   MyApp:                 # your app's target: add these to what it has
     dependencies:

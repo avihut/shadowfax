@@ -73,8 +73,7 @@ take_pictures() {
     local folder
     folder=$(pictures "$1")
     [ -d "$out/$1.xcresult" ] && [ ! -d "$folder" ] || return 0
-    xcrun xcresulttool export attachments --path "$out/$1.xcresult" --output-path "$folder" >/dev/null ||
-        echo "taps: could not take the pictures out of $1.xcresult" >&2
+    xcrun xcresulttool export attachments --path "$out/$1.xcresult" --output-path "$folder" >/dev/null
 }
 
 # One run of xcodebuild: the result's name, `test` or `test-without-building`, and which tests. `status` is how it ended.
@@ -88,7 +87,6 @@ attempt() {
     ended=("${PIPESTATUS[@]}")
     set -e
     status=${ended[0]}
-    take_pictures "$name"
     [ "${ended[2]}" -eq 0 ] || red "xcbeautify failed"
 }
 
@@ -98,33 +96,52 @@ of_trail_log() {
     grep -qE '"bundleID" *: *"com\.example\.traillog"' "$1"
 }
 
+# Adds to the list of reports those macOS wrote for a simulator's app. They are of any app on the Mac: only a new one
+# that names this simulator is this run's.
+macos_reports() {
+    local folder
+    for folder in "$HOME/Library/Logs/DiagnosticReports" \
+        "$HOME/Library/Developer/CoreSimulator/Devices/$udid/data/Library/Logs/CrashReporter"; do
+        [ ! -d "$folder" ] ||
+            find "$folder" -type f -name '*.ips' -newer "$began" -exec grep -l "$udid" {} + >>.build/taps-reports ||
+            true # grep finds nothing, most times
+    done
+}
+
+# Fails the run if a report on the list is Trail Log's, and keeps that report with the results.
+judge_reports() {
+    local report
+    while IFS= read -r report; do
+        if of_trail_log "$report"; then
+            mkdir -p "$out/crash-reports"
+            cp "$report" "$out/crash-reports/"
+            red "Trail Log crashed: ${report##*/}"
+        fi
+    done <.build/taps-reports
+}
+
 # Fails the run if Trail Log crashed. Its report is looked for in the result named $1, in its attachments, and where
-# macOS writes those of a simulator's app.
+# macOS writes them.
 no_crash() {
-    local folder report
+    local folder
     [ -d "$out/$1.xcresult" ] || red "xcodebuild left no result, $1.xcresult"
     rm -rf .build/taps-diagnostics
     xcrun xcresulttool export diagnostics --path "$out/$1.xcresult" --output-path .build/taps-diagnostics >/dev/null ||
         red "the diagnostics of $1.xcresult can't be read, so a crash of Trail Log can't be ruled out"
+    take_pictures "$1" ||
+        red "the attachments of $1.xcresult can't be read, so a crash of Trail Log can't be ruled out"
     folder=$(pictures "$1")
     mkdir -p "$folder"
-    find .build/taps-diagnostics "$folder" -type f \( -name '*.ips' -o -name '*.crash' \) >.build/taps-reports ||
+    find .build/taps-diagnostics "$folder" -type f -name '*.ips' >.build/taps-reports ||
         red "the result's files can't be searched for a crash of Trail Log"
-    # These are of any app on the Mac: only a new one that names this simulator is this run's.
-    for report in "$HOME/Library/Logs/DiagnosticReports" \
-        "$HOME/Library/Developer/CoreSimulator/Devices/$udid/data/Library/Logs/CrashReporter"; do
-        [ ! -d "$report" ] ||
-            find "$report" -type f -name '*.ips' -newer "$began" -exec grep -l "$udid" {} + >>.build/taps-reports ||
-            true # grep finds nothing, most times
-    done
-    while IFS= read -r report; do
-        ! of_trail_log "$report" || red "Trail Log crashed: ${report##*/}"
-    done <.build/taps-reports
+    macos_reports
+    judge_reports
 }
 
 # The runner ended before any test began: the one failure that is not a test's and may be tried again.
 never_began() {
-    [ "$status" -ne 0 ] && ! grep -aq "Test Case '-\[.*\]' started" "$attempt_log" &&
+    # A log that is lost or empty says nothing about whether a test started.
+    [ "$status" -ne 0 ] && [ -s "$attempt_log" ] && ! grep -aq "Test Case '-\[.*\]' started" "$attempt_log" &&
         result summary "$1" 2>/dev/null |
         jq -e '(.testFailures | length) > 0 and
             all(.testFailures[]; .failureText | contains("crashed while preparing to run tests"))' >/dev/null
@@ -166,7 +183,7 @@ second_try() {
         and all($failed[]; test("^[A-Za-z0-9_]+/test[A-Za-z0-9_]*\\(\\)$"))' <<<"$summary" >/dev/null ||
         red "a failure is not a test's, or the counts don't add up: no second try"
     jq -e 'all(.testFailures[]; .failureText | test("crash|is not running|lost connection to the app"; "i") | not)' <<<"$summary" >/dev/null ||
-        red "Trail Log crashed, going by what the failure says: no second try"
+        red "a failure's words speak of a crash, or of an app that is gone: no second try"
     # A run that broke off would leave tests that never ran, and a second try of the failed ones would not miss them.
     xcode test-without-building -enumerate-tests -test-enumeration-style flat -test-enumeration-format json \
         -test-enumeration-output-path "$out/listed.json" $only >/dev/null ||
@@ -256,4 +273,10 @@ fi
 # A renamed class would else leave a green run of no test.
 count=$(ran) || red "the result can't be read"
 [ "$count" -gt 0 ] || red "no test ran"
+# macOS writes a crash report a while after the crash, 23 s in the one seen. A run about to be green looks once more,
+# well after that.
+sleep 60
+: >.build/taps-reports
+macos_reports
+judge_reports
 green=yes

@@ -31,4 +31,30 @@ final class TrialTaps: XCTestCase {
         Thread.sleep(forTimeInterval: 10)
         app.buttons["trips.row.1"].tap()
     }
+
+    /// Nothing is asked after the tap that ends Trail Log but that its button is gone, which holds of an app that is gone.
+    @MainActor
+    func testPassesWhileTrailLogCrashes() {
+        crashOnATap(launched("-TrailLogCrashButton", "YES"))
+    }
+
+    @MainActor
+    func testFailsFirstAndPassesThenWhileTrailLogCrashes() {
+        let app = launched("-TrailLogCrashButton", "YES")
+        let shared = ProcessInfo.processInfo.environment["SIMULATOR_SHARED_RESOURCES_DIRECTORY"] ?? ""
+        let mark = shared + "/shadowfax-trial-mark-crash"
+        if !FileManager.default.fileExists(atPath: mark) {
+            XCTAssertTrue(FileManager.default.createFile(atPath: mark, contents: nil), "no mark: \(mark)")
+            XCTFail("made up: the first time")
+        } else {
+            crashOnATap(app)
+        }
+    }
+
+    @MainActor
+    private func crashOnATap(_ app: XCUIApplication) {
+        let button = app.buttons["trial.crash"]
+        button.tap()
+        XCTAssertTrue(button.waitForNonExistence(timeout: 10))
+    }
 }
