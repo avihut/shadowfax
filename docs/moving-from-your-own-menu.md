@@ -17,7 +17,7 @@ Your rows are SwiftUI views, so most of them move as they are. This page says wh
 | The menu's list, its sections and screens | Your sections and `NavigationLink`s | In `Rows { … }` |
 | A toggle, a picker, a stepper, a text field | The same SwiftUI view | In `Rows { … }` |
 | A button that shows running, done or failed, with a question if you like | `ActionRow`, and its `ask:` | In `Rows { … }` |
-| A long job with a progress bar, Stop and a file to share | `ActionRow` whose action is handed `progress` and returns `.done(file:)`. The screen does not lock meanwhile, and the finished row has a Share button until the menu closes on it, or with `removingAfterwards: true` until it has been shared | In `Rows { … }` |
+| A long job with a progress bar, Stop and a file to share | `ActionRow` whose action is handed `progress` and returns `.done(file:)`. The screen does not lock meanwhile, and the finished row has a Share button until the menu closes on it, and with `removingAfterwards: true` only until the share sheet has closed, shared or not | In `Rows { … }` |
 | Your own words for an error, or an error that closes the menu | `ActionRow`'s `onError:`, which returns an `ActionFailure` | In `Rows { … }` |
 | A slider that shows its value | `SliderRow` | In `Rows { … }` |
 | A value that a long press copies | `.copies(_:)` on the row | In `Rows { … }` |
@@ -69,9 +69,6 @@ private struct TripRows: View {
         SliderRow("Zoom", value: $zoom, in: 1 ... 4, step: 0.5, id: "menu.zoom") { $0.formatted() }
         // An `id` names the row for UI tests and tells its runs apart. Make it unique in the menu, and keep it
         // across releases: a run that the app was ended in the middle of is found by it.
-        ActionRow("Load sample trips", id: "menu.load", ask: { .init("Replace your trips?", confirm: "Replace") }) {
-            store.loadSamples()
-        }
         ActionRow("Export trips", id: "menu.export") { progress in
             var lines: [String] = []
             for (done, trip) in store.trips.enumerated() {
@@ -82,12 +79,20 @@ private struct TripRows: View {
             }
             let file = URL.temporaryDirectory.appending(path: "trips.csv")
             try lines.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
-            return .done(file: file, removingAfterwards: true)   // only for a file made for this once: it goes once shared
+            return .done(file: file, removingAfterwards: true)   // only for a file made for this once: gone when the share sheet closes, shared or not
         }
         // When it throws, the row says the error's `localizedDescription` (make your errors `LocalizedError`), with
         // "Try again". `onError:` is only for other words or to close the menu: `ActionFailure("Your words.", closesMenu: true)`.
         ActionRow("Upload trips", id: "menu.upload") {
             try await store.upload()
+        }
+        Section {                                // a destructive row stands in a section of its own
+            ActionRow(
+                "Load sample trips", id: "menu.load", role: .destructive,
+                ask: { .init("Replace your trips?", confirm: "Replace") }
+            ) {
+                store.loadSamples()
+            }
         }
     }
 }

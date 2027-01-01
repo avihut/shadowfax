@@ -173,7 +173,25 @@ Each further product you use has its own object file, named after it, and its ow
 
 In Xcode, add each of the two under **Target Dependencies**, and each object file to **Other Linker Flags**. In the ways 1 and 3, an app simply adds the further product to the target that links the package.
 
-**For TestFlight, archive with `Beta`**: give `xcodebuild archive` `-configuration Beta`, or make a second scheme whose **Archive** uses it, so that your own stays on `Release` (**Product ▸ Scheme ▸ Edit Scheme… ▸ Duplicate Scheme**; with XcodeGen, `archive: config:` in a scheme under `schemes:`). Archive for the store with `Release`. **Never submit a `Beta` build to the App Store.** It has the package in it, and in App Store Connect choosing it for a release is one click.
+**For TestFlight, archive with `Beta`**: give `xcodebuild archive` `-configuration Beta`, or make a second scheme whose **Archive** uses it, so that your own stays on `Release` (**Product ▸ Scheme ▸ Edit Scheme… ▸ Duplicate Scheme**). Archive for the store with `Release`. **Never submit a `Beta` build to the App Store.** It has the package in it, and in App Store Connect choosing it for a release is one click.
+
+With XcodeGen, write out both schemes, your own one too:
+
+```yaml
+schemes:
+  MyApp:                 # your own
+    build:
+      targets:
+        MyApp: all
+    archive:
+      config: Release
+  MyAppBeta:             # for TestFlight
+    build:
+      targets:
+        MyApp: all
+    archive:
+      config: Beta
+```
 
 **Proof:** archive with the store configuration and run the check on it.
 
