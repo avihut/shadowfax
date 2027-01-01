@@ -5,15 +5,47 @@ import SwiftUI
 
 /// What the sheet holds: the title, the close button and every extension's rows, or the empty menu.
 struct MenuView: View {
-    let menu: Shadowfax
-    let close: () -> Void
+    private let menu: Shadowfax
+    /// Whether the sheet's heights go by the rows, as they do where the app names none.
+    private let goesByRows: Bool
+    private let close: () -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
+    @State private var rowsHeights = RowsHeights()
+
+    init(menu: Shadowfax, goesByRows: Bool = true, close: @escaping () -> Void) {
+        self.menu = menu
+        self.goesByRows = goesByRows
+        self.close = close
+    }
 
     var body: some View {
+        // `Group(sections:)` only tells how many rows there are. The list gets the rows as the extensions wrote them:
+        // a row taken out here and put into a new list wraps its title centred. It stands outside the stack, so that
+        // the heights are said on the sheet's own content.
+        Group(sections: rows) { sections in
+            if goesByRows {
+                stack(isEmpty: sections.isEmpty)
+                    .presentationDetents(rowsHeights.detents(
+                        rows: sections.reduce(0) { $0 + $1.content.count },
+                        isTextVeryLarge: textSize.isAccessibilitySize,
+                    ))
+            } else {
+                stack(isEmpty: sections.isEmpty)
+            }
+        }
+        // The rows' runs are the menu's, and an ending may ask for the menu to close.
+        .environment(\.actionRuns, menu.runs)
+        // Weakly: the runs are the menu's, and would else hold it.
+        .onAppear { [weak menu] in
+            menu?.runs.close = { menu?.close() }
+            menu?.runs.isLeaving = { menu?.isLeaving == true }
+        }
+    }
+
+    private func stack(isEmpty: Bool) -> some View {
         NavigationStack {
-            // `Group(sections:)` only tells whether there is any row. The list gets the rows as the extensions wrote
-            // them: a row taken out here and put into a new list wraps its title centred.
-            Group(sections: rows) { sections in
-                if sections.isEmpty {
+            Group {
+                if isEmpty {
                     ContentUnavailableView {
                         Label {
                             Text(Words.noRows)
@@ -25,7 +57,8 @@ struct MenuView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     #if canImport(UIKit)
-                        // The background of a list, so the empty menu looks like one with rows.
+                        // The background of a list, so the empty menu looks like one with rows at the full height.
+                        // At half, a list is see-through and this is not.
                         .background(Color(uiColor: .systemGroupedBackground))
                     #endif
                 } else {
@@ -42,13 +75,6 @@ struct MenuView: View {
                             .accessibilityIdentifier("menu.close")
                     }
                 }
-        }
-        // The rows' runs are the menu's, and an ending may ask for the menu to close.
-        .environment(\.actionRuns, menu.runs)
-        // Weakly: the runs are the menu's, and would else hold it.
-        .onAppear { [weak menu] in
-            menu?.runs.close = { menu?.close() }
-            menu?.runs.isLeaving = { menu?.isLeaving == true }
         }
     }
 
