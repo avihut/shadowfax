@@ -15,6 +15,7 @@ final class LogTaps: XCTestCase {
         let opened = line(app, "Opened the store"), failed = line(app, "Tile 14/8712/5411 failed")
         XCTAssertTrue(opened.waitForExistence(timeout: 60), "the log is read once its screen is up")
         XCTAssertTrue(failed.exists)
+        XCTAssertTrue(says(element(app, "logs.since"), "lines, since "), "the screen says how far back it goes")
         picture("logs")
 
         let levels = app.segmentedControls["logs.levels"]
@@ -72,10 +73,10 @@ final class LogTaps: XCTestCase {
         XCTAssertTrue(log.waitForExistence(timeout: 60), "made once the log is read")
         picture("composer-with-the-log")
         log.tap()
-        XCTAssertTrue(app.navigationBars["Log since this launch"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Log"].waitForExistence(timeout: 10))
         XCTAssertTrue(line(app, "Opened the store").waitForExistence(timeout: 20))
         picture("composer-log-whole")
-        app.navigationBars["Log since this launch"].buttons.element(boundBy: 0).tap()
+        app.navigationBars["Log"].buttons.element(boundBy: 0).tap()
 
         reveal(element(app, "composer.part.2.open"), in: app).tap()
         XCTAssertTrue(line(app, "Installed from: Simulator").waitForExistence(timeout: 10))
@@ -86,10 +87,27 @@ final class LogTaps: XCTestCase {
         XCTAssertTrue(element(app, "composer.cancel").waitForNonExistence(timeout: 10))
     }
 
+    /// The time is in the test's notes, with what the screen says it has. It is not judged here, since a busy runner
+    /// would decide it.
+    @MainActor
+    func testHowLongTheLogTakesWithTenThousandLines() {
+        let app = openTools("-TrailLogLines", "10000")
+        let row = reveal(element(app, "menu.logs"), in: app)
+        let since = element(app, "logs.since")
+
+        let start = Date()
+        row.tap()
+        XCTAssertTrue(since.waitForExistence(timeout: 120))
+        let took = Date().timeIntervalSince(start)
+
+        note("log-read-time", String(format: "%.1f s until the screen said: ", took) + since.label)
+        picture("logs-ten-thousand")
+    }
+
     /// The second menu, at its full height.
     @MainActor
-    private func openTools() -> XCUIApplication {
-        let app = launched("-openDebugMenu", "YES")
+    private func openTools(_ arguments: String...) -> XCUIApplication {
+        let app = launched(["-openDebugMenu", "YES"] + arguments)
         XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10))
         pause()
         pullUp(app, "Trail tools")

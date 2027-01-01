@@ -5,24 +5,24 @@
       "comment" : "Under “Not sent”, where a part of the report can't be read any more: its title.",
       "extractionState" : "manual"
     },
-    "%lld lines since this launch, none of this kind." : {
-      "comment" : "Under “No lines here”: how many lines there are.",
+    "%lld lines since %@, none of this kind." : {
+      "comment" : "Under “No lines here”: how many lines there are, and since when.",
       "extractionState" : "manual"
     },
-    "%lld lines since this launch, none with this word." : {
-      "comment" : "Under “Nothing matches”: how many lines there are.",
+    "%lld lines since %@, none with this word." : {
+      "comment" : "Under “Nothing matches”: how many lines there are, and since when.",
       "extractionState" : "manual"
     },
     "%lld parts, %@." : {
       "comment" : "Under the report: how many parts go, and their size.",
       "extractionState" : "manual"
     },
-    "1 line since this launch, and not of this kind." : {
-      "comment" : "Under “No lines here”, where there is one line.",
+    "1 line since %@, and not of this kind." : {
+      "comment" : "Under “No lines here”, where there is one line: since when.",
       "extractionState" : "manual"
     },
-    "1 line since this launch, and not with this word." : {
-      "comment" : "Under “Nothing matches”, where there is one line.",
+    "1 line since %@, and not with this word." : {
+      "comment" : "Under “Nothing matches”, where there is one line: since when.",
       "extractionState" : "manual"
     },
     "1 part, %@." : {
@@ -129,7 +129,7 @@
       "comment" : "After the language's name.",
       "extractionState" : "manual"
     },
-    "Log since this launch" : {
+    "Log" : {
       "comment" : "The title of the report's part that holds the log.",
       "extractionState" : "manual"
     },
@@ -191,10 +191,6 @@
     },
     "On" : {
       "comment" : "In a report, under “Slow animations”.",
-      "extractionState" : "manual"
-    },
-    "Only the newest %lld of %lld lines are here." : {
-      "comment" : "Where the log holds more lines than are shown: how many, of how many.",
       "extractionState" : "manual"
     },
     "Open" : {
@@ -265,10 +261,6 @@
       "comment" : "Installed from: the iOS simulator.",
       "extractionState" : "manual"
     },
-    "Since this launch" : {
-      "comment" : "Under the log screen's title.",
-      "extractionState" : "manual"
-    },
     "Slow animations" : {
       "comment" : "The switch that slows every window's animations.",
       "extractionState" : "manual"
@@ -289,7 +281,7 @@
       "comment" : "On an action's row, when the app was ended in the middle of it.",
       "extractionState" : "manual"
     },
-    "The app has written nothing to its log since this launch." : {
+    "The app has written nothing to its log in the last hour." : {
       "comment" : "Under “No lines yet”, and in a report's log where there is no line.",
       "extractionState" : "manual"
     },
@@ -299,6 +291,14 @@
     },
     "The iPhone model (%@), iOS %@ and the date go with it." : {
       "comment" : "Under the report: what goes outside any part.",
+      "extractionState" : "manual"
+    },
+    "The last %lld lines, since %@" : {
+      "comment" : "How far back the log goes: how many lines, and since what time.",
+      "extractionState" : "manual"
+    },
+    "The last line, since %@" : {
+      "comment" : "How far back the log goes, where it is one line.",
       "extractionState" : "manual"
     },
     "The log couldn’t be read" : {

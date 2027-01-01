@@ -9,9 +9,10 @@ import SwiftUI
 /// Logs()
 /// ```
 ///
-/// The app writes nothing new: the lines are what it already writes to Apple's log, with `Logger`, `os_log` or
-/// `NSLog`. What `print` writes is not in that log. The system hands an app only the lines of its current run, so
-/// the lines before a crash are not there after it. Each message is as the system hands it over: nothing that it
+/// The app writes nothing new: the lines are what it already writes to Apple's log, with `Logger` or `os_log`.
+/// What `print` writes is not in that log. What `NSLog` writes is handed over as Foundation's line and not the app's,
+/// with its words masked, as seen on a Mac. The system hands an app only the lines of its current run, so the lines
+/// before a crash are not there after it. Each message is as the system hands it over: nothing that it
 /// masks as private is unmasked. The system decides that for each process, so write nothing to the log that must not
 /// be read, or keep it out with `trim`.
 ///
@@ -19,8 +20,10 @@ import SwiftUI
 /// opening reads nothing. Reading stops when the screen or the composer closes. In a customer's install nothing is
 /// read.
 ///
-/// The screen holds the newest 2,000 lines of the app's own, and the newest 2,000 of Apple's frameworks in the app,
-/// newest first. A report holds the app's own only.
+/// A reading takes the newest 2,000 lines of the last hour, newest first, and says since when it has them, so that
+/// nobody takes it for the whole run. The screen takes Apple's frameworks' lines in the app too, and a report the
+/// app's own only. The system takes a few seconds to hand over the first line, however few there are (measured on a
+/// Mac), and the screen says that it is reading meanwhile.
 ///
 /// **Keeping lines out.** `trim` says for each line what stands in its place, and `nil` leaves the line out. It runs
 /// as the log is read, before anything is shown or kept: a line it drops is not on the screen, not counted, not found
@@ -60,8 +63,8 @@ public struct Logs: DebugExtension {
         .accessibilityIdentifier("menu.logs")
     }
 
-    /// The last lines of the app's own, newest first. They are read after the report is collected, off the main
-    /// actor.
+    /// The newest lines of the app's own, newest first, and since when. They are read after the report is collected,
+    /// off the main actor.
     public func collect(into report: inout ReportDraft) {
         let title = String(localized: DiagnosticsWords.logPart)
         let make: @MainActor () async throws -> String = { [reader] in try await reader.report() }
@@ -102,6 +105,11 @@ public struct LogLine: Sendable {
         Self.clock.format(date)
     }
 
+    /// The same, to the minute.
+    var minute: String {
+        String(time.prefix(5))
+    }
+
     private static let clock = Date.VerbatimFormatStyle(
         format: """
         \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits):\
@@ -136,56 +144,54 @@ extension LogLine {
     }
 }
 
-/// What one reading of the log gave.
-struct LogRead: Sendable {
-    /// Newest first, at most the limit of the app's own and as many of the rest.
-    let lines: [LogLine]
-    /// All the lines there were after the app's rule, those past the limit too.
-    let total: Int
-    let ownTotal: Int
-}
-
 /// Reads the log, off the main actor, and only when it is asked.
 struct LogReader: Sendable {
-    // shortcut: a fixed limit, and the older lines are left out, which the screen and the report say. The real thing
-    // lets the app name it.
+    // shortcut: both limits are fixed, and what is past them is left out, which the screen and the report say by the
+    // time they go back to. The real thing lets the app name them.
+    /// Two thousand lines: as text about what a person still searches and scrolls, and a report still carries lightly.
     static let limit = 2000
+    /// An hour: a tester's session and what led to it. A run kept alive for days would else hand over all of them.
+    static let span: TimeInterval = 60 * 60
 
-    /// The lines, oldest first. A test says its own.
-    var lines: @Sendable () throws -> AnySequence<LogLine> = LogReader.system
+    // shortcut: read forwards, from `span` ago, and the newest are kept. Reading backwards from now would stop sooner,
+    // but the store ignores `.reverse` and a position on a Mac: both gave every line, oldest first.
+    /// The lines since a time, oldest first: all, or with `ownOnly` at least all of the app's own. A test says its own.
+    var lines: @Sendable (_ since: Date, _ ownOnly: Bool) throws -> AnySequence<LogLine> = LogReader.system
     var trim: @Sendable (LogLine) -> String? = { $0.message }
 
-    /// Throws `CancellationError` when its task is cancelled, and stops reading there.
+    /// The newest lines, newest first, after the app's rule. Throws `CancellationError` when its task is cancelled,
+    /// and stops there, though not while the system is still opening the store.
     @concurrent
-    func read() async throws -> LogRead {
+    func read(ownOnly: Bool = false) async throws -> [LogLine] {
         try Task.checkCancellation()
-        var own = Newest(), others = Newest()
-        for (place, line) in try lines().enumerated() {
+        var newest: [LogLine] = []
+        for line in try lines(Date(timeIntervalSinceNow: -Self.span), ownOnly) {
             try Task.checkCancellation()
-            guard let message = trim(line) else { continue }
-            if line.isOwn {
-                own.add(line.saying(message), at: place)
-            } else {
-                others.add(line.saying(message), at: place)
+            guard !ownOnly || line.isOwn, let message = trim(line) else { continue }
+            newest.append(line.saying(message))
+            // Cut at twice the limit, so that the cutting costs little for each line.
+            if newest.count == 2 * Self.limit {
+                newest.removeFirst(Self.limit)
             }
         }
-        let kept = (own.last + others.last).sorted { $0.place > $1.place }
-        return LogRead(lines: kept.map(\.line), total: own.count + others.count, ownTotal: own.count)
+        return newest.suffix(Self.limit).reversed()
     }
 
-    /// The text of the report's part: the app's own lines, newest first.
+    /// The text of the report's part: since when, and the app's own lines.
     @concurrent
     func report() async throws -> String {
-        let read = try await read()
-        let own = read.lines.filter(\.isOwn)
-        if own.isEmpty {
-            return String(localized: DiagnosticsWords.noLinesDetail)
-        }
-        var text = own.count < read.ownTotal
-            ? [String(localized: DiagnosticsWords.newest(own.count, of: read.ownTotal))]
-            : []
-        text += own.map(Self.written)
-        return text.joined(separator: "\n")
+        let lines = try await read(ownOnly: true)
+        return Self.text(of: lines) ?? String(localized: DiagnosticsWords.noLinesDetail)
+    }
+
+    /// The lines as text, under the line that says since when. Nil with no line.
+    static func text(of lines: [LogLine]) -> String? {
+        summary(of: lines).map { ([String(localized: $0)] + lines.map(written)).joined(separator: "\n") }
+    }
+
+    /// "The last 214 lines, since 09:12", for lines newest first. Nil with no line.
+    static func summary(of lines: [LogLine]) -> LocalizedStringResource? {
+        lines.last.map { DiagnosticsWords.lastLines(lines.count, since: $0.minute) }
     }
 
     /// One line as text: `09:41:07.120 Error [maps] Tile 14 failed`.
@@ -196,9 +202,14 @@ struct LogReader: Sendable {
 
     /// The store of this process: nothing of another app or of an earlier run, and no entitlement.
     @Sendable
-    static func system() throws -> AnySequence<LogLine> {
+    static func system(since: Date, ownOnly: Bool) throws -> AnySequence<LogLine> {
         let app = Bundle.main.executableURL?.lastPathComponent ?? ""
-        let entries = try OSLogStore(scope: .currentProcessIdentifier).getEntries()
+        // Apple's are left out by the store where they aren't wanted: fewer lines are handed over. A line with no
+        // subsystem comes through, and `isOwn` decides about it.
+        let predicate = ownOnly
+            ? NSPredicate(format: "date >= %@ AND NOT (subsystem BEGINSWITH %@)", since as NSDate, "com.apple.")
+            : NSPredicate(format: "date >= %@", since as NSDate)
+        let entries = try OSLogStore(scope: .currentProcessIdentifier).getEntries(matching: predicate)
         return AnySequence(entries.lazy.compactMap { entry in
             (entry as? OSLogEntryLog).map { entry in
                 LogLine(
@@ -211,24 +222,5 @@ struct LogReader: Sendable {
                 )
             }
         })
-    }
-
-    /// The newest lines of those added, up to the limit, and how many were added.
-    private struct Newest {
-        private var held: [(place: Int, line: LogLine)] = []
-        private(set) var count = 0
-
-        mutating func add(_ line: LogLine, at place: Int) {
-            count += 1
-            held.append((place, line))
-            // Cut at twice the limit, so that the cutting costs little for each line.
-            if held.count == 2 * LogReader.limit {
-                held.removeFirst(LogReader.limit)
-            }
-        }
-
-        var last: [(place: Int, line: LogLine)] {
-            Array(held.suffix(LogReader.limit))
-        }
     }
 }

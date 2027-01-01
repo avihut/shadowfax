@@ -24,7 +24,7 @@ struct WordsTests {
         DiagnosticsWords.slowAnimations, DiagnosticsWords.buildAndDevice, DiagnosticsWords.version,
         DiagnosticsWords.number, DiagnosticsWords.model, DiagnosticsWords.system, DiagnosticsWords.copyBuild,
         DiagnosticsWords.copied, DiagnosticsWords.slowAnimationsDetail,
-        DiagnosticsWords.logs, DiagnosticsWords.sinceLaunch, DiagnosticsWords.logPart, DiagnosticsWords.search,
+        DiagnosticsWords.logs, DiagnosticsWords.logPart, DiagnosticsWords.search,
         DiagnosticsWords.clearSearch, DiagnosticsWords.allLines, DiagnosticsWords.errors, DiagnosticsWords.debug,
         DiagnosticsWords.info, DiagnosticsWords.notice, DiagnosticsWords.error, DiagnosticsWords.fault,
         DiagnosticsWords.reading, DiagnosticsWords.unreadable, DiagnosticsWords.shareLog, DiagnosticsWords.noLines,
@@ -45,8 +45,10 @@ struct WordsTests {
     private let filled = [
         ReportsWords.open("x"), ReportsWords.remove("x"), ReportsWords.parts(1, "x"), ReportsWords.parts(2, "x"),
         ReportsWords.goesToo("x", "y"), ReportsWords.unreadable("x"),
-        DiagnosticsWords.nothingMatches("x"), DiagnosticsWords.noMatchDetail(1), DiagnosticsWords.noMatchDetail(2),
-        DiagnosticsWords.noneOfKindDetail(1), DiagnosticsWords.noneOfKindDetail(2), DiagnosticsWords.newest(1, of: 2),
+        DiagnosticsWords.nothingMatches("x"), DiagnosticsWords.noMatchDetail(1, since: "x"),
+        DiagnosticsWords.noMatchDetail(2, since: "x"), DiagnosticsWords.noneOfKindDetail(1, since: "x"),
+        DiagnosticsWords.noneOfKindDetail(2, since: "x"), DiagnosticsWords.lastLines(1, since: "x"),
+        DiagnosticsWords.lastLines(2, since: "x"),
     ]
 
     @Test func `the catalog an app copies holds exactly the words the package asks for`() throws {

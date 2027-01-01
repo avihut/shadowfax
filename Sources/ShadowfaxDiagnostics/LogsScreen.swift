@@ -9,10 +9,10 @@ enum LogFilter {
     case all, errors, own
 }
 
-extension LogRead {
+extension [LogLine] {
     /// The lines of one filter that hold `query`, in their message or their category. Case and accents don't count.
     func shown(_ filter: LogFilter, query: String) -> [LogLine] {
-        lines.filter { line in
+        self.filter { line in
             let isOfKind = switch filter {
             case .all: true
             case .errors: line.isError
@@ -28,10 +28,11 @@ extension LogRead {
 @MainActor
 @Observable
 final class LogScreenModel {
-    private(set) var read: LogRead?
+    /// Newest first. Nil until they are read.
+    private(set) var lines: [LogLine]?
     private(set) var failure: String?
-    /// All the lines as text, which Share hands over.
-    private(set) var text = ""
+    /// The lines as text, which Share hands over. Nil with no line.
+    private(set) var text: String?
     private let reader: LogReader
 
     init(reader: LogReader) {
@@ -41,10 +42,10 @@ final class LogScreenModel {
     /// Reads the log. A cancelled reading changes nothing.
     func load() async {
         do {
-            let read = try await reader.read()
-            text = await Self.text(of: read.lines)
+            let lines = try await reader.read()
+            text = await Self.text(of: lines)
             failure = nil
-            self.read = read
+            self.lines = lines
         } catch is CancellationError {
         } catch {
             failure = error.localizedDescription
@@ -52,12 +53,12 @@ final class LogScreenModel {
     }
 
     @concurrent
-    private nonisolated static func text(of lines: [LogLine]) async -> String {
-        lines.map(LogReader.written).joined(separator: "\n")
+    private nonisolated static func text(of lines: [LogLine]) async -> String? {
+        LogReader.text(of: lines)
     }
 }
 
-/// The log of this run: search and levels over the lines, newest first.
+/// The newest of the log: search and levels over the lines, newest first.
 struct LogsScreen: View {
     @State private var model: LogScreenModel
     @State private var filter = LogFilter.all
@@ -85,15 +86,17 @@ struct LogsScreen: View {
                 VStack {
                     Text(DiagnosticsWords.logs)
                         .font(.headline)
-                    Text(DiagnosticsWords.sinceLaunch)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    if let summary = model.lines.flatMap(LogReader.summary) {
+                        Text(summary)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("logs.since")
+                    }
                 }
-                .accessibilityElement(children: .combine)
             }
             ToolbarItem(placement: .primaryAction) {
-                if let read = model.read, read.total > 0 {
-                    ShareLink(item: model.text) {
+                if let text = model.text {
+                    ShareLink(item: text) {
                         Label {
                             Text(DiagnosticsWords.shareLog)
                         } icon: {
@@ -153,8 +156,8 @@ struct LogsScreen: View {
 
     @ViewBuilder
     private var content: some View {
-        if let read = model.read {
-            lines(of: read)
+        if let lines = model.lines {
+            list(of: lines)
         } else if let failure = model.failure {
             ContentUnavailableView {
                 Label {
@@ -173,27 +176,26 @@ struct LogsScreen: View {
     }
 
     @ViewBuilder
-    private func lines(of read: LogRead) -> some View {
-        let shown = read.shown(filter, query: query)
-        if read.total == 0 {
-            nothing(DiagnosticsWords.noLines, "text.alignleft", DiagnosticsWords.noLinesDetail)
-        } else if !shown.isEmpty {
-            List {
-                ForEach(shown.indices, id: \.self) { LogRow(line: shown[$0]) }
-                if read.lines.count < read.total {
-                    Text(DiagnosticsWords.newest(read.lines.count, of: read.total))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
+    private func list(of lines: [LogLine]) -> some View {
+        let shown = lines.shown(filter, query: query)
+        if let since = lines.last?.minute {
+            if !shown.isEmpty {
+                List(shown.indices, id: \.self) { LogRow(line: shown[$0]) }
+            } else if query.isEmpty {
+                nothing(
+                    DiagnosticsWords.noneOfKind,
+                    "text.alignleft",
+                    DiagnosticsWords.noneOfKindDetail(lines.count, since: since),
+                )
+            } else {
+                nothing(
+                    DiagnosticsWords.nothingMatches(query),
+                    "magnifyingglass",
+                    DiagnosticsWords.noMatchDetail(lines.count, since: since),
+                )
             }
-        } else if query.isEmpty {
-            nothing(DiagnosticsWords.noneOfKind, "text.alignleft", DiagnosticsWords.noneOfKindDetail(read.total))
         } else {
-            nothing(
-                DiagnosticsWords.nothingMatches(query),
-                "magnifyingglass",
-                DiagnosticsWords.noMatchDetail(read.total),
-            )
+            nothing(DiagnosticsWords.noLines, "text.alignleft", DiagnosticsWords.noLinesDetail)
         }
     }
 

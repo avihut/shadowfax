@@ -44,12 +44,8 @@ enum DiagnosticsWords {
         LocalizedStringResource("Logs", table: table)
     }
 
-    static var sinceLaunch: LocalizedStringResource {
-        LocalizedStringResource("Since this launch", table: table)
-    }
-
     static var logPart: LocalizedStringResource {
-        LocalizedStringResource("Log since this launch", table: table)
+        LocalizedStringResource("Log", table: table)
     }
 
     static var search: LocalizedStringResource {
@@ -105,7 +101,7 @@ enum DiagnosticsWords {
     }
 
     static var noLinesDetail: LocalizedStringResource {
-        LocalizedStringResource("The app has written nothing to its log since this launch.", table: table)
+        LocalizedStringResource("The app has written nothing to its log in the last hour.", table: table)
     }
 
     static var noneOfKind: LocalizedStringResource {
@@ -176,20 +172,22 @@ enum DiagnosticsWords {
         LocalizedStringResource("Nothing matches “\(query)”", table: table)
     }
 
-    static func noMatchDetail(_ lines: Int) -> LocalizedStringResource {
+    static func noMatchDetail(_ lines: Int, since: String) -> LocalizedStringResource {
         lines == 1
-            ? LocalizedStringResource("1 line since this launch, and not with this word.", table: table)
-            : LocalizedStringResource("\(lines) lines since this launch, none with this word.", table: table)
+            ? LocalizedStringResource("1 line since \(since), and not with this word.", table: table)
+            : LocalizedStringResource("\(lines) lines since \(since), none with this word.", table: table)
     }
 
-    static func noneOfKindDetail(_ lines: Int) -> LocalizedStringResource {
+    static func noneOfKindDetail(_ lines: Int, since: String) -> LocalizedStringResource {
         lines == 1
-            ? LocalizedStringResource("1 line since this launch, and not of this kind.", table: table)
-            : LocalizedStringResource("\(lines) lines since this launch, none of this kind.", table: table)
+            ? LocalizedStringResource("1 line since \(since), and not of this kind.", table: table)
+            : LocalizedStringResource("\(lines) lines since \(since), none of this kind.", table: table)
     }
 
-    static func newest(_ shown: Int, of all: Int) -> LocalizedStringResource {
-        LocalizedStringResource("Only the newest \(shown) of \(all) lines are here.", table: table)
+    static func lastLines(_ lines: Int, since: String) -> LocalizedStringResource {
+        lines == 1
+            ? LocalizedStringResource("The last line, since \(since)", table: table)
+            : LocalizedStringResource("The last \(lines) lines, since \(since)", table: table)
     }
 
     private static let table = "Shadowfax"

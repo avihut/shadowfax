@@ -25,7 +25,7 @@ struct LogInComposerTests {
 
     /// A reading that waits until it is let go.
     private func held(_ gate: DispatchSemaphore) -> LogReader {
-        LogReader(lines: {
+        LogReader(lines: { _, _ in
             _ = gate.wait(timeout: .now() + 30)
             return AnySequence([line("one")])
         })
@@ -36,7 +36,7 @@ struct LogInComposerTests {
         let composer = try composer(held(gate))
         defer { composer.close() }
 
-        #expect(composer.parts.map(\.title) == ["Log since this launch"])
+        #expect(composer.parts.map(\.title) == ["Log"])
         #expect(composer.isMaking && !composer.canSend)
         #expect(await soon {
             if case .making = composer.parts.first?.state {
@@ -71,18 +71,18 @@ struct LogInComposerTests {
     }
 
     @Test func `a log that can't be read is a part that says so, and is not left out quietly`() async throws {
-        let composer = try composer(LogReader(lines: { throw Unreadable() }))
+        let composer = try composer(LogReader(lines: { _, _ in throw Unreadable() }))
         defer { composer.close() }
 
         await composer.making?.value
 
-        #expect(composer.parts.map(\.title) == ["Log since this launch"])
+        #expect(composer.parts.map(\.title) == ["Log"])
         #expect(composer.parts.first?.state.isFailed == true)
     }
 
     @Test func `closing the composer stops the reading`() async throws {
         let lines = Mutex(0)
-        let composer = try composer(LogReader(lines: {
+        let composer = try composer(LogReader(lines: { _, _ in
             AnySequence(sequence(first: 0) { $0 + 1 }.lazy.map { place in
                 lines.withLock { $0 = place }
                 return line("again")

@@ -1,4 +1,5 @@
 import Foundation
+import os
 import OSLog
 @testable import Shadowfax
 @testable import ShadowfaxDiagnostics
@@ -32,7 +33,7 @@ private final class Readings: Sendable {
         _ lines: [LogLine] = [line("one")],
         trim: @escaping @Sendable (LogLine) -> String? = { $0.message },
     ) -> LogReader {
-        LogReader(lines: { [self] in
+        LogReader(lines: { [self] _, _ in
             count.withLock { $0 += 1 }
             return AnySequence(lines)
         }, trim: trim)
@@ -49,8 +50,7 @@ struct LogReaderTests {
     @Test func `the lines come newest first, the last written first`() async throws {
         let read = try await Readings().reader([line("one"), line("two"), line("three")]).read()
 
-        #expect(read.lines.map(\.message) == ["three", "two", "one"])
-        #expect(read.total == 3 && read.ownTotal == 3)
+        #expect(read.map(\.message) == ["three", "two", "one"])
     }
 
     @Test func `a line the app's rule drops is nowhere, and one it rewrites is only as rewritten`() async throws {
@@ -61,40 +61,46 @@ struct LogReaderTests {
         let read = try await reader.read()
         let report = try await reader.report()
 
-        #expect(read.lines.map(\.message) == ["hello", "pin …"])
-        #expect(read.total == 2 && read.ownTotal == 2)
+        #expect(read.map(\.message) == ["hello", "pin …"])
         for query in ["token", "auth", "1234"] {
             #expect(read.shown(.all, query: query).isEmpty, "\(query)")
         }
+        #expect(report.hasPrefix("The last 2 lines, since "))
         #expect(!report.contains("token") && !report.contains("auth") && !report.contains("1234"))
     }
 
-    @Test func `each of the app's and Apple's keeps its own newest lines, so that one can't crowd out the other`()
-        async throws {
-        let own = (0 ..< 5).map { line("own \($0)") }
-        let system = (0 ..< 10000).map { line("system \($0)", isOwn: false) }
+    @Test func `a reading takes the newest two thousand, and says since when it has them`() async throws {
+        let lines = (0 ..< LogReader.limit + 3).map { line("line \($0)", at: Double($0), category: "sync") }
 
-        let read = try await Readings().reader(own + system).read()
+        let read = try await Readings().reader(lines).read()
+        let report = try await Readings().reader(lines).report()
 
-        #expect(read.total == 10005 && read.ownTotal == 5)
-        #expect(read.lines.count == LogReader.limit + 5)
-        #expect(read.lines.first?.message == "system 9999")
-        #expect(read.lines.last?.message == "own 0")
-    }
-
-    @Test func `a report holds the app's own lines as text, and says when older ones are left out`() async throws {
-        let lines = (0 ..< LogReader.limit + 3).map { line("line \($0)", category: "sync") }
-        let apple = line("apple's", isOwn: false)
-
-        let report = try await Readings().reader(lines + [apple]).report()
-
+        #expect(read.count == LogReader.limit)
+        #expect(read.first?.message == "line 2002" && read.last?.message == "line 3")
         let written = report.split(separator: "\n")
         #expect(written.count == LogReader.limit + 1)
-        // The numbers are written as the machine writes them, so the sentence is asked for and not spelled.
-        #expect(written.first.map(String.init) == String(localized: DiagnosticsWords.newest(2000, of: 2003)))
+        // The oldest line that is there, not the oldest there was. The number is written as the machine writes it.
+        let since = lines[3].minute
+        #expect(written.first.map(String.init) == String(localized: DiagnosticsWords.lastLines(2000, since: since)))
         #expect(written[1].hasSuffix(" Notice [sync] line 2002"))
-        #expect(written.last?.hasSuffix(" line 3") == true)
-        #expect(!report.contains("apple's"))
+    }
+
+    @Test func `a report asks for the app's own lines of the last hour, and holds no other`() async throws {
+        let asked = Mutex<[(since: TimeInterval, ownOnly: Bool)]>([])
+        let reader = LogReader(lines: { since, ownOnly in
+            asked.withLock { $0.append((since.timeIntervalSinceNow, ownOnly)) }
+            return AnySequence([line("mine"), line("apple's", isOwn: false)])
+        })
+
+        let report = try await reader.report()
+        let screen = try await reader.read()
+
+        #expect(report.hasPrefix("The last line, since "))
+        #expect(report.hasSuffix("[app] mine") && !report.contains("apple's"))
+        #expect(screen.map(\.message) == ["apple's", "mine"])
+        let both = asked.withLock(\.self)
+        #expect(both.map(\.ownOnly) == [true, false])
+        #expect(both.allSatisfy { abs($0.since + LogReader.span) < 30 }, "\(both)")
     }
 
     @Test func `a line as text has its time, its level, its category where it has one, and its message`() {
@@ -110,7 +116,7 @@ struct LogReaderTests {
     @Test func `a report with no line says so`() async throws {
         let report = try await Readings().reader([line("apple's", isOwn: false)]).report()
 
-        #expect(report == "The app has written nothing to its log since this launch.")
+        #expect(report == "The app has written nothing to its log in the last hour.")
     }
 
     @Test(arguments: [
@@ -132,20 +138,18 @@ struct LogReaderTests {
             line("it is gone", .fault, isOwn: false),
             line("quiet", .info, isOwn: false),
         ]
-        let read = LogRead(lines: lines, total: 4, ownTotal: 2)
-
-        #expect(read.shown(.all, query: "").count == 4)
-        #expect(read.shown(.errors, query: "").map(\.message) == ["it broke", "it is gone"])
-        #expect(read.shown(.own, query: "").map(\.message) == ["Café is open", "it broke"])
-        #expect(read.shown(.all, query: "cafe").map(\.message) == ["Café is open"])
-        #expect(read.shown(.all, query: "PLACES").map(\.message) == ["Café is open"])
-        #expect(read.shown(.errors, query: "gone").map(\.message) == ["it is gone"])
-        #expect(read.shown(.own, query: "quiet").isEmpty)
+        #expect(lines.shown(.all, query: "").count == 4)
+        #expect(lines.shown(.errors, query: "").map(\.message) == ["it broke", "it is gone"])
+        #expect(lines.shown(.own, query: "").map(\.message) == ["Café is open", "it broke"])
+        #expect(lines.shown(.all, query: "cafe").map(\.message) == ["Café is open"])
+        #expect(lines.shown(.all, query: "PLACES").map(\.message) == ["Café is open"])
+        #expect(lines.shown(.errors, query: "gone").map(\.message) == ["it is gone"])
+        #expect(lines.shown(.own, query: "quiet").isEmpty)
     }
 
     @Test func `a cancelled reading stops where it is`() async {
         let read = Mutex(0)
-        let endless = LogReader(lines: {
+        let endless = LogReader(lines: { _, _ in
             AnySequence(sequence(first: 0) { $0 + 1 }.lazy.map { place in
                 read.withLock { $0 = place }
                 return line("again")
@@ -162,11 +166,13 @@ struct LogReaderTests {
     }
 }
 
-/// The store of this very process, as an iPhone's app reads its own.
+/// The store of this very process, as an iPhone's app reads its own. One at a time: each writes many lines.
+@Suite(.serialized)
 struct LogStoreTests {
     /// What the system masks as private is not asked about here: whether it does is the system's choice for a process,
     /// and in the tests' own it shows it. The reader takes each message as the store gives it.
-    @Test func `ten thousand lines are read from the system's store, newest first, with their level`() async throws {
+    @Test func `ten thousand lines are read from the system's store, the newest of them, with their level`()
+        async throws {
         let mark = UUID().uuidString
         let logger = Logger(subsystem: "shadowfax.test", category: mark)
         for number in 0 ..< 10000 {
@@ -181,10 +187,28 @@ struct LogStoreTests {
 
         // The number is for the task's report, and is not judged here: a busy runner would decide it.
         print("10,000 lines were read from the log's store in \(took)")
-        #expect(read.total == 10001 && read.ownTotal == read.total)
-        #expect(read.lines.count == LogReader.limit)
-        #expect(read.lines.prefix(2).map(\.message) == ["the last", "line 9999"])
-        #expect(read.lines.prefix(2).map(\.level) == [.error, .notice])
+        #expect(read.count == LogReader.limit)
+        #expect(read.prefix(2).map(\.message) == ["the last", "line 9999"])
+        #expect(read.prefix(2).map(\.level) == [.error, .notice])
+    }
+
+    @Test func `the store leaves out Apple's where they aren't wanted, and what was before the time asked for`()
+        throws {
+        let mark = UUID().uuidString
+        let before = Date(timeIntervalSinceNow: -1)
+        Logger(subsystem: "shadowfax.test", category: mark).notice("the app's")
+        Logger(subsystem: "com.apple.shadowfax-test", category: mark).notice("as Apple's")
+        os_log("no subsystem %{public}@", mark)
+
+        func messages(since: Date, ownOnly: Bool) throws -> [String] {
+            try LogReader.system(since: since, ownOnly: ownOnly)
+                .filter { $0.category == mark || $0.message.hasSuffix(mark) }
+                .map(\.message)
+        }
+
+        #expect(try messages(since: before, ownOnly: false) == ["the app's", "as Apple's", "no subsystem \(mark)"])
+        #expect(try messages(since: before, ownOnly: true) == ["the app's", "no subsystem \(mark)"])
+        #expect(try messages(since: Date(timeIntervalSinceNow: 60), ownOnly: false) == [])
     }
 }
 
@@ -258,7 +282,7 @@ struct LogsWhenReadTests {
         #expect(readings.made == 0)
 
         let part = try #require(parts.first)
-        #expect(parts.count == 1 && part.title == "Log since this launch" && !part.isOffered)
+        #expect(parts.count == 1 && part.title == "Log" && !part.isOffered)
         guard case let .text(text) = try await part.content() else {
             Issue.record("the part isn't text")
             return
@@ -292,18 +316,21 @@ struct LogsWhenReadTests {
         reading.cancel()
         await reading.value
 
-        #expect(model.read == nil && model.failure == nil)
+        #expect(model.lines == nil && model.failure == nil)
     }
 
     @Test func `the screen has the lines and their text, or the words of what went wrong`() async {
         let model = LogScreenModel(reader: readings.reader([line("one"), line("two")]))
-        let broken = LogScreenModel(reader: LogReader(lines: { throw Unreadable() }))
+        let broken = LogScreenModel(reader: LogReader(lines: { _, _ in throw Unreadable() }))
 
         await model.load()
         await broken.load()
 
-        #expect(model.read?.total == 2 && model.failure == nil)
-        #expect(model.text.split(separator: "\n").map { $0.suffix(3) } == ["two", "one"])
-        #expect(broken.read == nil && broken.failure == "The store said no.")
+        #expect(model.lines?.count == 2 && model.failure == nil)
+        // The share's text says how far back it goes too.
+        let written = model.text?.split(separator: "\n") ?? []
+        #expect(written.first?.hasPrefix("The last 2 lines, since ") == true)
+        #expect(written.dropFirst().map { $0.suffix(3) } == ["two", "one"])
+        #expect(broken.lines == nil && broken.failure == "The store said no.")
     }
 }
