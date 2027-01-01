@@ -3,6 +3,11 @@
     import SwiftUI
     import UIKit
 
+    /// A line as VoiceOver is to have it: without the marks that only lay it out (the core's `Ending.line`).
+    private func spoken(_ text: some StringProtocol) -> String {
+        String(text.filter { !"\u{200F}\u{2068}\u{2069}".contains($0) })
+    }
+
     private struct RemoveButton: View {
         let item: ReportAssembly.Item
         /// Over a picture it is white on a dark ground, which shows on a light picture and a busy one.
@@ -50,6 +55,7 @@
                 .accessibilityIdentifier("composer.part.\(item.id).open")
                 .overlay(alignment: .topTrailing) { RemoveButton(item: item, isOnPicture: true, remove: remove) }
                 Text(verbatim: Ending.line([item.shownTitle]))
+                    .accessibilityLabel(Text(verbatim: item.shownTitle))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(width: 108, alignment: .leading)
@@ -95,6 +101,7 @@
                 HStack {
                     VStack(alignment: .leading) {
                         Text(verbatim: Ending.line([item.shownTitle]))
+                            .accessibilityLabel(Text(verbatim: item.shownTitle))
                             .font(.subheadline.bold())
                         if let made = item.state.made {
                             Text(Int64(made.size), format: .byteCount(style: .file))
@@ -125,6 +132,7 @@
                                     .contentShape(.rect)
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel(Text(verbatim: spoken(text)))
                         }
                     }
                     .accessibilityIdentifier("composer.part.\(item.id).open")
@@ -216,6 +224,7 @@
                 LazyVStack(alignment: .leading) {
                     ForEach(lines.indices, id: \.self) { index in
                         Text(verbatim: String(lines[index].isEmpty ? " " : lines[index]))
+                            .accessibilityLabel(Text(verbatim: spoken(lines[index])))
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
