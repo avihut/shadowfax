@@ -7,19 +7,20 @@
 # here and one more number in ci.yml's matrix.
 set -eu
 list='
-ParityTaps ActionTaps
-MendTaps ReportTaps
+ParityTaps
+MendTaps ActionTaps
 '
 
 die() {
     echo "taps: $*" >&2
     exit 1
 }
-# TRIAL: `ways` is the six cases of the app's picture.
-if [ "$1" = ways ]; then
-    for test in Ordinary Sheet Alert Keyboard Password LowMenuAfterPainting; do
-        echo "-only-testing:TrailLogTaps/ReportTaps/testTrial$test"
+# TRIAL: `v115` is every test in TypingTaps.swift and the one test of ParityTaps that V1.15 changed.
+if [ "$1" = v115 ]; then
+    for test in $(sed -n 's/^ *func \(test[A-Za-z0-9_]*\)().*/\1/p' Samples/TrailLog/Taps/TypingTaps.swift); do
+        echo "-only-testing:TrailLogTaps/TrailLogTaps/$test"
     done
+    echo "-only-testing:TrailLogTaps/ParityTaps/testTheMenuClosesAndThenTheAppStartsItsScreensOver"
     exit 0
 fi
 part=${1%/*}

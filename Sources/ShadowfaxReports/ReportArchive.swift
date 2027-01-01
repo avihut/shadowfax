@@ -19,9 +19,7 @@ package extension ReportAssembly {
     ) async throws -> Report {
         // Which parts go is decided here. A part removed while this runs can make the packing fail.
         let parts = items.compactMap { item in
-            item.state.made.map {
-                ReportArchive.Part(id: item.id, title: item.title, shownTitle: item.shownTitle, made: $0)
-            }
+            item.state.made.map { ReportArchive.Part(id: item.id, title: item.title, made: $0) }
         }
         let words = ReportArchive.Words(message: message, kind: kind, cause: cause, date: date)
         return try await ReportArchive.pack(parts, with: words, in: folder)
@@ -56,22 +54,10 @@ private struct ListedPart: Encodable {
     let size: Int
 }
 
-/// A part's copy can't be read any more, so the report can't be packed with it. It is named by its title, which the
-/// reporter knows, and not by the file the package made for it.
-struct PartUnreadable: LocalizedError {
-    let title: String
-
-    var errorDescription: String? {
-        String(localized: ReportsWords.unreadable(title))
-    }
-}
-
 enum ReportArchive {
     struct Part: Sendable {
         let id: Int
         let title: String
-        /// What the reporter reads, and so what an error calls the part.
-        let shownTitle: String
         let made: ReportAssembly.Made
     }
 
@@ -89,38 +75,25 @@ enum ReportArchive {
         return try encoder.encode(value)
     }
 
-    // shortcut: the zipping itself is one call of the system's, which can't be stopped. A large one goes on to its
-    // end and is then deleted. The real thing writes the zip itself, which can stop at any byte.
-
-    /// Lays the report out as a folder in `directory`, zips it there and removes the folder. Each call has a
-    /// folder of its own in `directory`, so that two at once can't touch each other's. Cancelling the task stops
-    /// it between one step and the next, and it leaves nothing then.
+    /// Lays the report out as a folder in `directory`, zips it there and removes the folder.
     @concurrent
     static func pack(_ parts: [Part], with words: Words, in directory: URL) async throws -> Report {
         let manager = FileManager.default
         let stamp = Date.ISO8601FormatStyle(dateSeparator: .omitted, timeSeparator: .omitted)
         let name = "report-" + words.date.formatted(stamp)
-        let own = directory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
-        let folder = own.appending(path: name, directoryHint: .isDirectory)
-        let zip = own.appending(path: name + ".zip", directoryHint: .notDirectory)
-        var isPacked = false
-        defer { try? manager.removeItem(at: isPacked ? folder : own) }
+        let folder = directory.appending(path: name, directoryHint: .isDirectory)
+        let zip = directory.appending(path: name + ".zip", directoryHint: .notDirectory)
+        // Left by an earlier try at the same moment.
+        try? manager.removeItem(at: folder)
+        try? manager.removeItem(at: zip)
+        defer { try? manager.removeItem(at: folder) }
         try manager.createDirectory(at: folder.appending(path: "parts"), withIntermediateDirectories: true)
 
         let entries = try parts.map { part in
-            try Task.checkCancellation()
             // The package's own name, never the app's or the reporter's: the title is in the list.
             let ending = part.made.url.pathExtension
             let file = "parts/\(part.id)-\(part.made.kind.rawValue)" + (ending.isEmpty ? "" : ".\(ending)")
-            do {
-                try manager.copyItem(at: part.made.url, to: folder.appending(path: file))
-            } catch {
-                // What isn't about this part, such as a full disk, is said in the system's words.
-                if manager.isReadableFile(atPath: part.made.url.path(percentEncoded: false)) {
-                    throw error
-                }
-                throw PartUnreadable(title: part.shownTitle)
-            }
+            try manager.copyItem(at: part.made.url, to: folder.appending(path: file))
             return ListedPart(title: part.title, kind: part.made.kind.rawValue, file: file, size: part.made.size)
         }
         let listing = Listing(
@@ -134,10 +107,7 @@ enum ReportArchive {
         )
         try json(listing).write(to: folder.appending(path: "report.json"))
         try Data(summary(listing).utf8).write(to: folder.appending(path: "summary.txt"))
-        try Task.checkCancellation()
         try compress(folder, to: zip)
-        try Task.checkCancellation()
-        isPacked = true
         return Report(archive: zip)
     }
 
@@ -179,7 +149,7 @@ enum ReportArchive {
         try moved.get()
     }
 
-    static var systemName: String {
+    private static var systemName: String {
         #if os(macOS)
             "macOS"
         #else
@@ -187,7 +157,7 @@ enum ReportArchive {
         #endif
     }
 
-    static var systemVersion: String {
+    private static var systemVersion: String {
         let version = ProcessInfo.processInfo.operatingSystemVersion
         let patch = version.patchVersion == 0 ? "" : ".\(version.patchVersion)"
         return "\(version.majorVersion).\(version.minorVersion)\(patch)"
@@ -195,7 +165,7 @@ enum ReportArchive {
 
     // shortcut: the identifier, not the name it is sold under. A table of names would go stale.
     /// The hardware's model, such as `iPhone18,3`: the same for every phone of that model.
-    static var model: String {
+    private static var model: String {
         if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] {
             return simulated
         }

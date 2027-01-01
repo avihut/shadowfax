@@ -260,10 +260,6 @@ sh tools/taps-record.sh "$log" "$out" $$ >/dev/null &
 recorder=$!
 trap after EXIT
 xcrun simctl bootstatus "$udid" -b >/dev/null
-# A fresh simulator lays iOS's introduction to its keyboard over the screen the first time a test types. This says
-# that it has been shown. The taps that type still put it away, and note that it came.
-xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true ||
-    echo "taps: the keyboard's introduction could not be marked as shown"
 # Start without the last run's Trail Log.
 xcrun simctl uninstall "$udid" com.example.traillog
 
