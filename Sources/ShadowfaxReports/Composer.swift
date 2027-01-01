@@ -3,7 +3,7 @@ import Observation
 import Shadowfax
 
 /// A picture of the screen, held in memory and asked for its bytes only once there is a report.
-typealias Picture = @Sendable () -> Data?
+typealias Picture = @Sendable () async -> Data?
 
 /// The report being written: what the composer shows and what its controls do. It has no screen in it, so it is
 /// tested on macOS.
@@ -165,6 +165,6 @@ final class Composer {
     @concurrent
     private nonisolated static func write(_ picture: Picture, to url: URL) async {
         // A failure leaves no file, and the part then says that it couldn't be made.
-        try? picture()?.write(to: url)
+        try? await picture()?.write(to: url)
     }
 }

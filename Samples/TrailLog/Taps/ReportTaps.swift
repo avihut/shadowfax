@@ -92,13 +92,13 @@ final class ReportTaps: XCTestCase {
             XCTAssertTrue(remove.waitForNonExistence(timeout: 10))
         }
         let send = element(app, "composer.send")
-        XCTAssertFalse(send.isEnabled)
+        XCTAssertTrue(holds(NSPredicate(format: "isEnabled == false"), of: send, within: 10), "nothing to send")
         XCTAssertTrue(app.staticTexts["There is nothing to send yet. Write a line."].exists)
         picture("composer-nothing")
 
         let words = element(app, "composer.words")
         type("a line", into: words, of: app)
-        XCTAssertTrue(send.isEnabled)
+        XCTAssertTrue(holds(NSPredicate(format: "isEnabled == true"), of: send, within: 10), "a line to send")
 
         element(app, "composer.cancel").tap()
         XCTAssertTrue(send.waitForNonExistence(timeout: 10))
@@ -112,6 +112,7 @@ final class ReportTaps: XCTestCase {
 
         XCTAssertTrue(element(app, "composer.words").waitForExistence(timeout: 20))
         XCTAssertEqual(element(app, "composer.words").value as? String, "It stopped on this screen")
+        checkThePictureIsNotOneColour(app)
         reveal(element(app, "composer.part.2.open"), in: app).tap()
         XCTAssertTrue(app.staticTexts["trip: Otterglass Loop"].waitForExistence(timeout: 10))
         back(app, from: "Details")
@@ -128,6 +129,7 @@ final class ReportTaps: XCTestCase {
         )
         turned.buttons["trips.report"].tap()
         XCTAssertTrue(element(turned, "composer.part.2.open").waitForExistence(timeout: 20))
+        checkThePictureIsNotOneColour(turned)
         pause()
         picture("composer-right-to-left")
         element(turned, "composer.cancel").tap()
@@ -238,6 +240,7 @@ final class ReportTaps: XCTestCase {
 
         let words = element(app, "composer.words")
         XCTAssertTrue(words.waitForExistence(timeout: 20), "and the report is still there")
+        checkThePictureIsNotOneColour(app)
         type("a line", into: words, of: app)
         XCTAssertEqual(words.value as? String, "a line")
         element(app, "composer.cancel").tap()
@@ -300,11 +303,13 @@ final class ReportTaps: XCTestCase {
 private extension ReportTaps {
     /// Paints the app from its menu, reports, and says whether the middle of the picture is red.
     func capturedAfterPainting(_ app: XCUIApplication, name: String) -> Bool {
+        removeReportFolders() // the last app's, ended with its composer up
         openByShake(app)
         element(app, "menu.paint").tap()
         pause()
         element(app, "menu.report").tap()
         XCTAssertTrue(element(app, "composer.part.1.open").waitForExistence(timeout: 20))
+        checkThePictureIsNotOneColour(app)
         pause()
         element(app, "composer.part.1.open").tap()
         XCTAssertTrue(element(app, "part.picture").waitForExistence(timeout: 10))

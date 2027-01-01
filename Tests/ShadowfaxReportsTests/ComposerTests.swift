@@ -311,6 +311,19 @@ struct ComposerTests {
         #expect(composer.maySwipeAway)
     }
 
+    @Test func `a picture that couldn't be drawn says so in its place, and is not sent`() async throws {
+        let bench = try Bench()
+        defer { bench.end() }
+        let composer = try bench.composer(words: "The map stays grey", picture: { nil })
+        await composer.making?.value
+        #expect(composer.parts.map(\.title) == ["As captured"])
+        #expect(composer.parts.map(\.state.isFailed) == [true])
+
+        await composer.sendAndWait()
+
+        #expect(bench.destination.reports.map { $0.parts.map(\.title) } == [[]])
+    }
+
     @Test func `a part's text is what the report's own copy holds`() async throws {
         let bench = try Bench()
         defer { bench.end() }

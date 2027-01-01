@@ -92,6 +92,19 @@ extension ReportTaps {
         return said.isEmpty ? "no file was handed over" : said.joined(separator: "; ")
     }
 
+    func waitForNoReportFolders() -> Bool {
+        for _ in 1 ... 20 {
+            if reportFolders().isEmpty {
+                return true
+            }
+            pause()
+        }
+        return false
+    }
+}
+
+/// A report's folders and its picture, for any test that takes a picture.
+extension XCTestCase {
     /// The folders reports are made in, in whichever app's temporary folder.
     nonisolated func reportFolders() -> [URL] {
         let manager = FileManager.default
@@ -105,19 +118,35 @@ extension ReportTaps {
         }
     }
 
-    func waitForNoReportFolders() -> Bool {
-        for _ in 1 ... 20 {
-            if reportFolders().isEmpty {
-                return true
-            }
-            pause()
-        }
-        return false
-    }
-
     nonisolated func removeReportFolders() {
         for folder in reportFolders() {
             try? FileManager.default.removeItem(at: folder)
         }
+    }
+
+    /// Reads the report's own copy of the picture, once every part is made. A drawing that failed is one colour all
+    /// over, which no screen of Trail Log is.
+    @MainActor
+    func checkThePictureIsNotOneColour(_ app: XCUIApplication) {
+        let send = element(app, "composer.send")
+        XCTAssertTrue(holds(NSPredicate(format: "isEnabled == true"), of: send, within: 30), "every part is made")
+        let pictures = reportFolders().flatMap { folder in
+            let made = folder.appending(path: "made")
+            let inside = try? FileManager.default.contentsOfDirectory(at: made, includingPropertiesForKeys: nil)
+            return (inside ?? []).filter { $0.pathExtension == "png" }
+        }
+        XCTAssertEqual(pictures.count, 1, "one picture was made: \(pictures)")
+        guard let file = pictures.first,
+              let image = UIImage(contentsOfFile: file.path(percentEncoded: false))?.cgImage
+        else { return XCTFail("the picture can't be read") }
+        var pixels = [UInt32](repeating: 0, count: image.width * image.height)
+        pixels.withUnsafeMutableBytes { bytes in
+            CGContext(
+                data: bytes.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+                bytesPerRow: image.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue,
+            )?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        }
+        XCTAssertFalse(pixels.allSatisfy { $0 == pixels.first }, "the picture is one colour all over")
     }
 }

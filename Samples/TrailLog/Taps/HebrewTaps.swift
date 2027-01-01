@@ -149,8 +149,10 @@ extension HebrewTaps {
 
     /// The composer: its parts under their Hebrew names, and the line with the model and the system in brackets.
     func testTheComposerInHebrew() {
-        let app = inHebrew("-openDebugMenu", "YES")
-        pullUp(app, "כלי שביל")
+        removeReportFolders()
+        let app = inHebrew()
+        openByShake(app)
+        pullUp(app, "ניפוי באגים")
         let report = element(app, "menu.report")
         scroll(app, to: report)
         XCTAssertTrue(says(report, "דיווח על בעיה"), report.label)
@@ -160,6 +162,7 @@ extension HebrewTaps {
         pause() // for the sheet to come to rest, and the parts to be made
         XCTAssertTrue(app.navigationBars["דיווח חדש"].exists)
         XCTAssertTrue(app.staticTexts["המסך כפי שצולם"].exists, "the picture's title, with no marks for VoiceOver")
+        checkThePictureIsNotOneColour(app)
         picture("hebrew-composer")
 
         let footer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'דגם המכשיר ('")).firstMatch

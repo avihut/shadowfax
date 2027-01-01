@@ -37,8 +37,8 @@ private final class FakeScreen {
     }
 }
 
-private func number(_ picture: Picture?) -> String? {
-    picture?().flatMap { String(bytes: $0, encoding: .utf8) }
+private func number(_ picture: Picture?) async -> String? {
+    await picture?().flatMap { String(bytes: $0, encoding: .utf8) }
 }
 
 /// A lock that has its answer at once, from a phone that says `kind`. With none, the answer never comes.
@@ -65,17 +65,17 @@ struct ReportsTests {
         return menu
     }
 
-    @Test func `the row's picture is the one from the opening, and in a live menu a new one`() {
+    @Test func `the row's picture is the one from the opening, and in a live menu a new one`() async {
         let reports = Reports(stage: screen.stage)
         let menu = menu(reports)
 
         menu.open()
-        #expect(number(reports.held.pictureForRow()) == "1")
+        #expect(await number(reports.held.pictureForRow()) == "1")
         menu.closed()
 
         menu.sheet(heights: [.medium], liveBehindLowest: true)
         menu.open()
-        #expect(number(reports.held.pictureForRow()) == "3")
+        #expect(await number(reports.held.pictureForRow()) == "3")
     }
 
     @Test func `nothing is held once the menu has closed`() {
@@ -124,7 +124,7 @@ struct ReportsTests {
         #expect(!menu.report("x"))
     }
 
-    @Test func `report opens the composer with the words, the text and a picture of now`() throws {
+    @Test func `report opens the composer with the words, the text and a picture of now`() async throws {
         let menu = menu(Reports(stage: screen.stage))
 
         #expect(menu.report("Too long", attaching: "trip 4"))
@@ -132,7 +132,7 @@ struct ReportsTests {
         let request = try #require(screen.opened.first)
         #expect(request.message == "Too long")
         #expect(request.attached == "trip 4")
-        #expect(number(request.picture) == "1")
+        #expect(await number(request.picture) == "1")
 
         screen.isFree = false // a composer is up
         #expect(!menu.report())
@@ -140,7 +140,7 @@ struct ReportsTests {
         #expect(screen.opened.count == 1)
     }
 
-    @Test func `with the menu up, the picture is taken at the call and the composer opens once the menu has closed`() {
+    @Test func `with the menu up, the picture is taken at the call, and the composer opens once it has closed`() async {
         let reports = Reports(stage: screen.stage)
         let menu = menu(reports)
         menu.open() // the first picture
@@ -150,7 +150,8 @@ struct ReportsTests {
         #expect(screen.opened.isEmpty)
         menu.closed()
 
-        #expect(screen.opened.map { number($0.picture) } == ["2"])
-        #expect(number(reports.held.picture) == nil)
+        #expect(screen.opened.count == 1)
+        #expect(await number(screen.opened.first?.picture) == "2")
+        #expect(await number(reports.held.picture) == nil)
     }
 }

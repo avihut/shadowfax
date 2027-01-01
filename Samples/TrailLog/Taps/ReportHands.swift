@@ -4,10 +4,12 @@ import XCTest
 @MainActor
 extension ReportTaps {
     func openComposer(_ app: XCUIApplication) {
+        removeReportFolders() // one of an app ended with its composer up would be taken for this one's
         openByShake(app)
         element(app, "menu.report").tap()
         XCTAssertTrue(element(app, "composer.send").waitForExistence(timeout: 20))
         pause() // for the sheet to come to rest, and the parts to be made
+        checkThePictureIsNotOneColour(app)
     }
 
     /// Send is off while a part is still being made.
@@ -55,14 +57,24 @@ extension ReportTaps {
             if isClear(element, in: app), !isUnderTheKeyboard {
                 return element
             }
-            if element.exists, element.frame.midY < app.navigationBars["New report"].frame.maxY {
-                app.swipeDown(velocity: .slow)
-            } else {
-                app.swipeUp(velocity: .slow)
-            }
+            // A swipe from the app's middle begins on the bar of words over a small phone's keys, and scrolls nothing:
+            // seen on iOS 18.6. So the page is dragged above that bar.
+            let low = keyboard.exists ? keyboard.frame.minY - 60 : app.frame.maxY * 0.6
+            let isAbove = element.exists && element.frame.midY < app.navigationBars["New report"].frame.maxY
+            let high = low - 200
+            drag(page: app, from: isAbove ? high : low, to: isAbove ? low : high)
         }
         XCTFail("the report doesn't scroll this to where a finger reaches it, above the keyboard: \(element)")
         return element
+    }
+
+    /// A slow drag up or down the middle of the screen, between two heights in points.
+    private func drag(page app: XCUIApplication, from: CGFloat, to: CGFloat) {
+        let top = app.coordinate(withNormalizedOffset: .zero)
+        top.withOffset(CGVector(dx: app.frame.midX, dy: from)).press(
+            forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: app.frame.midX, dy: to)),
+            withVelocity: .slow, thenHoldForDuration: 0,
+        )
     }
 
     func back(_ app: XCUIApplication, from title: String) {

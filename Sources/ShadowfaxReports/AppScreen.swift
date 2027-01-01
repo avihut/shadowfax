@@ -29,21 +29,48 @@
         }
 
         /// The app's windows as they are drawn now. Nil with no scene or no window.
+        ///
+        /// The picture it gives is nil where the drawing came out black all over and the screen isn't black: the
+        /// composer then says that the part couldn't be made. That is looked at when the part is made, and not while
+        /// the menu waits to open.
         static func picture() -> Picture? {
-            guard let scene else { return nil }
+            guard let scene, !windows(of: scene).isEmpty else { return nil }
+            let image = drawn(scene) { window in
+                window.drawHierarchy(in: window.frame, afterScreenUpdates: false)
+            }
+            return {
+                if let pixels = image.cgImage, isAllBlack(pixels), await !isBlack() {
+                    return nil
+                }
+                return image.pngData()
+            }
+        }
+
+        /// Whether the screen is black when its layers are drawn, the other way of drawing a window: an app whose
+        /// screen is black keeps its picture.
+        private static func isBlack() -> Bool {
+            guard let scene else { return false }
+            let image = drawn(scene) { window in
+                guard let context = UIGraphicsGetCurrentContext() else { return }
+                context.saveGState()
+                context.translateBy(x: window.frame.minX, y: window.frame.minY)
+                window.layer.render(in: context)
+                context.restoreGState()
+            }
+            return image.cgImage.map(isAllBlack) ?? false
+        }
+
+        /// A picture of the screen's size, with each of the app's windows drawn into it by `draw`, lowest first.
+        private static func drawn(_ scene: UIWindowScene, _ draw: (UIWindow) -> Void) -> UIImage {
             let windows = windows(of: scene)
-            guard !windows.isEmpty else { return nil }
             // No transparency and eight bits a colour: left to itself the renderer takes sixteen on a wide screen,
             // twice the memory to fill while the menu waits.
-            let format = UIGraphicsImageRendererFormat(for: windows[0].traitCollection)
+            let format = UIGraphicsImageRendererFormat(for: scene.traitCollection)
             format.opaque = true
             format.preferredRange = .standard
-            let image = UIGraphicsImageRenderer(bounds: scene.screen.bounds, format: format).image { _ in
-                for window in windows {
-                    window.drawHierarchy(in: window.frame, afterScreenUpdates: false)
-                }
+            return UIGraphicsImageRenderer(bounds: scene.screen.bounds, format: format).image { _ in
+                windows.forEach(draw)
             }
-            return { image.pngData() }
         }
     }
 #endif
