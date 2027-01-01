@@ -106,14 +106,24 @@ struct Ending {
     }
 
     /// The file's name and its size.
-    static func line(of file: URL, size: Int?) -> String {
+    static func line(of file: URL, size: Int?, isRightToLeft: Bool = Language.appReadsRightToLeft) -> String {
         let size = size.map { Int64($0).formatted(.byteCount(style: .file)) }
-        return [file.lastPathComponent, size].compactMap(\.self).joined(separator: " · ")
+        return line([file.lastPathComponent, size].compactMap(\.self), isRightToLeft: isRightToLeft)
     }
 
     /// "Missing", and each name under it.
-    static func lines(of missing: [String]) -> String {
-        ([String(localized: Words.missing)] + missing).joined(separator: "\n")
+    static func lines(of missing: [String], isRightToLeft: Bool = Language.appReadsRightToLeft) -> String {
+        let names = missing.map { line([$0], isRightToLeft: isRightToLeft) }
+        return ([String(localized: Words.missing)] + names).joined(separator: "\n")
+    }
+
+    /// A line that the package starts with a name, the app's or a file's. Told no direction, a line runs the way its
+    /// first letter does, so a Latin name would lay a Hebrew app's line out from the left. Where the app reads right to
+    /// left, a mark (U+200F) starts the line from the right, and each part is set apart (U+2068, U+2069), so that it
+    /// reads as it would alone. Elsewhere it is the parts with the dots between them, and nothing more.
+    static func line(_ parts: [String], isRightToLeft: Bool) -> String {
+        guard isRightToLeft else { return parts.joined(separator: " · ") }
+        return "\u{200F}" + parts.map { "\u{2068}\($0)\u{2069}" }.joined(separator: " · ")
     }
 
     /// UIKit's alert and not SwiftUI's, whose buttons don't keep their identifiers.

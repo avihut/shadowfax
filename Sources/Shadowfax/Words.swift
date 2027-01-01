@@ -18,6 +18,13 @@ package enum Language: String, CaseIterable, Sendable {
         self = code.flatMap(Language.init(rawValue:)) ?? .en
     }
 
+    /// Whether the app runs in a language that reads right to left, one the package speaks or not.
+    static let appReadsRightToLeft = readsRightToLeft(Bundle.main.preferredLocalizations)
+
+    static func readsRightToLeft(_ localizations: [String]) -> Bool {
+        localizations.first.map { Locale.Language(identifier: $0).characterDirection == .rightToLeft } ?? false
+    }
+
     /// A word of the package's: the app's own, from its `Shadowfax` table under the English, and where the app has
     /// none, the one written here in `language`.
     ///

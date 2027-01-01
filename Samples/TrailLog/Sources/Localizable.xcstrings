@@ -260,8 +260,28 @@
         }
       }
     },
+    "Off" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כבוי"
+          }
+        }
+      }
+    },
     "OK" : {
 
+    },
+    "On" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פועל"
+          }
+        }
+      }
     },
     "Remove" : {
 

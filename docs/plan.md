@@ -276,6 +276,7 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.14: a language in any String Catalog of an app counts as a language of that app. So an app that copies the whole `Shadowfax.xcstrings` and speaks no Hebrew would be listed as speaking it, and on a Hebrew phone could turn right to left. The guide says to delete the languages the app doesn't have. Reasoned from how a bundle lists its localizations, not tried on a phone.
 - V1.14, for V2.2 and V2.6: a number inside a word is `%lld` in a catalog, and the words test takes every value for a text, `%@`. The first word with a number needs the test told.
 - V1.14: Trail Log has Hebrew for the Tools menu and for the rows the Hebrew pictures show. Much of the rest of it reads in English when it runs in Hebrew.
+- V1.14: in a right-to-left app a line that begins with a Latin word is laid out from the left. The package marks the lines it starts with a name (`Ending.line`, internal to the core; the composer's builder needs it as `package`). It marks no sentence of the app's, such as an error's words on a failed row, and not the copied build text, whose "iOS" line begins in Latin.
 
 ## Done
 

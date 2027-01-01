@@ -124,7 +124,7 @@ extension HebrewTaps {
         openByShake(app)
         XCTAssertTrue(app.navigationBars["ניפוי באגים"].exists)
         XCTAssertTrue(app.staticTexts["אין עדיין שורות"].exists)
-        XCTAssertTrue(app.staticTexts["Trail Log לא שם שורות בתפריט שלו."].exists)
+        XCTAssertTrue(app.staticTexts["האפליקציה Trail Log לא הוסיפה שורות לתפריט."].exists)
         pause()
         picture("hebrew-no-rows")
         app.buttons["menu.close"].tap()
