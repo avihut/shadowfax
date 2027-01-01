@@ -1,3 +1,5 @@
+import os
+import OSLog
 import XCTest
 
 /// The log's screen in the second menu, each control of it pressed once, and the log in a report.
@@ -102,6 +104,49 @@ final class LogTaps: XCTestCase {
 
         note("log-read-time", String(format: "%.1f s until the screen said: ", took) + since.label)
         picture("logs-ten-thousand")
+    }
+
+    /// What the system's store does on iOS, asked of this test's own process and kept in the test's notes: how long it
+    /// takes to hand over its first line, and whether reading backwards or from a position does anything. The log's
+    /// reader counts on neither. Nothing here is judged.
+    @MainActor
+    func testWhatTheStoreDoesOnIOS() throws {
+        let logger = Logger(subsystem: "TrailLog.taps", category: "store")
+        for number in 0 ..< 10000 {
+            logger.notice("line \(number, privacy: .public)")
+        }
+        pause()
+        let late = Date()
+        pause()
+        logger.notice("the last line")
+        pause()
+
+        let store = try OSLogStore(scope: .currentProcessIdentifier)
+        try measure("all", in: store.getEntries())
+        try measure("all again", in: store.getEntries())
+        try measure("reverse", in: store.getEntries(with: .reverse))
+        try measure("position at a late date", in: store.getEntries(at: store.position(date: late)))
+        try measure("position 1 s before the end", in: store.getEntries(at: store.position(timeIntervalSinceEnd: -1)))
+    }
+
+    /// Notes when the store handed over its first line, and how many of the test's own there were and which came first.
+    @MainActor
+    private func measure(_ name: String, in entries: @autoclosure () throws -> AnySequence<OSLogEntry>) rethrows {
+        let start = Date()
+        var firstAfter: TimeInterval?, first = "", count = 0
+        for entry in try entries() {
+            firstAfter = firstAfter ?? Date().timeIntervalSince(start)
+            guard let entry = entry as? OSLogEntryLog, entry.subsystem == "TrailLog.taps" else { continue }
+            if count == 0 {
+                first = entry.composedMessage
+            }
+            count += 1
+        }
+        let took = Date().timeIntervalSince(start)
+        note("log-store \(name)", String(
+            format: "first line after %.2f s, all after %.2f s, %d lines of the test's, the first of them \"%@\"",
+            firstAfter ?? took, took, count, first,
+        ))
     }
 
     /// The second menu, at its full height.

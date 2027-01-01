@@ -281,7 +281,7 @@
       "comment" : "On an action's row, when the app was ended in the middle of it.",
       "extractionState" : "manual"
     },
-    "The app has written nothing to its log in the last hour." : {
+    "The app has written nothing to its log since this launch." : {
       "comment" : "Under “No lines yet”, and in a report's log where there is no line.",
       "extractionState" : "manual"
     },

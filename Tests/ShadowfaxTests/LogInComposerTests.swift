@@ -25,7 +25,7 @@ struct LogInComposerTests {
 
     /// A reading that waits until it is let go.
     private func held(_ gate: DispatchSemaphore) -> LogReader {
-        LogReader(lines: { _, _ in
+        LogReader(lines: { _ in
             _ = gate.wait(timeout: .now() + 30)
             return AnySequence([line("one")])
         })
@@ -71,7 +71,7 @@ struct LogInComposerTests {
     }
 
     @Test func `a log that can't be read is a part that says so, and is not left out quietly`() async throws {
-        let composer = try composer(LogReader(lines: { _, _ in throw Unreadable() }))
+        let composer = try composer(LogReader(lines: { _ in throw Unreadable() }))
         defer { composer.close() }
 
         await composer.making?.value
@@ -82,7 +82,7 @@ struct LogInComposerTests {
 
     @Test func `closing the composer stops the reading`() async throws {
         let lines = Mutex(0)
-        let composer = try composer(LogReader(lines: { _, _ in
+        let composer = try composer(LogReader(lines: { _ in
             AnySequence(sequence(first: 0) { $0 + 1 }.lazy.map { place in
                 lines.withLock { $0 = place }
                 return line("again")

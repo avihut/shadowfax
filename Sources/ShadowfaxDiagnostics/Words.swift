@@ -101,7 +101,7 @@ enum DiagnosticsWords {
     }
 
     static var noLinesDetail: LocalizedStringResource {
-        LocalizedStringResource("The app has written nothing to its log in the last hour.", table: table)
+        LocalizedStringResource("The app has written nothing to its log since this launch.", table: table)
     }
 
     static var noneOfKind: LocalizedStringResource {

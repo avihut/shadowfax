@@ -178,7 +178,7 @@ struct LogsScreen: View {
     @ViewBuilder
     private func list(of lines: [LogLine]) -> some View {
         let shown = lines.shown(filter, query: query)
-        if let since = lines.last?.minute {
+        if let since = lines.last?.since {
             if !shown.isEmpty {
                 List(shown.indices, id: \.self) { LogRow(line: shown[$0]) }
             } else if query.isEmpty {
