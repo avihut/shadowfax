@@ -14,7 +14,8 @@ let package = Package(
         // keeps it out of a store build (docs/keeping-it-out.md), gets no resource bundle copied, and code that looks
         // for its bundle stops the app. Words go through Words.swift. A test fails if one is given any.
         .target(name: "Shadowfax", exclude: ["Shadowfax.xcstrings"]),
-        // The ready-made diagnostics. It depends on the core alone and uses only what any app's extension can.
+        // The ready-made diagnostics. It depends on the core alone. Beside what any app's extension can use, it takes
+        // the package's `Language` for its words (AGENTS.md, "Everything is an extension").
         .target(name: "ShadowfaxDiagnostics", dependencies: ["Shadowfax"]),
         .testTarget(name: "ShadowfaxTests", dependencies: ["Shadowfax", "ShadowfaxDiagnostics"]),
         // Not a product yet: the composer's task adds it, and until then no app can link it.

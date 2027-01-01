@@ -156,7 +156,7 @@
 
         var body: some View {
             Section("Look") {
-                LabeledContent("The app’s own look", value: isInTools ? "On" : "Off")
+                LabeledContent("The app’s own look", value: String(localized: isInTools ? "On" : "Off"))
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("tools.wrapped")
             }
