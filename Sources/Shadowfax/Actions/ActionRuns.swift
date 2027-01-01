@@ -23,9 +23,20 @@ final class ActionRun {
     private(set) var isStopping = false
     /// Nil once the action has ended: nothing of the package's is left then.
     @ObservationIgnored private(set) var task: Task<Void, Never>?
-    /// The row has shown the ending in the menu, so it is gone at the next opening.
+    /// The row has had the ending on the screen in the menu, so it is gone at the next opening.
     @ObservationIgnored var isSeen = false
-    private let id: String
+    /// How many runs have ended: by it a row on the screen knows of an ending that looks as the last one did.
+    private(set) var endings = 0
+    /// Says the ending over the app once the menu closes. It is there while no row has had the ending on the screen.
+    ///
+    /// shortcut: an ending that comes during a swipe that is taken back is said at the close, though its row stayed
+    /// on the screen. The real thing is told that the sheet stayed.
+    @ObservationIgnored var unsaid: (@MainActor () -> Void)?
+    /// The action asked for the menu to close.
+    @ObservationIgnored var askedToClose = false
+    /// The run whose action is going in this task, so that a close the action asks for is known as its own.
+    @TaskLocal static var current: ActionRun?
+    let id: String
     private let note: RunningNote?
 
     init(id: String, note: RunningNote?, phase: Phase) {
@@ -52,13 +63,15 @@ final class ActionRun {
         self.progress = progress
         isStopping = false
         isSeen = false
+        unsaid = nil
+        askedToClose = false
         phase = .running
         note?.started(id)
         awake?.hold()
         task = Task {
             var failure: ActionFailure?
             do {
-                let ending = try await work(progress)
+                let ending = try await ActionRun.$current.withValue(self) { try await work(progress) }
                 if Task.isCancelled, let file = ending.file {
                     if ending.removingAfterwards {
                         remove(handedOver: file)
@@ -83,6 +96,7 @@ final class ActionRun {
             if case .idle = phase {
                 return
             }
+            endings += 1
             await ended(phase, failure)
         }
     }
@@ -92,6 +106,25 @@ final class ActionRun {
         guard let task else { return }
         isStopping = true
         task.cancel()
+    }
+
+    /// Puts up the share sheet for the ending's file. Where the file is gone, the row says so instead, beside the
+    /// button that runs the action again.
+    ///
+    /// - Returns: Whether the file was found to be gone.
+    @discardableResult
+    func share(
+        _ file: URL,
+        show: @MainActor (URL, _ closed: @escaping @MainActor () -> Void) -> Bool = ShareSheet.show,
+    ) -> Bool {
+        if show(file, { self.shared(file) }) {
+            return false
+        }
+        guard case let .done(ending, _) = phase, ending.file == file,
+              !FileManager.default.fileExists(atPath: file.path(percentEncoded: false))
+        else { return false }
+        phase = .failed(CocoaError(.fileNoSuchFile), words: Words.fileGone)
+        return true
     }
 
     /// The ending's share sheet has closed. A file made for this one time is removed, and the row is done without
@@ -128,14 +161,9 @@ final class RunningNote {
 
     private let kept: Kept
     private let key = "running"
-    /// What was running when the app was last ended: read once, before this launch writes anything.
-    private lazy var leftOver: [String] = {
-        let ids = written
-        if !ids.isEmpty {
-            kept.set(nil, for: key)
-        }
-        return ids
-    }()
+    /// What was running when the app was last ended, and no run of this launch has taken yet: read once, before
+    /// this launch writes anything.
+    private lazy var leftOver = written
 
     init(kept: Kept) {
         self.kept = kept
@@ -145,7 +173,8 @@ final class RunningNote {
         kept.value(for: key) as? [String] ?? []
     }
 
-    /// Whether the app was ended while this one ran. Said once.
+    /// Whether the app was ended while this one ran. True once in a launch. It stays noted until ``ended(_:)``, which
+    /// is called when a row has said it, so that a row nobody saw says it at the next launch.
     func wasRunning(_ id: String) -> Bool {
         guard let index = leftOver.firstIndex(of: id) else { return false }
         leftOver.remove(at: index)
@@ -179,11 +208,6 @@ final class ActionRuns {
     var close: (() -> Void)?
     /// Whether the menu is on its way off the screen, whoever asked: what appears in it then is read by nobody.
     var isLeaving: () -> Bool = { false }
-    /// What is said once the menu has gone, of the runs that ended while it was leaving.
-    ///
-    /// shortcut: a swipe that is taken back keeps it until the menu does go, when an ending seen since is said
-    /// too. The real thing is told that the sheet stayed.
-    private var unsaid: [@MainActor () -> Void] = []
     /// An ending asked for the menu to close, and it hasn't yet.
     private var isClosing = false
     var isAskedToClose: Bool {
@@ -208,12 +232,16 @@ final class ActionRuns {
         return run
     }
 
-    /// A row has this ending on the screen, so it is gone at the next opening. Not while the menu is closing: the
-    /// row may be drawn on its way out, and nobody has read it.
+    /// A row of this run is on the screen. An ending it shows is gone at the next opening, and is not said over the
+    /// app. Not while the menu is closing: the row may be drawn on its way out, and nobody has read it.
     func showed(_ run: ActionRun) {
-        if !isClosing, !isLeaving() {
-            run.isSeen = true
+        guard run.task == nil, !isClosing, !isLeaving() else { return }
+        // Only now is it said that the app was ended in the middle of it.
+        if !run.isSeen, case .interrupted = run.phase {
+            note?.ended(run.id)
         }
+        run.isSeen = true
+        run.unsaid = nil
     }
 
     /// What follows a run's end.
@@ -222,6 +250,7 @@ final class ActionRuns {
     ///   - sayingAll: Every ending is said when the menu is gone, not only a failure.
     ///   - say: Puts the ending up over the app.
     func ended(
+        _ run: ActionRun,
         _ phase: ActionRun.Phase,
         _ failure: ActionFailure?,
         sayingAll: Bool,
@@ -235,11 +264,22 @@ final class ActionRuns {
         } else {
             false
         }
-        if note != nil, sayingAll || isFailure {
-            if close == nil {
-                say()
-            } else if isLeaving() {
-                unsaid.append(say)
+        // Rows in no menu are only said by themselves.
+        if note != nil {
+            if sayingAll || isFailure {
+                if close == nil {
+                    say()
+                } else {
+                    run.unsaid = say // unless a row shows it before the menu closes
+                }
+            }
+            // The action asked for the menu to close, so the person has had what it does. A file is still theirs to
+            // share, so an ending with one stays.
+            if run.askedToClose, case let .done(ending, _) = phase, ending.file == nil {
+                run.isSeen = true
+                if close == nil {
+                    run.forgetIfSeen()
+                }
             }
         }
         failure?.then?()
@@ -261,12 +301,10 @@ final class ActionRuns {
         close = nil
         isClosing = false
         for run in runs.values {
+            run.unsaid?()
+            run.unsaid = nil
             run.forgetIfSeen()
         }
-        for say in unsaid {
-            say()
-        }
-        unsaid = []
         for continuation in waiting {
             continuation.resume()
         }

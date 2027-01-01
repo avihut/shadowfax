@@ -18,7 +18,7 @@
     /// row that reads each window's speed, and `-TrailLogStalls YES` keeps the longest the main thread stands still
     /// while something is scrolled, and offers the long menu's rows in a plain list of the app's own to compare.
     /// `-TrailLogFlatSlider YES` adds a slider with a range of no length, and `-TrailLogGlide YES` a square that
-    /// crosses the trips by an animation of the app's own.
+    /// crosses the trips by an animation of the app's own. `TapsMends.swift` holds two more.
     struct TapsSetup: ViewModifier {
         static var hasNoShake: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogNoShake")
@@ -167,7 +167,7 @@
             if UserDefaults.standard.bool(forKey: "TrailLogGlide") {
                 TapsGlide()
             }
-            if hasField {
+            if hasField || TrailSettings.shared.showsField {
                 TextField("Note", text: $text)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 200)
@@ -198,6 +198,9 @@
                 }
                 .buttonStyle(.glass)
                 .padding()
+            }
+            if Self.hasMends {
+                TapsInnerAnswer()
             }
             if Self.countsWakes {
                 // No button: a pressed glass one starts drawing that can go on for many seconds.

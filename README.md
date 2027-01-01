@@ -93,7 +93,7 @@ Check the app you are about to send. Copy one file, [`tools/absent.sh`](tools/ab
 **More of it**
 
 - `BuildInfo()` and `SlowAnimations()` are in a second product, `ShadowfaxDiagnostics`: [add it the same way](docs/keeping-it-out.md#2-one-target-linked-per-configuration), then `import ShadowfaxDiagnostics`.
-- Slow animations slows sheets and pushes, not what `withAnimation` moves. While it is on, your own UI tests get slow: XCTest waits for animations to end at nearly each step.
+- Slow animations slows sheets and pushes, not what `withAnimation` moves. A UI test that switches it on should relaunch the app before it goes on: in the run that flipped the switch, XCTest waits up to a minute at nearly each step.
 - Have a debug menu already? [Move it over](docs/moving-from-your-own-menu.md).
 - The package's words are in English. [Replace or translate them](docs/keeping-it-out.md#words-of-your-own).
 - Should the package get into an App Store install all the same, a [second lock](docs/second-lock.md) is made to keep the menu shut.

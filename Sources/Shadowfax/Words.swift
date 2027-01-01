@@ -48,6 +48,10 @@ enum Words {
         LocalizedStringResource("The app closed while this was running.", table: table)
     }
 
+    static var fileGone: LocalizedStringResource {
+        LocalizedStringResource("The file is gone.", table: table)
+    }
+
     static var copy: LocalizedStringResource {
         LocalizedStringResource("Copy", table: table)
     }
