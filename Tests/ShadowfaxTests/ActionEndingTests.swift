@@ -30,6 +30,24 @@ struct ActionEndingSaidTests {
         #expect(await isSaid(failed, sayingAll: true, by: runs))
     }
 
+    @Test func `an ending that comes while the menu is leaving is said once it has gone, and not counted as seen`(
+    ) async {
+        let run = runs["menu.export"]
+        run.start { _ in throw Refusal() }
+        #expect(await soon { run.task == nil })
+        runs.close = {}
+        runs.isLeaving = { true }
+        var said = 0
+
+        await runs.ended(run.phase, nil, sayingAll: false) { said += 1 }
+        runs.showed(run)
+        #expect(said == 0)
+        runs.menuClosed()
+
+        #expect(said == 1)
+        #expect(run.phase.name == "failed Refusal()")
+    }
+
     @Test func `a row in no menu says nothing over the app`() async {
         #expect(await !isSaid(failed, sayingAll: true, by: ActionRuns(note: nil)))
     }

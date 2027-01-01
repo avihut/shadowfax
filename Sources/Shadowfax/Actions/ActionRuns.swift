@@ -177,6 +177,13 @@ final class ActionRuns {
 
     /// Closes the menu, and is there only while it is up: the menu's view sets it.
     var close: (() -> Void)?
+    /// Whether the menu is on its way off the screen, whoever asked: what appears in it then is read by nobody.
+    var isLeaving: () -> Bool = { false }
+    /// What is said once the menu has gone, of the runs that ended while it was leaving.
+    ///
+    /// shortcut: a swipe that is taken back keeps it until the menu does go, when an ending seen since is said
+    /// too. The real thing is told that the sheet stayed.
+    private var unsaid: [@MainActor () -> Void] = []
     /// An ending asked for the menu to close, and it hasn't yet.
     private var isClosing = false
     var isAskedToClose: Bool {
@@ -201,10 +208,10 @@ final class ActionRuns {
         return run
     }
 
-    /// A row has this ending on the screen, so it is gone at the next opening. Not while an ending closes the menu:
-    /// the row may be drawn once more on its way out, and nobody has read it.
+    /// A row has this ending on the screen, so it is gone at the next opening. Not while the menu is closing: the
+    /// row may be drawn on its way out, and nobody has read it.
     func showed(_ run: ActionRun) {
-        if !isClosing {
+        if !isClosing, !isLeaving() {
             run.isSeen = true
         }
     }
@@ -214,10 +221,12 @@ final class ActionRuns {
     /// - Parameters:
     ///   - sayingAll: Every ending is said when the menu is gone, not only a failure.
     ///   - say: Puts the ending up over the app.
-    ///
-    /// shortcut: an ending that comes while the person's own closing of the sheet is still animating counts as seen
-    /// in the menu, and is not said over the app. The real thing is told when the closing starts.
-    func ended(_ phase: ActionRun.Phase, _ failure: ActionFailure?, sayingAll: Bool, say: () -> Void) async {
+    func ended(
+        _ phase: ActionRun.Phase,
+        _ failure: ActionFailure?,
+        sayingAll: Bool,
+        say: @escaping @MainActor () -> Void,
+    ) async {
         if failure?.closesMenu == true {
             await closeMenu()
         }
@@ -226,14 +235,18 @@ final class ActionRuns {
         } else {
             false
         }
-        if note != nil, close == nil, sayingAll || isFailure {
-            say()
+        if note != nil, sayingAll || isFailure {
+            if close == nil {
+                say()
+            } else if isLeaving() {
+                unsaid.append(say)
+            }
         }
         failure?.then?()
     }
 
-    /// shortcut: the sheet is dismissed and waited for. The real thing is `menu.close { }` (V1.6), which lets a
-    /// question or a sheet that is still closing finish first.
+    /// Asks the menu to close and waits until it has: `close` is `menu.close()`, which lets a question or a sheet
+    /// that is still closing finish first.
     private func closeMenu() async {
         guard let close else { return }
         isClosing = true
@@ -250,6 +263,10 @@ final class ActionRuns {
         for run in runs.values {
             run.forgetIfSeen()
         }
+        for say in unsaid {
+            say()
+        }
+        unsaid = []
         for continuation in waiting {
             continuation.resume()
         }

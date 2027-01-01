@@ -11,9 +11,10 @@ public extension Shadowfax {
         case large
     }
 
-    /// The heights the menu's sheet rests at. With none given it has the large one alone. A menu that is already open
-    /// may take new heights when something in the app's environment changes, but it keeps from its opening whether
-    /// touches go on to the app.
+    /// The heights the menu's sheet rests at. With none given it has the large one alone, however few its rows. A menu
+    /// that is already open keeps the heights it opened with.
+    ///
+    /// Scrolling a low menu scrolls it. Its grabber is what makes it taller.
     ///
     /// ```swift
     /// static let menu = Shadowfax { … }
@@ -21,9 +22,10 @@ public extension Shadowfax {
     /// ```
     ///
     /// - Parameters:
-    ///   - heights: The lowest first. The sheet opens at it, and the person drags it to the others.
-    ///   - liveBehindLowest: At the lowest height the app behind is not dimmed and takes touches, so that what a
-    ///     row changes is seen at once.
+    ///   - heights: In any order. The sheet opens at the lowest, and the person drags it to the others.
+    ///   - liveBehindLowest: At the lowest height the app behind is not dimmed and takes touches, so that what a row
+    ///     changes is seen at once. Not above that height, and not under a question. Where it takes no touches, the
+    ///     menu tells iOS that it alone is to be read; how VoiceOver takes that was not tried.
     @discardableResult
     func sheet(heights: [SheetHeight], liveBehindLowest: Bool = false) -> Shadowfax {
         self.heights = heights
@@ -37,9 +39,9 @@ extension Shadowfax {
         heights.isEmpty ? [.large] : Set(heights.map(\.detent))
     }
 
-    var backgroundInteraction: PresentationBackgroundInteraction {
-        guard isLiveBehind, let lowest = heights.first else { return .automatic }
-        return .enabled(upThrough: lowest.detent)
+    /// The lowest of the heights on a screen this tall, in whatever order the app gave them.
+    func lowestHeight(on screen: CGFloat) -> SheetHeight? {
+        heights.min { $0.points(on: screen) < $1.points(on: screen) }
     }
 }
 
@@ -49,6 +51,15 @@ extension Shadowfax.SheetHeight {
         case let .points(points): .height(points)
         case .medium: .medium
         case .large: .large
+        }
+    }
+
+    /// About how tall it is on a screen this tall: enough to say which of two is lower.
+    func points(on screen: CGFloat) -> CGFloat {
+        switch self {
+        case let .points(points): points
+        case .medium: screen / 2
+        case .large: screen
         }
     }
 }

@@ -117,26 +117,41 @@ echo "sim: Trail Log is open in $usage_sim"
 [tasks.taps]
 description = "Press Trail Log's controls in the simulator --sim names, as a finger does"
 depends = ["xcode:gen"]
-usage = 'flag "--sim <name>" help="The simulator, by name" default="Shadowfax"'
+usage = '''
+flag "--sim <name>" help="The simulator, by name" default="Shadowfax"
+flag "--part <part>" help="One part of the tests, such as 1/2 (tools/taps-part.sh). All of them without it"
+'''
 run = """
 set -euo pipefail
+# Empty for all of the tests, else what tells xcodebuild which to run.
+only=
+if [ -n "${usage_part:-}" ]; then
+  only=$(sh tools/taps-part.sh "$usage_part")
+fi
 udid=$(sh tools/simulator.sh "$usage_sim")
 # The result bundle and the pictures the tests attached stay in .build/taps/ until the next run.
 rm -rf .build/taps
 mkdir -p .build/taps
+# How many tests the result says ran. A skipped one did not.
+ran() {
+  xcrun xcresulttool get test-results summary --path .build/taps/result.xcresult |
+    jq -er '.passedTests + .failedTests + .expectedFailures'
+}
 after() {
-  [ ! -d .build/taps/result.xcresult ] ||
+  if [ -d .build/taps/result.xcresult ]; then
     xcrun xcresulttool export attachments --path .build/taps/result.xcresult --output-path .build/taps/pictures \\
       >/dev/null || echo "taps: could not take the pictures out of the result" >&2
-  # A switch that didn't take a tap is tapped once more, and the run stays green (RowTaps, flip). This says how often
-  # that happened, from the attachment each leaves, so that a zero is said too.
-  if [ -f .build/taps/pictures/manifest.json ]; then
-    lost=$(grep -o '"suggestedHumanReadableName" *: *"lost-tap-[^"_]*' .build/taps/pictures/manifest.json |
-      sed 's/.*lost-tap-//' || true)
-    [ -z "$lost" ] || printf 'LOST TAP: %s\\n' $lost
-    echo "lost taps: $(echo "$lost" | grep -c . || true)"
-  else
-    echo "lost taps: not counted, the run left no attachments"
+    echo "taps: ran $(ran) tests"
+    # A switch that didn't take a tap is tapped once more, and the run stays green (RowTaps, flip). This says how often
+    # that happened, from the attachment each leaves, so that a zero is said too.
+    if [ -f .build/taps/pictures/manifest.json ]; then
+      lost=$(grep -o '"suggestedHumanReadableName" *: *"lost-tap-[^"_]*' .build/taps/pictures/manifest.json |
+        sed 's/.*lost-tap-//' || true)
+      [ -z "$lost" ] || printf 'LOST TAP: %s\\n' $lost
+      echo "lost taps: $(echo "$lost" | grep -c . || true)"
+    else
+      echo "lost taps: not counted, the run left no attachments"
+    fi
   fi
   # Every task shares the simulator: leave it shut down.
   xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
@@ -147,8 +162,12 @@ trap after EXIT
 xcrun simctl bootstatus "$udid" -b >/dev/null
 # Start without the last run's Trail Log.
 xcrun simctl uninstall "$udid" com.example.traillog
-# No parallel testing: it would run the taps in clones of the simulator.
+# No parallel testing: it would run the taps in clones of the simulator. A test that takes over 10 minutes is stopped
+# and has failed; none is run a second time.
 xcodebuild test -project Samples/TrailLog/TrailLog.xcodeproj -scheme TrailLog -destination "id=$udid" \\
   -parallel-testing-enabled NO -derivedDataPath .build/DerivedData -resultBundlePath .build/taps/result.xcresult \\
-  $SIM_BUILD | xcbeautify --quiet
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600 \\
+  $only $SIM_BUILD | xcbeautify --quiet
+# A renamed class would else leave a green run of no test.
+[ "$(ran)" -gt 0 ] || { echo "taps: no test ran" >&2; exit 1; }
 """

@@ -14,6 +14,13 @@
             if TapsSetup.countsLeftovers {
                 TapsHeldRow()
             }
+            if TapsSetup.hasFlatSlider {
+                // A range of no length, which an app's values can come to by themselves.
+                SliderRow("Flat", value: .constant(5), in: 5 ... 5, step: 1, id: "menu.flat") { "\($0)" }
+            }
+            if TapsSetup.showsSpeeds {
+                TapsSpeedsRow()
+            }
             if TapsSetup.hasSlowAction {
                 TapsSlowRows()
             }
@@ -75,6 +82,21 @@
         var body: some View {
             Text("Redacted: \(reasons.isEmpty ? "no" : "yes")")
                 .accessibilityIdentifier("menu.redaction")
+        }
+    }
+
+    /// Says each window's speed, when it is pressed: 1 as the system has it, 0.2 slowed.
+    private struct TapsSpeedsRow: View {
+        @State private var speeds = "not read"
+
+        var body: some View {
+            Button("Speeds: \(speeds)") {
+                speeds = UIApplication.shared.connectedScenes
+                    .flatMap { ($0 as? UIWindowScene)?.windows ?? [] }
+                    .map { $0.layer.speed.formatted() }
+                    .joined(separator: " ")
+            }
+            .accessibilityIdentifier("tools.speeds")
         }
     }
 

@@ -150,7 +150,24 @@ targets:
 
 The flag and the linker flag go together. With the flag alone, the build fails to link. With the linker flag alone, the store build holds the package, and the check says so.
 
-Each further product you use has its own object file, named after it, and its own line in **Other Linker Flags**.
+Each further product you use has its own object file, named after it, and its own place in **Other Linker Flags**. A product that stands on another of the package's needs that one's too: the ready-made diagnostics, `ShadowfaxDiagnostics`, stand on the core, so an app that uses them names both object files.
+
+```yaml
+    dependencies:
+      - package: Shadowfax
+        product: Shadowfax
+        link: false
+      - package: Shadowfax
+        product: ShadowfaxDiagnostics
+        link: false
+    settings:
+      configs:
+        Beta:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) TEST_TOOLS
+          OTHER_LDFLAGS: $(inherited) $(BUILT_PRODUCTS_DIR)/Shadowfax.o $(BUILT_PRODUCTS_DIR)/ShadowfaxDiagnostics.o
+```
+
+In Xcode, add each of the two under **Target Dependencies**, and each object file to **Other Linker Flags**. In the ways 1 and 3, an app simply adds the further product to the target that links the package.
 
 **Proof:** archive with the store configuration and run the check on it.
 

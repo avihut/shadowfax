@@ -213,12 +213,14 @@ extension TrailLogTaps {
         scroll(app, to: app.sliders["menu.opacity"])
         XCTAssertEqual(app.staticTexts["menu.tilt.value"].label, "12°")
         picture("sliders-right-to-left")
+        // The label says what was written, whichever way it is drawn: the picture of the value says how it is drawn.
+        XCTAssertTrue(endsInASmallSign(app.staticTexts["menu.tilt.value"]), "12° is drawn as °12")
     }
 }
 
-/// How these tests move about.
+/// How every class of tap tests finds and presses things.
 @MainActor
-extension TrailLogTaps {
+extension XCTestCase {
     func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
@@ -234,7 +236,7 @@ extension TrailLogTaps {
         )
     }
 
-    private func drag(_ slider: XCUIElement, from: Double, to: Double) {
+    fileprivate func drag(_ slider: XCUIElement, from: Double, to: Double) {
         slider.coordinate(withNormalizedOffset: CGVector(dx: from, dy: 0.5))
             .press(forDuration: 0.2, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.5)))
     }
@@ -254,7 +256,7 @@ extension TrailLogTaps {
     /// A switch is flipped by its knob: a tap on the middle of its row does nothing. A tap the switch didn't take is
     /// made once more, and kept as `lost-tap-<identifier>` with the run's pictures, so that it is seen: lost taps
     /// that turn out to be common are a fault to look for.
-    private func flip(_ toggle: XCUIElement) {
+    func flip(_ toggle: XCUIElement) {
         let knob = toggle.switches.firstMatch
         let control = knob.exists ? knob : toggle
         let before = toggle.value as? String ?? ""

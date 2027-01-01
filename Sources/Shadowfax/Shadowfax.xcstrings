@@ -1,8 +1,24 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Build" : {
+      "comment" : "The app's build number, beside its value.",
+      "extractionState" : "manual"
+    },
+    "Build and device" : {
+      "comment" : "The heading over the version, build, model and iOS.",
+      "extractionState" : "manual"
+    },
+    "Copied" : {
+      "comment" : "In place of the Copy row's words for a moment, and said by VoiceOver.",
+      "extractionState" : "manual"
+    },
     "Copy" : {
       "comment" : "The action on a long press of a value, which puts it on the pasteboard.",
+      "extractionState" : "manual"
+    },
+    "Copy build and device" : {
+      "comment" : "The row that copies the four lines and the app's own.",
       "extractionState" : "manual"
     },
     "Debug" : {
@@ -13,8 +29,16 @@
       "comment" : "Read by VoiceOver for the checkmark of an action that finished.",
       "extractionState" : "manual"
     },
+    "iOS" : {
+      "comment" : "The iOS version, beside its value.",
+      "extractionState" : "manual"
+    },
     "Missing" : {
       "comment" : "Over the names of what an action left out.",
+      "extractionState" : "manual"
+    },
+    "Model" : {
+      "comment" : "The iPhone's model identifier, beside its value.",
       "extractionState" : "manual"
     },
     "No rows yet" : {
@@ -25,8 +49,28 @@
       "comment" : "Puts away what was said about an action that ended with the menu closed.",
       "extractionState" : "manual"
     },
+    "Reset" : {
+      "comment" : "The button that goes on with the reset.",
+      "extractionState" : "manual"
+    },
+    "Reset everything" : {
+      "comment" : "The row that puts back what the menu keeps and what the app resets.",
+      "extractionState" : "manual"
+    },
+    "Reset everything?" : {
+      "comment" : "What the reset row asks first.",
+      "extractionState" : "manual"
+    },
     "Share" : {
       "comment" : "The button that shares the file an action made.",
+      "extractionState" : "manual"
+    },
+    "Sheets and pushes, at a fifth of their speed" : {
+      "comment" : "Under the slow animations switch: what it slows.",
+      "extractionState" : "manual"
+    },
+    "Slow animations" : {
+      "comment" : "The switch that slows every window's animations.",
       "extractionState" : "manual"
     },
     "Stop" : {
@@ -37,12 +81,20 @@
       "comment" : "On an action's row, when the app was ended in the middle of it.",
       "extractionState" : "manual"
     },
+    "The menu’s switches go off, and the app resets what is its own." : {
+      "comment" : "Under the question of the reset row.",
+      "extractionState" : "manual"
+    },
     "This build opens the menu, and the app hasn’t put anything in it." : {
       "comment" : "Under the heading of a menu that holds nothing.",
       "extractionState" : "manual"
     },
     "Try again" : {
       "comment" : "The button on an action that failed.",
+      "extractionState" : "manual"
+    },
+    "Version" : {
+      "comment" : "The app's version, beside its value.",
       "extractionState" : "manual"
     }
   },

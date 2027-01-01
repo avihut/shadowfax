@@ -27,7 +27,7 @@ final class TrailLogTaps: XCTestCase {
 
     @MainActor
     func testAShakeOpensTheMenuAndCloseLeavesNoWindowBehind() {
-        let app = launched()
+        let app = launched([], environment: modalEnvironment)
         let windows = app.windows.count
 
         for _ in 1 ... 2 {
@@ -35,6 +35,7 @@ final class TrailLogTaps: XCTestCase {
             XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10))
             XCTAssertTrue(app.navigationBars["Debug"].exists)
             XCTAssertTrue(app.buttons["menu.loadSampleTrips"].exists)
+            XCTAssertEqual(menuIsModal(), "yes", "an ordinary menu")
 
             app.buttons["menu.close"].tap()
             XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
@@ -260,20 +261,23 @@ extension TrailLogTaps {
     ///
     /// It sees what repeats faster than about every 3 seconds. It can't see anything slower, work on another thread,
     /// an observer that is never called, or work done once and over before the counting starts.
+    ///
+    /// The count is asked for without a press, and does not wait for the app to be quiet first: what still draws 10 s
+    /// after the closing, by 60 wakes or more in one second of the 20, is red. What is over sooner passes.
     func testNothingWakesTheAppWhileTheMenuIsClosed() {
-        let noMenu = wakes(launched("-TrailLogWakes", "YES", "-TrailLogNoMenu", "YES"))
+        let noMenu = wakes(launched("-TrailLogWakes", "YES", "-TrailLogNoMenu", "YES"), count: 1)
 
         let app = launched("-TrailLogWakes", "YES")
-        let neverOpened = wakes(app)
+        let neverOpened = wakes(app, count: 1)
 
         openByShake(app)
         app.buttons["menu.close"].tap()
         XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
-        let closedAgain = wakes(app)
+        let closedAgain = wakes(app, count: 2)
 
         let withATimer = wakes(launched(
             "-TrailLogWakes", "YES", "-TrailLogNoMenu", "YES", "-TrailLogWakesControl", "YES",
-        ))
+        ), count: 1)
 
         note("wakes", """
         no menu: \(noMenu.report)
@@ -284,23 +288,29 @@ extension TrailLogTaps {
         // In tenths of a second, and -1 where there is no result.
         XCTAssertGreaterThanOrEqual(neverOpened.gap, 30)
         XCTAssertGreaterThanOrEqual(closedAgain.gap, 30)
+        let both = neverOpened.report + "\n" + closedAgain.report
+        XCTAssertFalse(both.contains("A STRETCH AT DRAWING RATE"), both)
         XCTAssertGreaterThanOrEqual(withATimer.gap, 0)
         XCTAssertLessThan(withATimer.gap, 15)
     }
 
-    private func wakes(_ app: XCUIApplication) -> (gap: Int, report: String) {
-        let button = app.buttons["trips.countWakes"]
-        XCTAssertTrue(button.waitForExistence(timeout: 10))
-        button.tap()
+    private func wakes(_ app: XCUIApplication, count: Int) -> (gap: Int, report: String) {
+        let shown = app.staticTexts["trips.countWakes"]
+        XCTAssertTrue(shown.waitForExistence(timeout: 10))
+        // Asked for by a notification, as the shake is sent, and not by a press: after a press of a glass button the
+        // app can go on drawing for many seconds, without the package too.
+        notify_post("TrailLog.countWakes")
         Thread.sleep(forTimeInterval: 36) // 10 s for the app to settle, 20 s of counting, and some to spare
-        let report = button.label
+        let report = shown.label
+        // "count 2: gap 31 tenths, …": an older count, or none, is no result.
         let words = report.split(separator: " ")
-        return (words.first == "gap" ? Int(words[1]) ?? -1 : -1, report)
+        let isThisOne = words.count > 3 && words[0] == "count" && words[1] == "\(count):" && words[2] == "gap"
+        return (isThisOne ? Int(words[3]) ?? -1 : -1, report)
     }
 }
 
-/// What the tests share.
-extension TrailLogTaps {
+/// What every class of tap tests shares.
+extension XCTestCase {
     @MainActor
     func openByShake(_ app: XCUIApplication) {
         shake()
@@ -375,7 +385,13 @@ extension TrailLogTaps {
     /// Trail Log in English whatever the simulator's language, since the tests read its words.
     @MainActor
     func launched(_ arguments: String...) -> XCUIApplication {
+        launched(arguments)
+    }
+
+    @MainActor
+    func launched(_ arguments: [String], environment: [String: String] = [:]) -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchEnvironment = environment
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + arguments
         app.launch()
         XCTAssertTrue(app.navigationBars["Trips"].waitForExistence(timeout: 30))

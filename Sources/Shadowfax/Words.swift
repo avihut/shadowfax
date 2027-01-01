@@ -52,5 +52,21 @@ enum Words {
         LocalizedStringResource("Copy", table: table)
     }
 
+    static var resetEverything: LocalizedStringResource {
+        LocalizedStringResource("Reset everything", table: table)
+    }
+
+    static var resetQuestion: LocalizedStringResource {
+        LocalizedStringResource("Reset everything?", table: table)
+    }
+
+    static var resetDetail: LocalizedStringResource {
+        LocalizedStringResource("The menu’s switches go off, and the app resets what is its own.", table: table)
+    }
+
+    static var reset: LocalizedStringResource {
+        LocalizedStringResource("Reset", table: table)
+    }
+
     private static let table = "Shadowfax"
 }
