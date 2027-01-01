@@ -110,7 +110,7 @@ Other ways to keep the package out: [a second app target](docs/keeping-it-out.md
 
 **Tried:** with Xcode 26.6 and 27.3, in the simulator on iOS 26.2, 26.5, 27.2 and 27.3, and by hand on an iPhone with iOS 27.3: the shake, slow animations, VoiceOver behind a full menu, a low one made tall and a question, and from the share sheet a large file by AirDrop, Save to Files, and backing out of Mail.
 
-**Not tried yet:** nothing here has run on a real iPad, or on an iPhone with an iOS before 27.3. Nor has a TestFlight or an App Store install been tried, or the second lock on one. Nor has anybody clicked through the steps for Xcode's window. iOS 26.1 was not tried, and 26.0 only in part: about two thirds of the tests ran, and four failed. There the menu's first opening took up to 2.5 seconds, and it isn't known why.
+**Not tried yet:** nothing here has run on a real iPad, or on an iPhone with an iOS before 27.3. Nor has a TestFlight or an App Store install been tried, or the second lock on one. Nor has anybody clicked through the steps for Xcode's window. iOS 26.1 was not tried, and 26.0 only in part: about two thirds of the tests ran, and four failed. There, in the simulator, the menu's first opening took up to 2.5 seconds, and it isn't known why.
 
 Reports, with the log and a composer for the tester's words, come after version 1.
 
