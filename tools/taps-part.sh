@@ -8,7 +8,7 @@
 set -eu
 list='
 ParityTaps
-ReportTaps
+MendTaps ReportTaps
 '
 
 die() {

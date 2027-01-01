@@ -27,12 +27,13 @@
     struct TapsPartTests {
         /// So that no test class runs in none of the three jobs, and none in two.
         @Test func `the last part leaves out what the others run, and nothing else`() throws {
-            let named = try ["1/3", "2/3"].map { try Part($0) }, last = try Part("3/3")
-            let run = named.flatMap(\.only)
+            let first = try Part("1/3"), second = try Part("2/3"), last = try Part("3/3")
 
-            #expect(named.allSatisfy { $0.code == 0 && !$0.only.isEmpty && $0.skipped.isEmpty })
-            #expect(Set(run).count == run.count)
-            #expect(last.code == 0 && last.skipped == run && last.only.isEmpty)
+            #expect(first.code == 0 && second.code == 0 && last.code == 0)
+            #expect(!first.only.isEmpty && first.skipped.isEmpty)
+            #expect(!second.only.isEmpty && second.skipped.isEmpty)
+            #expect(last.skipped == first.only + second.only && last.only.isEmpty)
+            #expect(Set(last.skipped).count == last.skipped.count)
         }
 
         @Test func `every class the list names is one the taps have`() throws {
