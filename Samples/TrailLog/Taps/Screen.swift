@@ -24,16 +24,24 @@ extension XCTestCase {
         pause()
     }
 
+    /// Whether a tap at `element` lands on it. `isHittable` alone also says yes to a row of which only two points show
+    /// at the foot of the screen, and the tap at the middle of that sliver is the home indicator's: seen on iOS 18.6.
+    func isClear(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        // shortcut: the home indicator's 34 points, as on the iPhones the taps run on. The real thing asks the app for
+        // its window's safe area.
+        element.exists && element.isHittable && element.frame.midY < app.frame.maxY - 34
+    }
+
     /// Down a low menu, by a drag that stays inside it.
     func scroll(_ app: XCUIApplication, to element: XCUIElement, from: Double, to: Double) {
         // It stops at the first yes: a `for … where` would ask all 20 times, and drag only on a no.
         for _ in 1 ... 20 {
-            if element.exists, element.isHittable {
+            if isClear(element, in: app) {
                 break
             }
             drag(app, from: from, to: to)
         }
-        XCTAssertTrue(element.isHittable, "\(element) is not on the screen")
+        XCTAssertTrue(isClear(element, in: app), "\(element) is not on the screen")
     }
 
     /// For a launch whose test asks `menuIsModal()`: where the app is to write its answer.
