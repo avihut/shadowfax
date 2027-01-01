@@ -116,6 +116,6 @@ Reports, with the log and a composer for the tester's words, come after version 
 
 ## About
 
-Trail Log, the [sample app](Samples/TrailLog/), shows it all: `mise run sim`. The [design](docs/design/README.md) says what Shadowfax is meant to be, and the [plan](docs/plan.md) what comes in which order.
+Trail Log, the [sample app](Samples/TrailLog/), shows it all: `mise run sim`, and on an iPhone `mise run device`. The [design](docs/design/README.md) says what Shadowfax is meant to be, and the [plan](docs/plan.md) what comes in which order.
 
 MIT licence. See [`LICENSE`](LICENSE).
