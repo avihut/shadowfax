@@ -88,6 +88,8 @@ jobs:
 
   # `needs` lists every job above, one a line: a job left out of it can fail and not be noticed.
   # `always()`: without it a failed job would skip this one, and GitHub lets a skipped required check pass.
+  # tools/release.sh asks GitHub for this job as `ci-gate` and for this file as `ci.yml`: a new name for either stops
+  # every release.
   ci-gate:
     needs:
       - checks
