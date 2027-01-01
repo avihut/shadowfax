@@ -255,7 +255,8 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.7: `mise run device` shows none of Xcode's errors, only where the log is, since one of them can name the signer, the account or a profile. The owner's run on a real iPhone built, signed and installed Trail Log. The iPhone was locked then and the app was opened by hand, so that the script opens it is still unseen.
 - V1.7: Foundation's `Process` hands an argument to a program decomposed (an ü as u and its two dots), which GitHub's test job showed on a name `tools/device.sh` then didn't find. A test that hands text to a script meets the same.
 - V1.7: on a real iPhone, VoiceOver read no trip behind a full menu, a low one made tall or the question over the menu, and a low live menu stayed low. What it reads behind a low live menu wasn't noted.
-- V1.7: on iOS 26.2, once, in a tap test, the opacity slider's knob was held and never followed the finger (74 points in 0.15 s), so the value stayed. The row writes only what the system's `Slider` hands it. Three drags just before worked, and the test is green on 26.0, 26.5, 27.2 and 27.3. Not known why.
+- V1.7: on iOS 26.2, once, in a tap test, the opacity slider's knob was held and never followed the finger (74 points in 0.15 s), so the value stayed. The row writes only what the system's `Slider` hands it. Three drags just before worked, and the test is green on 26.0, 26.5, 27.2 and 27.3. Not known why. On 26.5 two taps on switches were lost too, in two tests, each once, and each was taken when tapped again.
+- V1.7: on iOS 26.5, once, in a tap test, a tap beside a row's question over a low menu did nothing: the question stayed and nothing behind it opened. By reading, the menu's window hands such a touch to what iOS finds there, and iOS's own region for putting the question away lay over the screen. The test is green on 26.0, 26.2, 27.2 and 27.3. The Mac was busy. Not known why.
 
 ## Done
 
