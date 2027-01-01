@@ -327,6 +327,10 @@ struct ComposerTests {
         #expect(try await PartText.read(made[0], limit: 8) == "line one")
         #expect(try await PartText.read(made[1]) == "smoothing: 4.5\nraw points: true\ntiles: 14\nname: x")
 
+        // A line of values begins with a name, so in an app that reads right to left it is started from the right.
+        let right = try await PartText.read(made[1], isRightToLeft: true).split(separator: "\n")
+        #expect(right.first == "\u{200F}\u{2068}smoothing: 4.5\u{2069}" && right.count == 4)
+
         // A copy that is gone is not a part with nothing in it.
         #expect(await PartText.lines(made[0]) == ["line one", "line two"])
         for part in made {

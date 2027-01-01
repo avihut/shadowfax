@@ -80,19 +80,15 @@ private func plain(_ literal: Substring, like key: String = "") -> String {
         .replacing(#/\\(["\\])/#) { String($0.output.1) }
 }
 
-/// The one line whose values stand between brackets, where marks would part "iOS" from its number.
-private let bracketed = "The iPhone model (%@), iOS %@ and the date go with it."
-
 /// What is wrong with a Hebrew line: its quotes are ״ (U+05F4), since “ and ” aren't mirrored and would stand the wrong
-/// way round, and a text put into it stands between U+2068 and U+2069, so that it keeps its own direction and turns
-/// nothing around it. A number needs none.
+/// way round, and it writes no U+2068 or U+2069 of its own, since Foundation sets each value apart by itself.
 private func faultsInHebrew(_ hebrew: String, of key: String, path: String) -> [String] {
     var faults: [String] = []
     if hebrew.unicodeScalars.contains(where: { $0 == "\u{201C}" || $0 == "\u{201D}" }) {
         faults.append("\(path): “\(key)” quotes with “ and ” in Hebrew")
     }
-    if key != bracketed, hebrew.replacing("\u{2068}%@\u{2069}", with: "").contains("%@") {
-        faults.append("\(path): “\(key)” holds a value that isn't set apart in Hebrew")
+    if hebrew.unicodeScalars.contains(where: { $0 == "\u{2068}" || $0 == "\u{2069}" }) {
+        faults.append("\(path): “\(key)” sets a value apart itself, so it stands apart twice")
     }
     return faults
 }
@@ -215,7 +211,7 @@ struct WordsTests {
             "New/Words.swift",
             #"""
             enum NewWords { static func gone(_ name: String) -> R {
-                Language.word("%@ is gone.", [.he: "\(name) איננו."], english: "\(name) is gone.")
+                Language.word("%@ is gone.", [.he: "\u{2068}\(name)\u{2069} איננו."], english: "\(name) is gone.")
             } }
             """#,
         ),
@@ -255,21 +251,21 @@ struct WordsTests {
     @Test func `a word with a value in it is read with the value's place marked`() {
         let text = #"""
         enum NewWords { static func gone(_ name: String) -> R {
-            Language.word("“%@” is gone.", [.he: "״\u{2068}\(name)\u{2069}״ איננו."], english: "“\(name)” is gone.")
+            Language.word("“%@” is gone.", [.he: "״\(name)״ איננו."], english: "“\(name)” is gone.")
         } }
         """#
         let (words, faults) = read(["New/Words.swift": text])
 
         #expect(faults.isEmpty)
         #expect(words.map(\.english) == ["“%@” is gone."])
-        #expect(words.map(\.others) == [["he": "״\u{2068}%@\u{2069}״ איננו."]])
+        #expect(words.map(\.others) == [["he": "״%@״ איננו."]])
     }
 
     @Test func `a number in a word is marked as its key marks it`() {
         let text = #"""
         enum NewWords { static func parts(_ count: Int, _ size: String) -> R {
             Language.word("%lld parts, %@.", [
-                .he: "\(count) חלקים, \u{2068}\(size)\u{2069}.",
+                .he: "\(count) חלקים, \(size).",
             ], english: "\(count) parts, \(size).")
         } }
         """#
@@ -277,7 +273,7 @@ struct WordsTests {
 
         #expect(faults.isEmpty)
         #expect(words.map(\.english) == ["%lld parts, %@."])
-        #expect(words.map(\.others) == [["he": "%lld חלקים, \u{2068}%@\u{2069}."]])
+        #expect(words.map(\.others) == [["he": "%lld חלקים, %@."]])
     }
 
     @Test(arguments: [
@@ -364,18 +360,13 @@ struct WordsTests {
         #expect(try gone(.he) == "אבד: \u{2068}trips.csv\u{2069}")
     }
 
-    /// Foundation sets a value apart in a Hebrew line on its own too, so the marks that a line writes, here or copied
-    /// into an app's table, are there twice. One pair inside another orders the line as one pair does.
-    @Test func `a value in a Hebrew line has Foundation's marks around the line's own`() throws {
+    @Test func `a value in a Hebrew line is set apart once`() {
         let name = "trips.csv"
-        let line = "״\u{2068}%@\u{2069}״ איננו."
         let word = Language.word(
-            "“%@” is gone.", [.he: "״\u{2068}\(name)\u{2069}״ איננו."], english: "“\(name)” is gone.", in: .he,
+            "“%@” is gone.", [.he: "״\(name)״ איננו."], english: "“\(name)” is gone.", in: .he,
         )
-        let twice = "״\u{2068}\u{2068}trips.csv\u{2069}\u{2069}״ איננו."
 
-        #expect(String(localized: word) == twice)
-        #expect(try shown(word, "“%@” is gone.", in: .he, appHas: ["he": "\"“%@” is gone.\" = \"\(line)\";"]) == twice)
+        #expect(String(localized: word) == "״\u{2068}trips.csv\u{2069}״ איננו.")
     }
 
     /// Why an app gives a word it replaces in all its languages (docs/keeping-it-out.md, "Words of your own"): with no
