@@ -1,7 +1,6 @@
-# A TRIAL THAT IS NEVER MERGED: tap tests on iOS 26.2, the oldest iOS the macos-26 image brings, and on 26.5,
-# built with Xcode 26.6.
-# Only the gate's taps job is here, so that no Mac is taken from real work. `ci-gate` fails whatever happens, so that
-# this cannot land by mistake.
+# A TRIAL THAT IS NEVER MERGED: with Xcode 26.6 on macos-26, `mise run absent`, and one tap test ten times on
+# iOS 26.2. No other job of the gate is here, so that no Mac is taken from real work. `ci-gate` fails whatever happens,
+# so that this cannot land by mistake.
 name: CI
 
 on:
@@ -19,55 +18,78 @@ concurrency:
 
 # The runners are xcode-27, macos-26 or ubuntu-latest and no other: a larger one is billed, public repo or not.
 jobs:
-  # Four Macs: every tap test, in the two parts of tools/taps-part.sh, each on 26.2 and on 26.5. Both iOS come with
-  # the image, so nothing is downloaded. A job that can't have its iOS fails: it does not take the other.
-  taps:
-    name: taps iOS ${{ matrix.ios }} ${{ matrix.tests.name }}
+  # The gate's `absent` job as it is on master, with an older Xcode. What it printed goes up, red or green.
+  absent:
+    name: absent with Xcode 26.6
     runs-on: macos-26
-    # Each part has room for a second full run, if the first stands still. `cut` leaves 8 minutes to send results up.
-    timeout-minutes: ${{ matrix.tests.minutes }}
-    strategy:
-      fail-fast: false # one red job mustn't take the others' evidence with it
-      matrix:
-        ios: ["26.2", "26.5"]
-        tests:
-          - { name: part1, part: 1/2, minutes: 150, cut: 142 }
-          - { name: part2, part: 2/2, minutes: 120, cut: 112 }
+    timeout-minutes: 30
     steps:
-      - name: Note when the job began
-        run: echo "JOB_STARTED=$(date +%s)" >> "$GITHUB_ENV"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # Not the one .xcode-version names: the macos-26 image has none of that.
-      - name: Choose Xcode 26.6
+      - &xcode
+        name: Choose Xcode 26.6
         run: echo "DEVELOPER_DIR=/Applications/Xcode_26.6.app/Contents/Developer" >> "$GITHUB_ENV"
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - &mise
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           # shortcut: the same mise on every run, but Dependabot doesn't move it: raise it by hand.
           version: 2026.12.16
+      - name: Which Xcode this is
+        shell: bash # with pipefail, here and below, so that the command's end is the step's
+        run: |
+          mkdir -p .build/printed
+          { xcodebuild -version && xcrun swift --version; } | tee .build/printed/xcode.txt
+      - name: mise run absent
+        shell: bash
+        run: mise run absent 2>&1 | tee .build/printed/absent.txt
+      # What an app that adds the package would have to declare to Apple: nothing.
+      - name: mise run reasons
+        shell: bash
+        run: mise run reasons 2>&1 | tee .build/printed/reasons.txt
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: absent-xcode26.6-${{ github.run_attempt }}
+          path: .build/printed
+          include-hidden-files: true # or nothing under .build is taken
+          if-no-files-found: error
+          retention-days: 7
+
+  # `--part slider` of tools/taps-part.sh: one test, ten times, all ten whatever comes out.
+  slider:
+    name: slider ten times on iOS 26.2
+    runs-on: macos-26
+    # Room for a second full ten, if the first stand still. The watch leaves 8 minutes to send results up.
+    timeout-minutes: 120
+    steps:
+      - name: Note when the job began
+        run: echo "JOB_STARTED=$(date +%s)" >> "$GITHUB_ENV"
+      - *checkout
+      - *xcode
+      - *mise
       # Started, with nothing downloaded: tools/ios26.sh.
-      - name: Start an iPhone 17 on iOS ${{ matrix.ios }}
+      - name: Start an iPhone 17 on iOS 26.2
         timeout-minutes: 55
         env:
-          IOS_VERSIONS: ${{ matrix.ios }}
+          IOS_VERSIONS: "26.2"
           SKIP_FETCH: "1"
           START_MINUTES: "30" # room for all three asks, each with its wait for the load
-        shell: bash # with pipefail, so that the script's end is the step's
+        shell: bash
         run: |
           mkdir -p .build/ios26
           bash tools/ios26.sh 2>&1 | tee .build/ios26/start.txt
       # `mise run taps`, ended and begun once more if what xcodebuild prints stands still: tools/watch-taps.sh.
       - name: Tap tests, watched
         env:
-          IOS_VERSION: ${{ matrix.ios }}
-          END_AFTER_MINUTES: ${{ matrix.tests.cut }}
-        run: bash tools/watch-taps.sh "${{ matrix.tests.part }}"
-      # Read from the result itself: a green run on a newer iOS would be worse than none.
-      - name: Which iOS the tests were on
+          IOS_VERSION: "26.2"
+          END_AFTER_MINUTES: "112"
+        run: bash tools/watch-taps.sh slider
+      # Read from the result itself: which iOS, how many runs, and how each ended.
+      - name: Count the runs
         if: always()
-        env:
-          IOS_VERSION: ${{ matrix.ios }}
         run: |
           # What was kept of the start goes up with the results.
           mkdir -p .build/taps
@@ -75,26 +97,32 @@ jobs:
           # Why a simulator shut itself down would be said there.
           tail -n 20000 "$HOME/Library/Logs/CoreSimulator/CoreSimulator.log" >.build/taps/CoreSimulator.log || true
           if [ ! -d .build/taps/result.xcresult ]; then
-            echo "::error::no tap test ran, on any iOS"
+            echo "::error::no tap test ran"
             exit 1
           fi
-          if ! summary=$(xcrun xcresulttool get test-results summary --path .build/taps/result.xcresult); then
+          if ! summary=$(xcrun xcresulttool get test-results summary --path .build/taps/result.xcresult) ||
+            ! tests=$(xcrun xcresulttool get test-results tests --path .build/taps/result.xcresult); then
             echo "::error::the result can't be read: xcodebuild was ended before it had written it"
             exit 1
           fi
-          echo "$summary" | jq -r '.devicesAndConfigurations[]
-            | "\(.device.deviceName), \(.device.modelName): iOS \(.device.osVersion) (\(.device.osBuildNumber)), "
-              + "\(.passedTests) passed, \(.failedTests) failed, \(.skippedTests) skipped"'
-          echo "$summary" | jq -r '"::notice::These tap tests were on iOS "
-            + ([.devicesAndConfigurations[].device.osVersion] | unique | join(" and ")) + "."'
-          echo "$summary" | jq -e --arg ios "$IOS_VERSION" '.devicesAndConfigurations
-            | length > 0 and all(.[]; (.device.osVersion | split(".")[:2] | join(".")) == $ios)' >/dev/null ||
-            { echo "::error::the tap tests did not run on iOS $IOS_VERSION"; exit 1; }
-      # The result bundle and the pictures taken out of it, after a failed run too.
+          ios=$(echo "$summary" | jq -r '[.devicesAndConfigurations[].device.osVersion] | unique | join(" and ")')
+          runs='[.. | objects | select(.nodeType? == "Repetition")]'
+          {
+            echo "iOS $ios"
+            [ ! -d .build/taps/first-run ] || echo "a first run stood still and is in first-run/: this is the second"
+            echo "$tests" | jq -r "$runs"'[] | "\(.name): \(.result), \(.duration // "?")",
+              (.. | objects | select(.nodeType? == "Failure Message") | "    \(.name)")'
+            echo "$tests" | jq -r "$runs"' | (map(select(.result == "Passed")) | length) as $green
+              | "runs \(length): green \($green), red \(length - $green)"'
+          } | tee .build/taps/count.txt
+          echo "::notice::$(tail -n 1 .build/taps/count.txt), on iOS $ios."
+          [ "$ios" = 26.2 ] || { echo "::error::the test did not run on iOS 26.2"; exit 1; }
+          [ "$(echo "$tests" | jq "$runs | length")" -eq 10 ] || { echo "::error::the result has not ten runs"; exit 1; }
+      # The result bundle, the recordings of the red runs and the recorder's notes.
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: taps-ios${{ matrix.ios }}-${{ matrix.tests.name }}-${{ github.run_attempt }}
+          name: slider-ios26.2-${{ github.run_attempt }}
           path: .build/taps
           include-hidden-files: true # or nothing under .build is taken
           if-no-files-found: error # record.txt is always here: a run with no result fails in the task

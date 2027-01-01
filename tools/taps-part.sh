@@ -14,12 +14,11 @@ die() {
     echo "taps: $*" >&2
     exit 1
 }
-# TRIAL on iOS 26.0, never merged: `trial` is the four tests of the small run.
-if [ "$1" = trial ]; then
-    for test in testAFileIsSharedFromOutsideTheMenu testAShakeOpensTheMenuAndCloseLeavesNoWindowBehind \
-        testAShortMenuComesUpLowAtOnceAndARowThatComesLaterLeavesItThere testFourRowsAndNoRowsComeUpLow; do
-        echo "-only-testing:TrailLogTaps/TrailLogTaps/$test"
-    done
+# TRIAL, never merged: `slider` is one test, run ten times whatever comes out of each.
+if [ "$1" = slider ]; then
+    echo "-only-testing:TrailLogTaps/TrailLogTaps/testASwitchSlidersAndAPickerAndTheNoteThatFollowsThem"
+    echo -test-iterations
+    echo 10
     exit 0
 fi
 part=${1%/*}
