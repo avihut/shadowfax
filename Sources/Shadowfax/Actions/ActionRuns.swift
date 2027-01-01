@@ -232,7 +232,7 @@ final class ActionRuns {
         return run
     }
 
-    /// A row of this run is on the screen. An ending it shows is gone at the next opening, and is not said over the
+    /// A row of this run is in sight. An ending it shows is gone at the next opening, and is not said over the
     /// app. Not while the menu is closing: the row may be drawn on its way out, and nobody has read it.
     func showed(_ run: ActionRun) {
         guard run.task == nil, !isClosing, !isLeaving() else { return }

@@ -1,6 +1,7 @@
 // Rows that only the tap tests ask for, by a launch argument, to try what Trail Log itself has no use for. An
 // app that adds Shadowfax writes none of this.
 #if TRAIL_LOG_MENU
+    import notify
     import Shadowfax
     import SwiftData
     import SwiftUI
@@ -64,7 +65,7 @@
             }
             .accessibilityIdentifier("menu.awake")
             ActionRow("Fail in a while", id: "menu.failLater", failed: "Couldn’t send") {
-                try await Task.sleep(for: .seconds(max(8, UserDefaults.standard.double(forKey: "TrailLogFailAfter"))))
+                try await Self.untilItFails()
                 throw Refused()
             }
             ActionRow("Finish in a while", id: "menu.doneLater", done: "Finished") {
@@ -75,6 +76,18 @@
                 ask: { .init("Go on?", message: "This can’t be undone.", confirm: "Go on") },
                 action: {},
             )
+        }
+
+        /// Eight seconds, as a person who presses the row waits. With `-TrailLogFailWhenTold YES` it is until the
+        /// tap test says so, so that no clock decides what comes first, and the test is told just before it fails.
+        private static func untilItFails() async throws {
+            guard UserDefaults.standard.bool(forKey: "TrailLogFailWhenTold") else {
+                return try await Task.sleep(for: .seconds(8))
+            }
+            for await _ in TapsWakes.asked("TrailLog.fail") {
+                break
+            }
+            notify_post("TrailLog.failed")
         }
     }
 

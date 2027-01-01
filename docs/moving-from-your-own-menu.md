@@ -147,7 +147,7 @@ Your store build does not have the package, so every line that names something o
 **Actions**
 
 - Closing the menu does not cancel an `ActionRow`'s action. Only Stop does.
-- With the menu closed, a long action says over the app how it ended, and a short one only says a failure. An ending that came while its row was scrolled away or under a pushed screen is said the same way when the menu closes.
+- With the menu closed, a long action says over the app how it ended, and a short one only says a failure. An ending that came while its row was scrolled away, more than half under the title bar or under a pushed screen is said the same way when the menu closes, unless the row was scrolled back into sight.
 - An action that ends in `menu.close { … }` leaves no check mark, if the action calls it itself, not from a callback or a `Task.detached`.
 - Share on a file that is gone says so.
 

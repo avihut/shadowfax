@@ -148,6 +148,33 @@ struct EndingSeenTests {
     }
 }
 
+/// How much of a row has to be in sight for it to have been read.
+struct CanBeReadTests {
+    /// The row is 100 tall at 0, and `space` is what of the list is under the title bar, from `top` to `foot`.
+    @Test(arguments: [
+        (top: -200.0, foot: 500.0, isRead: true), // wholly in sight
+        (top: 50.0, foot: 750.0, isRead: true), // half of it under the bar
+        (top: 51.0, foot: 750.0, isRead: false), // more than half under the bar
+        (top: 120.0, foot: 820.0, isRead: false), // wholly under the bar
+        (top: -650.0, foot: 50.0, isRead: true), // half of it past the foot of the list
+        (top: -651.0, foot: 49.0, isRead: false),
+        (top: 20.0, foot: 60.0, isRead: true), // taller than the space, and fills it
+        (top: 80.0, foot: 120.0, isRead: true), // taller than the space, and fills half of it
+        (top: 81.0, foot: 121.0, isRead: false),
+        (top: 10.0, foot: 10.0, isRead: false), // no space at all: said rather than lost
+    ])
+    func `a row is read while half of it, or of the space, is in sight`(top: Double, foot: Double, isRead: Bool) {
+        let row = CGRect(x: 0, y: 0, width: 300, height: 100)
+        let space = CGRect(x: 0, y: top, width: 300, height: foot - top)
+
+        #expect(canBeRead(row, within: space) == isRead)
+    }
+
+    @Test func `a row in no list is read once it has appeared`() {
+        #expect(canBeRead(CGRect(x: 0, y: 0, width: 300, height: 44), within: nil))
+    }
+}
+
 #if canImport(AppKit)
     import AppKit
 
@@ -199,6 +226,55 @@ struct EndingSeenTests {
             shown.isShown = true
             settle()
             #expect(run.isSeen)
+        }
+
+        /// Below the foot of a scroll view the row has appeared, as every row of a stack has, and is not in sight.
+        @Test func `an ending that comes to a row out of sight is seen only when it is scrolled into sight`() async {
+            let scroller = Scroller()
+            let host = NSHostingView(rootView: Scrolled(runs: runs, scroller: scroller))
+            host.frame = CGRect(x: 0, y: 0, width: 300, height: 200)
+            let window = NSWindow(contentRect: host.frame, styleMask: [], backing: .buffered, defer: false)
+            window.contentView = host
+            func settle() {
+                host.layoutSubtreeIfNeeded()
+                RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+            }
+            let run = runs["menu.export"]
+            settle()
+
+            run.start { _ in .done }
+            #expect(await soon { run.task == nil })
+            settle()
+            #expect(!run.isSeen)
+
+            scroller.isAtTheRow = true
+            settle()
+            #expect(run.isSeen)
+        }
+    }
+
+    @Observable
+    @MainActor
+    private final class Scroller {
+        var isAtTheRow = false
+    }
+
+    private struct Scrolled: View {
+        let runs: ActionRuns
+        let scroller: Scroller
+
+        var body: some View {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        Color.clear.frame(height: 600)
+                        ActionRow("Export", id: "menu.export") {}
+                            .id("row")
+                    }
+                }
+                .onChange(of: scroller.isAtTheRow) { proxy.scrollTo("row", anchor: .center) }
+            }
+            .environment(\.actionRuns, runs)
         }
     }
 

@@ -1,3 +1,4 @@
+import notify
 import XCTest
 
 /// The mends of V1.7, and the two rows of Trail Log's for a try on an iPhone.
@@ -45,54 +46,90 @@ extension ParityTaps {
         app.buttons["menu.lose.alert.ok"].firstMatch.tap()
     }
 
-    /// A failure that comes while the menu is up is said over the app when the menu closes, unless its row had it on
-    /// the screen: scrolled just out of sight, under a pushed screen, or in sight all along.
+    /// A failure that comes while the menu is up is said over the app when the menu closes, unless its row had it in
+    /// sight: scrolled away, wholly under the see-through title bar, or under a pushed screen. Scrolled back into
+    /// sight after the ending, it counts as read. The action ends when the test says, so no clock decides.
     func testAnEndingOfARowOutOfSightIsSaidWhenTheMenuCloses() {
-        for way in ["scrolled away", "under a pushed screen", "in sight"] {
-            // The drags take time of their own, and on a slow Mac more than the 8 seconds.
-            let seconds = way == "scrolled away" ? 30 : 8
-            let app = launched("-TrailLogSlow", "YES", "-TrailLogFailAfter", "\(seconds)")
+        let ways = ["scrolled away", "under the bar", "under the bar and back", "under a pushed screen", "in sight"]
+        for way in ways {
+            let app = launched("-TrailLogSlow", "YES", "-TrailLogFailWhenTold", "YES")
             openByShake(app)
             app.buttons["menu.failLater"].tap()
-            if way == "scrolled away" {
-                let row = element(app, "menu.failLater"), bar = app.navigationBars["Debug"]
-                for _ in 1 ... 12 {
-                    if !row.exists || row.frame.maxY < bar.frame.minY {
-                        break
-                    }
-                    drag(app, from: 0.6, to: 0.5)
-                }
-                // The row is more than one element and only the first is asked, and the list reaches up under the
-                // see-through bar: two more, until none of the row is in sight.
-                drag(app, from: 0.6, to: 0.5)
-                drag(app, from: 0.6, to: 0.5)
-            } else if way == "under a pushed screen" {
-                app.buttons["menu.tripTotals"].tap()
-                XCTAssertTrue(app.navigationBars["Trip totals"].waitForExistence(timeout: 5))
-            }
-            Thread.sleep(forTimeInterval: Double(seconds) + 2) // past what the action takes
+            putAway(app, way)
 
-            if way == "under a pushed screen" {
-                // There is no close button on the screen: the sheet is pulled down and away.
-                app.navigationBars["Trip totals"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
-                    .press(
-                        forDuration: 0.1,
-                        thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)),
-                    )
-                XCTAssertTrue(app.navigationBars["Trip totals"].waitForNonExistence(timeout: 10))
-            } else {
-                app.buttons["menu.close"].tap()
-                XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
+            let failed = XCTDarwinNotificationExpectation(notificationName: "TrailLog.failed")
+            notify_post("TrailLog.fail")
+            wait(for: [failed], timeout: 30)
+            pause()
+            if way == "under the bar and back" {
+                bringBack(app)
             }
+            picture("ended-\(way)")
+            closeMenu(app, way)
 
             let ok = app.buttons["menu.failLater.alert.ok"].firstMatch
-            if way == "in sight" {
-                XCTAssertFalse(ok.waitForExistence(timeout: 3), "said though its row had it on the screen")
+            if way == "in sight" || way == "under the bar and back" {
+                XCTAssertFalse(ok.waitForExistence(timeout: 3), "said though its row had it in sight: \(way)")
             } else {
                 XCTAssertTrue(ok.waitForExistence(timeout: 10), way)
                 picture("said-\(way)")
                 ok.tap()
             }
+        }
+    }
+
+    /// Takes the row of `menu.failLater` out of sight, as `way` says.
+    private func putAway(_ app: XCUIApplication, _ way: String) {
+        let row = element(app, "menu.failLater"), bar = app.navigationBars["Debug"]
+        if way == "scrolled away" {
+            for _ in 1 ... 12 {
+                if !row.exists || row.frame.maxY < bar.frame.minY {
+                    break
+                }
+                drag(app, from: 0.6, to: 0.5)
+            }
+        } else if way.hasPrefix("under the bar") {
+            // Short drags: the bar is not much taller than the row.
+            for _ in 1 ... 30 {
+                if row.frame.maxY <= bar.frame.maxY {
+                    break
+                }
+                drag(app, from: 0.6, to: 0.57)
+            }
+            XCTAssertTrue(row.exists, "the row went past the bar")
+            XCTAssertLessThanOrEqual(row.frame.maxY, bar.frame.maxY, "the row is not wholly under the bar")
+            XCTAssertGreaterThan(row.frame.maxY, bar.frame.minY, "the row went past the bar")
+        } else if way == "under a pushed screen" {
+            app.buttons["menu.tripTotals"].tap()
+            XCTAssertTrue(app.navigationBars["Trip totals"].waitForExistence(timeout: 5))
+        }
+    }
+
+    /// Scrolls the row that is under the bar down into sight again.
+    private func bringBack(_ app: XCUIApplication) {
+        let row = element(app, "menu.failLater"), bar = app.navigationBars["Debug"]
+        for _ in 1 ... 30 {
+            if row.frame.minY >= bar.frame.maxY {
+                break
+            }
+            drag(app, from: 0.57, to: 0.6)
+        }
+        XCTAssertGreaterThanOrEqual(row.frame.minY, bar.frame.maxY, "the row did not come back into sight")
+        pause()
+    }
+
+    private func closeMenu(_ app: XCUIApplication, _ way: String) {
+        if way == "under a pushed screen" {
+            // There is no close button on the screen: the sheet is pulled down and away.
+            app.navigationBars["Trip totals"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+                .press(
+                    forDuration: 0.1,
+                    thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)),
+                )
+            XCTAssertTrue(app.navigationBars["Trip totals"].waitForNonExistence(timeout: 10))
+        } else {
+            app.buttons["menu.close"].tap()
+            XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
         }
     }
 
