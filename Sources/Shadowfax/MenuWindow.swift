@@ -81,11 +81,14 @@
             isAskedToClose || rootViewController?.presentedViewController?.isBeingDismissed == true
         }
 
+        /// A menu is up in the scene, whichever value asked for it.
+        static func isUp(in scene: UIWindowScene) -> Bool {
+            scene.windows.contains { $0 is MenuWindow && !$0.isHidden }
+        }
+
         /// Nil when a menu is already up here, whichever value asked for it.
         init?(menu: Shadowfax, environment: EnvironmentValues, over appWindow: UIWindow) {
-            guard let scene = appWindow.windowScene,
-                  !scene.windows.contains(where: { $0 is MenuWindow && !$0.isHidden })
-            else { return nil }
+            guard let scene = appWindow.windowScene, !Self.isUp(in: scene) else { return nil }
             let lowest = menu.lowestHeight(on: appWindow.bounds.height)?.detent
             liveHeight = menu.isLiveBehind ? lowest : nil
             model = MenuModel(environment: environment, detent: lowest ?? .large)

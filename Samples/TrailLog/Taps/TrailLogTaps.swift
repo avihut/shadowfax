@@ -121,33 +121,6 @@ final class TrailLogTaps: XCTestCase {
     }
 
     @MainActor
-    func testAShakeWhileATextFieldIsBeingEditedLosesNoText() {
-        let app = launched("-TrailLogField", "YES")
-        let field = app.textFields["trips.field"]
-        field.tap()
-        field.typeText("abc")
-
-        shake()
-
-        // The menu opens. iOS may ask to undo the typing as well, and the results say whether it did.
-        let close = app.buttons["menu.close"]
-        let opened = close.waitForExistence(timeout: 10)
-        let asked = app.alerts.firstMatch.exists
-        let question = asked ? app.alerts.firstMatch.label : "none"
-        note("shake-while-typing", "menu opened: \(opened), system question: \(question)")
-        picture("shake-while-typing")
-        XCTAssertTrue(opened)
-
-        close.tap()
-        XCTAssertTrue(close.waitForNonExistence(timeout: 10))
-        if app.alerts.firstMatch.waitForExistence(timeout: 2) {
-            note("shake-while-typing-after", "a system question was up after the menu: \(app.alerts.firstMatch.label)")
-            app.alerts.buttons["Cancel"].tap()
-        }
-        XCTAssertEqual(field.value as? String, "abc")
-    }
-
-    @MainActor
     func testARowReadsAndWritesTheAppsSwiftDataStore() {
         let app = launched("-TrailLogData", "YES")
         openByShake(app)

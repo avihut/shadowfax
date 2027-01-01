@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+    import UIKit
+#endif
 
 /// An app's debug menu: what opens it, and what it shows.
 ///
@@ -97,6 +100,14 @@ public final class Shadowfax {
             lock.ask()
         }
     }
+
+    #if canImport(UIKit)
+        /// Whether ``open()``, called now, would put the menu up: asked of a shake before it is known to open one.
+        func wouldOpen(over window: UIWindow) -> Bool {
+            lock.isOpen == true && presented == nil && present != nil
+                && window.windowScene.map(MenuWindow.isUp) != true
+        }
+    #endif
 
     /// Closes the menu, and then runs `then`: for an action that rebuilds the app's screens, or leaves them.
     ///

@@ -4,7 +4,8 @@
 
 /// Opens the menu when the phone is shaken.
 ///
-/// The app's own handling of a shake goes on working. An app that lists no `Shake()` gets no hook at all.
+/// The app's own handling of a shake goes on working. A shake that opens the menu doesn't also bring up the system's
+/// question to undo the typing. Any other shake does, as before. An app that lists no `Shake()` gets no hook at all.
 public struct Shake: DebugExtension {
     private let isHeldOff: @MainActor () -> Bool
 
@@ -27,28 +28,35 @@ public struct Shake: DebugExtension {
     public func attach(to menu: Shadowfax) {
         #if canImport(UIKit)
             ShakeHook.add { [weak menu, isHeldOff] window in
-                guard let menu else { return false }
+                guard let menu else { return .gone }
                 // shortcut: what lies over is anything presented over the window's root. The real thing knows which
                 // view the screen is, and looks at what lies over that.
-                if !isHeldOff() || window.rootViewController?.presentedViewController != nil {
-                    menu.open()
-                }
-                return true
+                let isHeld = isHeldOff() && window.rootViewController?.presentedViewController == nil
+                return !isHeld && menu.wouldOpen(over: window) ? .opens { menu.open() } : .staysShut
             }
         #endif
     }
 }
 
 #if canImport(UIKit)
-    /// The one change the package makes to the system: after `UIWindow` has handled a shake, its listeners hear of
-    /// it. It goes in when the first listener is added, so linking the package changes nothing.
+    /// The package's hook in the system: its listeners are asked about a shake before `UIWindow` handles it, and one
+    /// that opens its menu does so after. While the system handles such a shake, its question to undo the typing is
+    /// switched off. The hook goes in when the first listener is added, so linking the package changes nothing.
     @MainActor
     enum ShakeHook {
-        /// Each is handed the window that was shaken. It answers false once its menu is gone, and is dropped then.
-        private static var listeners: [(UIWindow) -> Bool] = []
+        /// What a listener says of a shake, before the system has handled it.
+        enum Heard {
+            /// Its menu is gone: the listener is dropped.
+            case gone
+            case staysShut
+            case opens(() -> Void)
+        }
+
+        /// Each is handed the window that was shaken.
+        private static var listeners: [(UIWindow) -> Heard] = []
         private static var isInstalled = false
 
-        static func add(_ listener: @escaping (UIWindow) -> Bool) {
+        static func add(_ listener: @escaping (UIWindow) -> Heard) {
             install()
             listeners.append(listener)
         }
@@ -62,9 +70,28 @@ public struct Shake: DebugExtension {
             typealias Original = @convention(c) (UIWindow, Selector, UIEvent.EventSubtype, UIEvent?) -> Void
             let original = unsafeBitCast(method_getImplementation(method), to: Original.self)
             let hook: @convention(block) (UIWindow, UIEvent.EventSubtype, UIEvent?) -> Void = { window, motion, event in
+                guard motion == .motionShake else { return original(window, selector, motion, event) }
+                // Asked first, so that what a listener sees is the screen before any question of the system's is on it.
+                var openings: [() -> Void] = []
+                listeners = listeners.filter { listener in
+                    switch listener(window) {
+                    case .gone: return false
+                    case .staysShut: break
+                    case let .opens(open): openings.append(open)
+                    }
+                    return true
+                }
+                // iOS reads this switch within its own handling of the shake, so it is off for that call alone.
+                let application = UIApplication.shared
+                let asksToUndo = application.applicationSupportsShakeToEdit
+                if !openings.isEmpty {
+                    application.applicationSupportsShakeToEdit = false
+                }
                 original(window, selector, motion, event)
-                guard motion == .motionShake else { return }
-                listeners = listeners.filter { $0(window) }
+                application.applicationSupportsShakeToEdit = asksToUndo
+                for open in openings {
+                    open()
+                }
             }
             let implementation = imp_implementationWithBlock(hook)
             // `UIWindow` inherits this method. Adding it there leaves every other responder's as it was.
