@@ -14,7 +14,7 @@ Until 0.1.0 is tagged, take the branch `master` in place of the version: in Xcod
 
 Here `Debug` is what you test, and `Release` is what goes to the store.
 
-1. **File ▸ Add Package Dependencies…**, paste `https://github.com/avihut/shadowfax`, from version 0.1.0. Add it to **no target**: in **Choose Package Products**, choose **None** for each.
+1. **File ▸ Add Package Dependencies…**, paste `https://github.com/avihut/shadowfax`, from version 0.1.0. Add it to **no target**: in **Choose Package Products**, choose **None** for each. If one lands in your target all the same, remove it under **General ▸ Frameworks, Libraries, and Embedded Content**.
 2. Your target ▸ **Build Phases ▸ Target Dependencies ▸ +** ▸ `Shadowfax`.
 3. Your target ▸ **Build Settings**, for `Debug` only: add `TEST_TOOLS` to **Active Compilation Conditions**, and `"$(BUILT_PRODUCTS_DIR)/Shadowfax.o"`, quotes too, to **Other Linker Flags**.
 

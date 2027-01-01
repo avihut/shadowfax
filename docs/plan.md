@@ -143,7 +143,6 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.3, `tools/absent.sh:8` and `:18`: nothing holds that every target of the package begins with `Shadowfax`, which the check relies on. A test over `Package.swift` would.
 - V1.3, `tools/absent.sh:123`: a string table written as UTF-16 text is not read as words. The app's own table is still found by its name.
 - V1.3, `docs/keeping-it-out.md:143`, due with V2.2: say that a product that stands on another of ours needs that one's object file too. Reports needs the core's beside its own.
-- V1.3, `docs/keeping-it-out.md:127`, `:130` and `:138`, `Samples/TrailLog/project.yml:74` and `:77`, due with V1.7: the object file's path needs quotes, for a configuration with a space in its name. By reading, not tried.
 - V1.3, `docs/keeping-it-out.md:92`, due with V1.7: Xcode's dialog may ask for one target for each product, with no "None" for the store target. Not tried.
 - V1.3, `Tests/ShadowfaxTests/WordsTests.swift:18`: the list of words is written by hand, so a new word left out there and in the catalog goes unnoticed.
 - V1.3, `AGENTS.md:52`, `Sources/ShadowfaxReports/ReportArchive.swift:117`: not every word of the package is in one file. A report's summary has English of its own.
