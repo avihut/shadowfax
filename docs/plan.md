@@ -114,6 +114,8 @@ Both begin when the tag 0.1.0 is pushed, and nothing of them takes a Mac from wh
 
 **Version 2 ends** when V2.1 to V2.6 have landed and a report written on your iPhone opens on your Mac.
 
+The public release: a site of its own, the Swift Package Index, pictures in the README, announcements. The owner names the day.
+
 ## Version 3: reports reach the developer
 
 Cut by the lead from unlocks 14 to 18 before version 2's last task lands. The safeguards for a key that ships inside a build are settled with the owner before the GitHub destination is cut (Decisions, D2).
