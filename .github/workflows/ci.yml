@@ -1,4 +1,4 @@
-# A TRIAL THAT IS NEVER MERGED: V1.15's tap tests on iOS 18.6, on an iPhone 16, with Xcode 26.3.
+# A TRIAL THAT IS NEVER MERGED: what the menu does as `close { }` closes it, on iOS 18.6 and on 27.
 # `ci-gate` fails whatever happens, so that this cannot land by mistake.
 name: CI
 
@@ -14,27 +14,32 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
-# macos-15 is a plain, free label, and its image has iOS 18.5 and 18.6 built in, so nothing is downloaded.
+# macos-15 is a plain, free label, and its image has iOS 18.5 and 18.6 built in; xcode-27 is the gate's own.
 # Never a -large or -xlarge one: a larger runner is billed, public repo or not.
 jobs:
-  taps:
-    name: taps iOS 18.6, V1.15
+  taps-18:
+    name: close, iOS 18.6
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 30
+    env:
+      IOS: "18.6"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Choose Xcode 26.3
         run: echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - &mise
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.12.16
-      - run: mise run taps --sim "iPhone 16" --part v115
+      - run: mise run taps --sim "iPhone 16" --part close
         env:
           SIM_IOS_MAX: "18.6"
           SIM_TYPE: iPhone-16
-      - name: What UIKit answered the menu
+      - &notes
+        name: What the menu did as it closed
         if: always()
         run: |
           cd .build/taps/pictures
@@ -47,26 +52,42 @@ jobs:
               cat "$file"
               echo
             done
-      # Read from the result itself: a green run on a newer iOS would be worse than none.
-      - name: Which iOS the tests were on, and that all of them ran there
+      - &which
+        name: Which iOS the test was on
         if: always()
         run: |
-          listed=$(sh tools/taps-part.sh v115 | wc -l)
           summary=$(xcrun xcresulttool get test-results summary --path .build/taps/result.xcresult)
           echo "$summary" | jq -r '.devicesAndConfigurations[]
             | "\(.device.deviceName): iOS \(.device.osVersion) (\(.device.osBuildNumber)), "
               + "\(.passedTests) passed, \(.failedTests) failed, \(.skippedTests) skipped"'
-          echo "$summary" | jq -e --argjson listed "$listed" '.totalTestCount == $listed and (.devicesAndConfigurations
-            | length > 0 and all(.[]; (.device.osVersion | startswith("18.6"))))' >/dev/null ||
-            { echo "::error::not $listed tests on iOS 18.6"; exit 1; }
-      - if: always()
+          echo "$summary" | jq -e --arg ios "$IOS" '.totalTestCount == 1 and (.devicesAndConfigurations
+            | length > 0 and all(.[]; (.device.osVersion | startswith($ios))))' >/dev/null ||
+            { echo "::error::not the one test on iOS $IOS"; exit 1; }
+      - &upload
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: taps-ios18-v115-${{ github.run_attempt }}
+          name: close-${{ github.job }}-${{ github.run_attempt }}
           path: .build/taps
           include-hidden-files: true # or nothing under .build is taken
           if-no-files-found: error
           retention-days: 7
+
+  taps-27:
+    name: close, iOS 27
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      IOS: "27."
+    steps:
+      - *checkout
+      - name: Choose the Xcode that .xcode-version names
+        run: echo "DEVELOPER_DIR=/Applications/Xcode_$(cat .xcode-version).app/Contents/Developer" >> "$GITHUB_ENV"
+      - *mise
+      - run: mise run taps --sim "iPhone 17" --part close
+      - *notes
+      - *which
+      - *upload
 
   # Never green: nothing of this branch goes to master.
   ci-gate:

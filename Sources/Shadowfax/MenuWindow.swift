@@ -117,6 +117,7 @@
             tintColor = appWindow.tintColor
             follow(environment)
             departure.steps = { [weak self, weak menu, weak focused] in
+                TrialLog.add("the menu's window leaves")
                 // Asked before the window goes. Where another has taken the key meanwhile, the focus is its own.
                 let hadTheKey = self.map { $0.windowScene?.keyWindow === $0 } == true
                 self?.isHidden = true
@@ -185,17 +186,35 @@
         func close() {
             isAskedToClose = true
             // No sheet on the screen, nothing to wait for.
-            guard let sheet = rootViewController?.presentedViewController else { return departure.leave() }
+            guard let sheet = rootViewController?.presentedViewController else {
+                TrialLog.add("close(): no sheet, leaves now")
+                return departure.leave()
+            }
+            TrialLog.add("close(): [sheet] + putUp, \(1 + sheet.putUp.count) controllers")
+            for controller in [sheet] + sheet.putUp {
+                TrialLog.add(
+                    "  \(type(of: controller)) isBeingPresented \(controller.isBeingPresented) "
+                        + "isBeingDismissed \(controller.isBeingDismissed) "
+                        + "transitionCoordinator \(controller.transitionCoordinator == nil ? "nil" : "there")",
+                )
+            }
             for controller in [sheet] + sheet.putUp where controller.isBeingPresented || controller.isBeingDismissed {
                 guard let transition = controller.transitionCoordinator else { continue }
                 departure.wait { done in
                     // An animation of nothing, and not nil: what UIKit answers is about queueing one.
-                    transition.animate(alongsideTransition: { _ in }, completion: { _ in done() })
+                    TrialLog.add("asks to wait for \(type(of: controller))")
+                    let isQueued = transition.animate(alongsideTransition: { _ in }, completion: { _ in
+                        MainActor.assumeIsolated { TrialLog.add("the completion came") }
+                        done()
+                    })
+                    TrialLog.add("animate(alongsideTransition:completion:) answered \(isQueued)")
+                    return isQueued
                 } then: { [weak self] in
                     self?.close()
                 }
                 return
             }
+            TrialLog.add("nothing to wait for: the sheet is told to close")
             model.isClosing = true
         }
     }

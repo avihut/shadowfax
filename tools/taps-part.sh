@@ -15,11 +15,8 @@ die() {
     echo "taps: $*" >&2
     exit 1
 }
-# TRIAL: `v115` is every test in TypingTaps.swift and the one test of ParityTaps that V1.15 changed.
-if [ "$1" = v115 ]; then
-    for test in $(sed -n 's/^ *func \(test[A-Za-z0-9_]*\)().*/\1/p' Samples/TrailLog/Taps/TypingTaps.swift); do
-        echo "-only-testing:TrailLogTaps/TrailLogTaps/$test"
-    done
+# TRIAL: `close` is the one test that reads what the menu did as it closed.
+if [ "$1" = close ]; then
     echo "-only-testing:TrailLogTaps/ParityTaps/testTheMenuClosesAndThenTheAppStartsItsScreensOver"
     exit 0
 fi

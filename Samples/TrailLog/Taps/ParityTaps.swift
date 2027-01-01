@@ -241,42 +241,40 @@ extension ParityTaps {
         XCTAssertTrue(holds(unflagged, of: trip, within: 20), trip.label)
     }
 
-    /// Each closes the menu and then makes the app's screens anew: from a question that is still closing, and from a
-    /// sheet of a row's that is.
+    /// TRIAL: each closes the menu and then makes the app's screens anew, and what the menu did as it closed is
+    /// noted. A launch for each, so that one that fails takes no other's note with it.
     func testTheMenuClosesAndThenTheAppStartsItsScreensOver() {
-        let app = launched("-TrailLogNotesAnswer", "YES")
-        let answer = app.buttons["trips.answer"]
-        for way in ["question", "sheet"] {
+        continueAfterFailure = true
+        let ways = [
+            ("question", "tools.startOver", "tools.startOver.confirm"),
+            ("sheet", "tools.sheet", "sheet.startOver"),
+            ("late-question", "tools.startOverLater", "tools.startOverLater.confirm"),
+            ("late-sheet", "tools.sheet", "sheet.startOverLater"),
+        ]
+        for (way, row, button) in ways {
+            let app = launched("-TrailLogNotesAnswer", "YES")
+            let answer = app.buttons["trips.answer"]
             app.buttons["trips.row.3"].tap()
-            XCTAssertTrue(app.navigationBars["Quillwort Marsh"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["Quillwort Marsh"].waitForExistence(timeout: 5), way)
             app.buttons["trips.openTools"].tap()
-            XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10), way)
             pause()
             pullUp(app, "Trail tools")
-            let start = app.buttons[way == "question" ? "tools.startOver" : "tools.sheet"]
+            let start = app.buttons[row]
             scroll(app, to: start)
-            if way == "sheet" {
-                // The row of the round before ended by closing the menu: no check mark is left on it.
-                let before = app.buttons["tools.startOver"]
-                XCTAssertTrue(before.exists)
-                XCTAssertFalse(before.label.contains("Done"), before.label)
-            }
             start.tap()
-            let go = app.buttons[way == "question" ? "tools.startOver.confirm" : "sheet.startOver"].firstMatch
-            XCTAssertTrue(go.waitForExistence(timeout: 5))
-
+            let go = app.buttons[button].firstMatch
+            XCTAssertTrue(go.waitForExistence(timeout: 5), way)
             go.tap()
 
             XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10), way)
             XCTAssertTrue(app.navigationBars["Trips"].waitForExistence(timeout: 10), way)
+            pause() // for a completion that comes late
             picture("started-over-from-a-\(way)")
-            // What UIKit answered the menu so far. It is noted, not held to anything.
             answer.tap()
             note("uikit-answer-after-the-\(way)", answer.label)
+            app.terminate()
         }
-        // The app is all there after it: its button opens the menu again.
-        app.buttons["trips.openTools"].tap()
-        XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10))
     }
 
     func testAShakeIsHeldOffOnAScreenButNotUnderWhatLiesOverIt() {

@@ -202,6 +202,7 @@ public struct ActionRow: View {
             presenting: asked,
         ) { question in
             Button(role: role) {
+                TrialLog.add("the question's button was pressed (\(id))")
                 start()
             } label: {
                 Text(question.confirm)

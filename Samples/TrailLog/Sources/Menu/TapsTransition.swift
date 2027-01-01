@@ -1,6 +1,7 @@
 // For the tap tests: what UIKit answers when the menu asks to wait for a transition. Trail Log listens in on UIKit
 // itself, so the package holds nothing for it. An app that adds Shadowfax writes none of this.
 #if TRAIL_LOG_MENU
+    import Shadowfax
     import SwiftUI
     import UIKit
 
@@ -20,7 +21,7 @@
 
         static var said: String {
             let asks = menus.isEmpty ? "asked nothing" : menus.joined(separator: ", ")
-            return "the menu: \(asks); others: \(others) asks"
+            return "the menu: \(asks); others: \(others) asks\n" + TrialLog.take()
         }
 
         /// Each class of transition coordinator is listened to as UIKit first hands out one of it.
