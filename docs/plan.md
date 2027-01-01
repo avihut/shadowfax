@@ -172,6 +172,7 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.7, `Sheet.swift:54`: whether an inline `Picker`, which a list shows as several rows, is counted as one row isn't settled.
 - V1.9, `tools/taps-record.sh:79`: where Trail Log has ended and XCTest gives up on it all the same, `record.txt` has its load lines only. One line that says the process is gone and no step has followed, without using up the one sample, would tell that apart from a recorder that saw nothing. Until then, a “Failed to terminate” with no line of the ask, while the log's count grows, means the app was most likely gone.
 - V1.9, `tools/taps-record.sh:49`: `spindump` starts at 20 s and may take 60, and XCTest gives up at 60, so on a very slow Mac the app's `sample` can come too late. How `spindump` ends when its limit stops it isn't known: if that counts as success, `record.txt` names a `spindump.txt` that is empty or cut.
+- V1.9, `Samples/TrailLog/Taps/ParityTaps.swift:67`: the Copy row says “Copied” for a moment only, so on a runner that stands still the look for it can come too late, and one more look can't bring the word back.
 
 ## Found while building
 
