@@ -85,6 +85,15 @@ struct LogReaderTests {
         #expect(written[1].hasSuffix(" Notice [sync] line 2002"))
     }
 
+    @Test func `a line handed over twice is there once, and the same words written again are there again`()
+        async throws {
+        let read = try await Readings().reader([
+            line("one", at: 1), line("one", at: 1), line("one", at: 2), line("two", at: 2), line("two", at: 2, .error),
+        ]).read()
+
+        #expect(read.map(\.message) == ["two", "two", "one", "one"])
+    }
+
     @Test func `the two thousand are lines that are shown, however many the app's rule drops`() async throws {
         let lines = (0 ..< 5 * LogReader.limit)
             .map { line("line \($0)", category: $0.isMultiple(of: 4) ? "kept" : "no") }
@@ -208,6 +217,8 @@ struct LogStoreTests {
         #expect(read.count == LogReader.limit)
         #expect(read.prefix(2).map(\.message) == ["the last", "line 9999"])
         #expect(read.prefix(2).map(\.level) == [.error, .notice])
+        // The store was seen to hand some of these over twice.
+        #expect(Set(read.map(\.message)).count == read.count)
     }
 
     @Test func `the store leaves out Apple's where they aren't wanted, and keeps a line with no subsystem`() throws {

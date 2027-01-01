@@ -100,6 +100,12 @@ public struct LogLine: Sendable {
         LogLine(date: date, level: level, subsystem: subsystem, category: category, message: message, isOwn: isOwn)
     }
 
+    /// Whether it is `other` handed over again: all of it the same, the time to the last digit too.
+    func repeats(_ other: LogLine?) -> Bool {
+        date == other?.date && message == other?.message && level == other?.level
+            && subsystem == other?.subsystem && category == other?.category
+    }
+
     /// The time of day on the phone's clock, to the millisecond.
     var time: String {
         Self.clock.format(date)
@@ -163,8 +169,12 @@ struct LogReader: Sendable {
     func read(ownOnly: Bool = false) async throws -> [LogLine] {
         try Task.checkCancellation()
         var newest: [LogLine] = []
+        var last: LogLine?
         for line in try lines(ownOnly) {
             try Task.checkCancellation()
+            // The system's store now and then hands a line over twice, seen while an app wrote many.
+            guard !line.repeats(last) else { continue }
+            last = line
             guard !ownOnly || line.isOwn, let message = trim(line) else { continue }
             newest.append(line.saying(message))
             // Cut at twice the limit, so that the cutting costs little for each line.

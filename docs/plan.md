@@ -268,6 +268,7 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V2.2: every report is `kind` “issue” with no cause: nothing says yet what set it off.
 - V2.2: the picture of the screen has no keyboard, only the empty place for it: iOS draws the keyboard in a window of its own, which no public interface hands to the app.
 - V2.6: the system's store takes about 3 s to hand over its first line, however few there are, and about 4 s for a read of 10,000 lines (a Mac, optimized, median of 5; 15 s in a debug test on a busy Mac). `.reverse` and a position did nothing there, so the whole run is read at every opening of the screen and every report. iOS: not yet measured.
+- V2.6: the system's store now and then hands a line over twice (on a Mac, while many were written: 69 of the newest 2,000 in one of three runs of the tests). The reader skips a line that is the one before it again, its time too.
 - V2.6: whether the log shows what the app marked private is the system's choice for each process: masked in a plain program on a Mac, shown in the tests' process. An app run under Xcode's debugger may send it in a report. Untried on an iPhone.
 - V2.6: what `NSLog` writes is handed over as Foundation's line, not the app's, and masked (seen on a Mac), so a report doesn't have it. `print` isn't in the log at all.
 - V2.6: a line with no subsystem counts as the app's only where the app's own program wrote it, so a framework of the app's own that names none is left out of a report.
