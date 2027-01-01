@@ -36,7 +36,7 @@ Decide by your own flag, not by `DEBUG`: a test build is often a release build, 
 
 The sample app, [Trail Log](../Samples/TrailLog/project.yml), is set up all three ways, and `mise run absent` checks all three.
 
-If no version 0.1.0 is found when the package is resolved, it is not tagged yet: take the branch `master`, with `branch: master` wherever this page has `from: 0.1.0`.
+Until 1.0.0, a change that could break an app gets a new middle number, so add the package with the rule **Up to Next Minor Version**, which XcodeGen writes as `minorVersion`.
 
 ## The check
 
@@ -80,7 +80,7 @@ Only the test target depends on the package. The store target has the same sourc
 packages:
   Shadowfax:
     url: https://github.com/avihut/shadowfax
-    from: 0.1.0
+    minorVersion: 0.1.0
 
 targets:
   MyApp:                       # what goes to the store
@@ -124,7 +124,7 @@ configs:
 packages:
   Shadowfax:
     url: https://github.com/avihut/shadowfax
-    from: 0.1.0
+    minorVersion: 0.1.0
 
 targets:
   MyApp:

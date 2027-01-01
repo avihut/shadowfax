@@ -2,8 +2,14 @@ import notify
 import XCTest
 
 /// The mends of V1.7, and the two rows of Trail Log's for a try on an iPhone.
+final class MendTaps: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+}
+
 @MainActor
-extension ParityTaps {
+extension MendTaps {
     func testCopiesOnAButtonAndOnALink() {
         let app = launched("-TrailLogMends", "YES", "-TrailLogPaste", "YES")
         openByShake(app)
