@@ -153,21 +153,29 @@ after() {
       echo "lost taps: not counted, the run left no attachments"
     fi
   fi
+  kill "$recorder" 2>/dev/null && wait "$recorder" 2>/dev/null || true
   # Every task shares the simulator: leave it shut down.
   xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
 }
 # macOS's bash exits 0 when `set -u` stops a script that has an EXIT trap: what is read after it is read here.
 : "$SIM_BUILD"
+# What the Mac does meanwhile is noted in .build/taps/, for the next false red. It reads a copy of what xcodebuild
+# prints, which is not in that folder, and nothing it does changes how this task ends.
+log=.build/xcodebuild-taps.log
+rm -f "$log"
+sh tools/taps-record.sh "$log" .build/taps $$ >/dev/null &
+recorder=$!
 trap after EXIT
 xcrun simctl bootstatus "$udid" -b >/dev/null
 # Start without the last run's Trail Log.
 xcrun simctl uninstall "$udid" com.example.traillog
 # No parallel testing: it would run the taps in clones of the simulator. A test that takes over 10 minutes is stopped
 # and has failed; none is run a second time.
-xcodebuild test -project Samples/TrailLog/TrailLog.xcodeproj -scheme TrailLog -destination "id=$udid" \\
-  -parallel-testing-enabled NO -derivedDataPath .build/DerivedData -resultBundlePath .build/taps/result.xcresult \\
+NSUnbufferedIO=YES xcodebuild test -project Samples/TrailLog/TrailLog.xcodeproj -scheme TrailLog \\
+  -destination "id=$udid" -parallel-testing-enabled NO -derivedDataPath .build/DerivedData \\
+  -resultBundlePath .build/taps/result.xcresult \\
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600 \\
-  $only $SIM_BUILD | xcbeautify --quiet
+  $only $SIM_BUILD | { tee "$log" || true; } | xcbeautify --quiet
 # A renamed class would else leave a green run of no test.
 [ "$(ran)" -gt 0 ] || { echo "taps: no test ran" >&2; exit 1; }
 """

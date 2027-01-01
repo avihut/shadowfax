@@ -232,6 +232,7 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.6: an app's own UI tests get slow while slow animations is on: XCTest waits up to a minute for the animations to end, before and after nearly each step. V1.7's guide says so.
 - V1.7: with slow animations on, XCTest waits a minute at each step only in the run of the app that flipped the switch. A tap test flips it, relaunches, and then presses.
 - V1.7: an action is known to have asked for the close by a task-local, so one that asks from a callback or a `Task.detached` leaves its row's check mark. V1.7's guide can say to ask from the action itself.
+- V1.9: the tap jobs' false reds have a recorder (`tools/taps-record.sh`). In the job's `taps-<part>-<attempt>` artifact: `record.txt`, every 10 s the Mac's age, load and five busiest processes, and once Trail Log has been asked to end for 20 s, `sample.txt` of it and `spindump.txt` of the Mac.
 
 ## Done
 
