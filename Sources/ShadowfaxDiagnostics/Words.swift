@@ -64,8 +64,9 @@ enum DiagnosticsWords {
         LocalizedStringResource("Errors", table: table)
     }
 
+    /// A key of its own: "Debug" is the menu's title, which an app may name otherwise.
     static var debug: LocalizedStringResource {
-        LocalizedStringResource("Debug", table: table)
+        LocalizedStringResource("Debug (log level)", defaultValue: "Debug", table: table)
     }
 
     static var info: LocalizedStringResource {
@@ -100,6 +101,10 @@ enum DiagnosticsWords {
         LocalizedStringResource("No lines yet", table: table)
     }
 
+    static var allLeftOut: LocalizedStringResource {
+        LocalizedStringResource("The app’s own rules left out every line.", table: table)
+    }
+
     static var noLinesDetail: LocalizedStringResource {
         LocalizedStringResource("The app has written nothing to its log since this launch.", table: table)
     }
@@ -117,7 +122,7 @@ enum DiagnosticsWords {
     }
 
     static var installProvisioned: LocalizedStringResource {
-        LocalizedStringResource("Xcode or ad hoc", table: table)
+        LocalizedStringResource("Xcode, ad hoc or enterprise", table: table)
     }
 
     static var installTestFlight: LocalizedStringResource {

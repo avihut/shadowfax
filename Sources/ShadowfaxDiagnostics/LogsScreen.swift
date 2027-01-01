@@ -30,6 +30,8 @@ extension [LogLine] {
 final class LogScreenModel {
     /// Newest first. Nil until they are read.
     private(set) var lines: [LogLine]?
+    /// What is said where ``lines`` is empty.
+    private(set) var nothing = DiagnosticsWords.noLinesDetail
     private(set) var failure: String?
     /// The lines as text, which Share hands over. Nil with no line.
     private(set) var text: String?
@@ -42,10 +44,11 @@ final class LogScreenModel {
     /// Reads the log. A cancelled reading changes nothing.
     func load() async {
         do {
-            let lines = try await reader.read()
-            text = await Self.text(of: lines)
+            let read = try await reader.read()
+            text = await Self.text(of: read.lines)
             failure = nil
-            self.lines = lines
+            nothing = read.nothing
+            lines = read.lines
         } catch is CancellationError {
         } catch {
             failure = error.localizedDescription
@@ -195,7 +198,7 @@ struct LogsScreen: View {
                 )
             }
         } else {
-            nothing(DiagnosticsWords.noLines, "text.alignleft", DiagnosticsWords.noLinesDetail)
+            nothing(DiagnosticsWords.noLines, "text.alignleft", model.nothing)
         }
     }
 

@@ -150,6 +150,19 @@ extension LogLine {
     }
 }
 
+/// What one reading of the log gave.
+struct LogRead {
+    /// Newest first, as the app's rule left them.
+    let lines: [LogLine]
+    /// The rule had lines to judge and left none.
+    let isAllLeftOut: Bool
+
+    /// What is said where there is no line. A log that can't be read is not this: the reading throws.
+    var nothing: LocalizedStringResource {
+        isAllLeftOut ? DiagnosticsWords.allLeftOut : DiagnosticsWords.noLinesDetail
+    }
+}
+
 /// Reads the log, off the main actor, and only when it is asked.
 struct LogReader: Sendable {
     // shortcut: the limit is fixed, and what is older is left out, which the screen and the report say by the time
@@ -166,30 +179,33 @@ struct LogReader: Sendable {
     /// The newest lines, newest first, after the app's rule. Throws `CancellationError` when its task is cancelled,
     /// and stops there, though not while the system is still opening the store.
     @concurrent
-    func read(ownOnly: Bool = false) async throws -> [LogLine] {
+    func read(ownOnly: Bool = false) async throws -> LogRead {
         try Task.checkCancellation()
         var newest: [LogLine] = []
         var last: LogLine?
+        var hasAny = false
         for line in try lines(ownOnly) {
             try Task.checkCancellation()
             // The system's store now and then hands a line over twice, seen while an app wrote many.
             guard !line.repeats(last) else { continue }
             last = line
-            guard !ownOnly || line.isOwn, let message = trim(line) else { continue }
+            guard !ownOnly || line.isOwn else { continue }
+            hasAny = true
+            guard let message = trim(line) else { continue }
             newest.append(line.saying(message))
             // Cut at twice the limit, so that the cutting costs little for each line.
             if newest.count == 2 * Self.limit {
                 newest.removeFirst(Self.limit)
             }
         }
-        return newest.suffix(Self.limit).reversed()
+        return LogRead(lines: newest.suffix(Self.limit).reversed(), isAllLeftOut: hasAny && newest.isEmpty)
     }
 
     /// The text of the report's part: since when, and the app's own lines.
     @concurrent
     func report() async throws -> String {
-        let lines = try await read(ownOnly: true)
-        return Self.text(of: lines) ?? String(localized: DiagnosticsWords.noLinesDetail)
+        let read = try await read(ownOnly: true)
+        return Self.text(of: read.lines) ?? String(localized: read.nothing)
     }
 
     /// The lines as text, under the line that says since when. Nil with no line.

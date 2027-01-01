@@ -31,6 +31,7 @@
             // Last, so that they push no row above them: the tap tests find some of those by their place.
             Logs() // what Trail Log writes to Apple's log
             Reports() // "Report an issue", with the build lines, slow animations and the log
+            LogCount() // empty unless a tap test asks
         }
         // Low, with the app live behind, so that what a switch changes is seen at once.
         .sheet(heights: [.medium, .large], liveBehindLowest: true)

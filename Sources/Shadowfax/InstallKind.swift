@@ -20,9 +20,13 @@ public enum InstallKind: Sendable {
     /// Carries a provisioning profile that lists devices or is for all of an organisation's: an install from Xcode,
     /// ad hoc or enterprise. A store profile does neither.
     case provisioned
+    /// Installed by TestFlight: a tester's copy.
     case testFlight
+    /// Installed from the App Store: a customer's copy.
     case appStore
+    /// Installed from a marketplace other than Apple's.
     case marketplace
+    /// Installed from a developer's website, where the system allows that.
     case web
     /// What the system calls an enterprise or education program's.
     case other

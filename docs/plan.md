@@ -181,6 +181,14 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.7, `tools/reasons.sh:75`: with Xcode 26.6 `mise run reasons` stops with "can't read" for `ShadowfaxReports.o`, so it can't be run there. It stops and doesn't pass, and the gate runs it with 27.3.
 - V1.7, `tools/device.sh:48`: when the second list fails with no name asked for, it ends with "found no connected iPhone: plug it in". Nothing is built, but that isn't the reason.
 - V2.6, `Samples/TrailLog`: `Logs()` is in Trail tools only. The main menu gets it once `ReportTaps.swift` may change.
+- V2.6, `Logs.swift`: the screen's 2,000 lines are shared with Apple's, so a line of the app's can leave the screen while a report still has it. A limit for each waits for the number the log's tap test notes, since “The last N lines, since” would no longer be one true sentence.
+- V2.6, `Logs.swift`: a report's lines have the time of day only, with no day and no time zone, and `report.json` is in UTC.
+- V2.6, `Logs.swift`: `LogLine` has no public initialiser, so an app can't test its own `trim` rule.
+- V2.6, `LogsScreen.swift`: each letter typed searches 2,000 lines on the main actor. Time it on an iPhone before changing it.
+- V2.6, `BuildInfo.swift`: each redraw of the menu's rows reads the provisioning profile from the disk again, on the main actor.
+- V2.6, `InstallKind.swift` and `SecondLock.swift`: no test covers `current`, or where `heard` is written.
+- V2.6, `LogTaps.swift`: `testWhatTheStoreDoesOnIOS` judges nothing and writes 10,000 lines at every run. It goes once its numbers are in the plan.
+- V2.6, `LogsScreen.swift`: no picture shows a line's row at the largest text size.
 
 ## Found while building
 

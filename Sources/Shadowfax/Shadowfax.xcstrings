@@ -82,8 +82,20 @@
       "extractionState" : "manual"
     },
     "Debug" : {
-      "comment" : "The menu's title, when the app gives none. Also a log line's level.",
+      "comment" : "The menu's title, when the app gives none.",
       "extractionState" : "manual"
+    },
+    "Debug (log level)" : {
+      "comment" : "A log line's level.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Debug"
+          }
+        }
+      }
     },
     "Details" : {
       "comment" : "The part that holds the text the app's code attached to a report.",
@@ -285,6 +297,10 @@
       "comment" : "Under “No lines yet”, and in a report's log where there is no line.",
       "extractionState" : "manual"
     },
+    "The app’s own rules left out every line." : {
+      "comment" : "Under “No lines yet”, and in a report's log: lines were written, and the app's rule left none.",
+      "extractionState" : "manual"
+    },
     "The file is gone." : {
       "comment" : "On an action's row, when Share found that the file the action made is no longer there.",
       "extractionState" : "manual"
@@ -345,7 +361,7 @@
       "comment" : "In the empty field for the reporter's words.",
       "extractionState" : "manual"
     },
-    "Xcode or ad hoc" : {
+    "Xcode, ad hoc or enterprise" : {
       "comment" : "Installed from: Xcode, ad hoc or an organisation's own distribution.",
       "extractionState" : "manual"
     }

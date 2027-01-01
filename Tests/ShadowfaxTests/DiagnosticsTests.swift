@@ -106,7 +106,10 @@ struct BuildInfoTests {
     }
 
     @Test(arguments: [
-        (InstallKind.testFlight, "TestFlight"), (.provisioned, "Xcode or ad hoc"), (.simulator, "Simulator"),
+        (InstallKind.testFlight, "TestFlight"), (.provisioned, "Xcode, ad hoc or enterprise"), (
+            .simulator,
+            "Simulator",
+        ),
         (.appStore, "App Store"), (.marketplace, "Another marketplace"), (.web, "The web"),
         (.other, "An organisation’s program"), (.newer, "Unknown"),
     ])

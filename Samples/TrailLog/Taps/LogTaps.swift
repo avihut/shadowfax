@@ -10,39 +10,45 @@ final class LogTaps: XCTestCase {
 
     @MainActor
     func testTheLogIsReadSearchedFilteredAndShared() {
-        let app = openTools()
+        let app = openTools("-TrailLogCount", "YES")
         let row = reveal(element(app, "menu.logs"), in: app)
         row.tap()
+        let since = element(app, "logs.since")
+        XCTAssertTrue(since.waitForExistence(timeout: 60), "the log is read once its screen is up")
+        XCTAssertTrue(says(since, "lines, since "), "the screen says how far back it goes")
 
-        let opened = line(app, "Opened the store"), failed = line(app, "Tile 14/8712/5411 failed")
-        XCTAssertTrue(opened.waitForExistence(timeout: 60), "the log is read once its screen is up")
-        XCTAssertTrue(failed.exists)
-        XCTAssertTrue(says(element(app, "logs.since"), "lines, since "), "the screen says how far back it goes")
-        picture("logs")
-
+        // The app's own filter first: under All, what Apple writes after the app's lines, each touch too, is above
+        // them, and a list has only the rows on the screen.
         let levels = app.segmentedControls["logs.levels"]
-        levels.buttons["Errors"].tap()
-        XCTAssertTrue(opened.waitForNonExistence(timeout: 10), "a notice is no error")
-        XCTAssertTrue(failed.exists)
-        picture("logs-errors")
         levels.buttons["Trail Log"].tap()
+        let opened = line(app, "Opened the store"), failed = line(app, "Tile 14/8712/5411 failed")
         XCTAssertTrue(opened.waitForExistence(timeout: 10), "the app's own lines")
         XCTAssertTrue(failed.exists)
-        levels.buttons["All"].tap()
-        XCTAssertTrue(opened.waitForExistence(timeout: 10))
+        picture("logs")
 
         let search = element(app, "logs.search")
+        let clear = element(app, "logs.search.clear")
+        levels.buttons["Errors"].tap()
+        XCTAssertTrue(opened.waitForNonExistence(timeout: 10), "a notice is no error")
+        search.tap()
+        search.typeText("tile 14")
+        XCTAssertTrue(failed.waitForExistence(timeout: 10))
+        picture("logs-errors")
+        clear.tap()
+
+        // All has the app's lines too: the search finds one of them there, however far down it is.
+        levels.buttons["All"].tap()
+        search.tap()
+        search.typeText("Opened the store")
+        XCTAssertTrue(opened.waitForExistence(timeout: 20))
+        XCTAssertFalse(failed.exists)
+        clear.tap()
         search.tap()
         search.typeText("zeppelin")
         XCTAssertTrue(app.staticTexts["Nothing matches “zeppelin”"].waitForExistence(timeout: 20))
         picture("logs-no-match")
-        element(app, "logs.search.clear").tap()
-        XCTAssertTrue(opened.waitForExistence(timeout: 10), "the search is empty again")
-        search.tap()
-        search.typeText("tile 14")
-        XCTAssertTrue(opened.waitForNonExistence(timeout: 10))
-        XCTAssertTrue(failed.exists)
-        element(app, "logs.search.clear").tap()
+        clear.tap()
+        XCTAssertTrue(app.staticTexts["Nothing matches “zeppelin”"].waitForNonExistence(timeout: 10))
 
         element(app, "logs.share").tap()
         let sheet = app.otherElements["ActivityListView"]
@@ -57,6 +63,11 @@ final class LogTaps: XCTestCase {
 
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Trail tools"].waitForExistence(timeout: 10))
+
+        // Whose lines the screen's 2,000 are, after all that touching: noted, for the limit to be settled by.
+        let count = reveal(element(app, "tools.logCount"), in: app)
+        XCTAssertTrue(holds(NSPredicate(format: "label CONTAINS 'of the newest'"), of: count, within: 60))
+        note("log-whose-lines", count.label)
     }
 
     @MainActor

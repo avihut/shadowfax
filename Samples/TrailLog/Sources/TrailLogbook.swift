@@ -2,6 +2,7 @@
 // lines when asked. The trips and what is said of them are made up.
 import Foundation
 import os
+import OSLog
 
 enum TrailLogbook {
     static func launched(trips: Int) {
@@ -20,3 +21,43 @@ enum TrailLogbook {
             .fault("Trip 4F2A has an end before its start. Kept as read.")
     }
 }
+
+#if TRAIL_LOG_MENU
+    import Shadowfax
+    import SwiftUI
+
+    /// For the tap test that asks, by `-TrailLogCount YES`: whose lines the newest of the log are. Without it, no row.
+    struct LogCount: DebugExtension {
+        var rows: some View {
+            if UserDefaults.standard.bool(forKey: "TrailLogCount") {
+                LogCountRow()
+            }
+        }
+    }
+
+    private struct LogCountRow: View {
+        @State private var count: String?
+
+        var body: some View {
+            Text(count ?? "Counting the log")
+                .accessibilityIdentifier("tools.logCount")
+                .task { count = await Self.count() }
+        }
+
+        /// The sample's own reading, of as many lines as the log's screen holds. The app's are told by its subsystem.
+        @concurrent
+        private static func count() async -> String {
+            guard let entries = try? OSLogStore(scope: .currentProcessIdentifier).getEntries() else {
+                return "The log couldn't be read"
+            }
+            var isOwn: [Bool] = []
+            for case let entry as OSLogEntryLog in entries {
+                isOwn.append(entry.subsystem == "TrailLog")
+            }
+            let newest = isOwn.suffix(2000)
+            let own = newest.count { $0 }
+            let after = newest.reversed().prefix { !$0 }.count
+            return "\(own) of the newest \(newest.count) lines are Trail Log's, \(after) are Apple's after its last"
+        }
+    }
+#endif

@@ -25,10 +25,11 @@ struct WordsTests {
         DiagnosticsWords.number, DiagnosticsWords.model, DiagnosticsWords.system, DiagnosticsWords.copyBuild,
         DiagnosticsWords.copied, DiagnosticsWords.slowAnimationsDetail,
         DiagnosticsWords.logs, DiagnosticsWords.logPart, DiagnosticsWords.search,
-        DiagnosticsWords.clearSearch, DiagnosticsWords.allLines, DiagnosticsWords.errors, DiagnosticsWords.debug,
+        DiagnosticsWords.clearSearch, DiagnosticsWords.allLines, DiagnosticsWords.errors,
         DiagnosticsWords.info, DiagnosticsWords.notice, DiagnosticsWords.error, DiagnosticsWords.fault,
         DiagnosticsWords.reading, DiagnosticsWords.unreadable, DiagnosticsWords.shareLog, DiagnosticsWords.noLines,
-        DiagnosticsWords.noLinesDetail, DiagnosticsWords.noneOfKind, DiagnosticsWords.installedFrom,
+        DiagnosticsWords.noLinesDetail, DiagnosticsWords.allLeftOut, DiagnosticsWords.noneOfKind,
+        DiagnosticsWords.installedFrom,
         DiagnosticsWords.installSimulator, DiagnosticsWords.installProvisioned, DiagnosticsWords.installTestFlight,
         DiagnosticsWords.installAppStore, DiagnosticsWords.installMarketplace, DiagnosticsWords.installWeb,
         DiagnosticsWords.installOther, DiagnosticsWords.installUnknown, DiagnosticsWords.language,
@@ -54,7 +55,7 @@ struct WordsTests {
     @Test func `the catalog an app copies holds exactly the words the package asks for`() throws {
         let held = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: catalog))
 
-        #expect(Set(held.strings.keys) == Set((words + filled).map(\.key)))
+        #expect(Set(held.strings.keys) == Set((words + filled + [DiagnosticsWords.debug]).map(\.key)))
     }
 
     @Test func `each word is asked of the app's table, and is English where the app has none`() {
@@ -62,6 +63,12 @@ struct WordsTests {
             #expect(word.table == catalog.deletingPathExtension().lastPathComponent)
             #expect(String(localized: word) == word.key)
         }
+    }
+
+    @Test func `the level Debug has a key of its own, which the menu's title doesn't share`() {
+        #expect(DiagnosticsWords.debug.key != Words.title.key)
+        #expect(DiagnosticsWords.debug.table == catalog.deletingPathExtension().lastPathComponent)
+        #expect(String(localized: DiagnosticsWords.debug) == "Debug")
     }
 
     @Test func `a word with something put into it is asked of the app's table too`() {
