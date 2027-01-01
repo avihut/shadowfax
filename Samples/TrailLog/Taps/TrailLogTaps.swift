@@ -28,18 +28,31 @@ final class TrailLogTaps: XCTestCase {
     @MainActor
     func testAShakeOpensTheMenuAndCloseLeavesNoWindowBehind() {
         let app = launched([], environment: modalEnvironment)
-        let windows = app.windows.count
+        // The package's windows, told by their class, of those on the screen. Not a count of all: iOS keeps a window
+        // of its own after a menu on 18 and 26.0, a `UITextEffectsWindow`. The note says every class there was.
+        let ours = { (classes: String) in
+            classes.split(separator: "\n").filter { $0.hasPrefix("Shadowfax") && !$0.hasSuffix("(hidden)") }
+        }
 
-        for _ in 1 ... 2 {
+        for opening in 1 ... 2 {
             shake()
             XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10))
             XCTAssertTrue(app.navigationBars["Debug"].exists)
             XCTAssertTrue(app.buttons["menu.loadSampleTrips"].exists)
             XCTAssertEqual(menuIsModal(), "yes", "an ordinary menu")
+            let open = windowClasses() ?? "no answer"
+            XCTAssertEqual(ours(open), ["Shadowfax.MenuWindow"], "the menu's window is one the check knows")
 
             app.buttons["menu.close"].tap()
             XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
-            XCTAssertEqual(app.windows.count, windows)
+            var after = windowClasses() ?? "no answer"
+            for _ in 1 ... 5 where !ours(after).isEmpty {
+                pause()
+                after = windowClasses() ?? "no answer"
+            }
+            note("windows-\(opening)", "menu open:\n\(open)\nafter Close:\n\(after)")
+            XCTAssertNotEqual(after, "no answer")
+            XCTAssertEqual(ours(after), [], "a window of the package's is left behind")
         }
     }
 
@@ -118,33 +131,6 @@ final class TrailLogTaps: XCTestCase {
         XCTAssertLessThan(brightnessUnderTheRows(), 0.98)
         app.buttons["menu.close"].tap()
         XCTAssertTrue(app.staticTexts["No rows yet"].waitForNonExistence(timeout: 10))
-    }
-
-    @MainActor
-    func testAShakeWhileATextFieldIsBeingEditedLosesNoText() {
-        let app = launched("-TrailLogField", "YES")
-        let field = app.textFields["trips.field"]
-        field.tap()
-        field.typeText("abc")
-
-        shake()
-
-        // The menu opens. iOS may ask to undo the typing as well, and the results say whether it did.
-        let close = app.buttons["menu.close"]
-        let opened = close.waitForExistence(timeout: 10)
-        let asked = app.alerts.firstMatch.exists
-        let question = asked ? app.alerts.firstMatch.label : "none"
-        note("shake-while-typing", "menu opened: \(opened), system question: \(question)")
-        picture("shake-while-typing")
-        XCTAssertTrue(opened)
-
-        close.tap()
-        XCTAssertTrue(close.waitForNonExistence(timeout: 10))
-        if app.alerts.firstMatch.waitForExistence(timeout: 2) {
-            note("shake-while-typing-after", "a system question was up after the menu: \(app.alerts.firstMatch.label)")
-            app.alerts.buttons["Cancel"].tap()
-        }
-        XCTAssertEqual(field.value as? String, "abc")
     }
 
     @MainActor

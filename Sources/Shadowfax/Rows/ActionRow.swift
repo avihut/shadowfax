@@ -47,8 +47,8 @@ public struct ActionRow: View {
         /// - Parameters:
         ///   - title: The question.
         ///   - message: A smaller line under it.
-        ///   - confirm: The button that goes on. No button that says no is shown with it: a tap beside the question
-        ///     puts it away.
+        ///   - confirm: The button that goes on. A tap beside the question puts it away, and on iOS 26 and later no
+        ///     button that says no is shown with it. Before that iOS adds its own Cancel.
         public init(
             _ title: LocalizedStringResource,
             message: LocalizedStringResource? = nil,
@@ -309,9 +309,12 @@ extension ActionRow {
                 Button(role: role, action: press) {
                     VStack(alignment: .leading) {
                         Text(done ?? title)
+                        // VoiceOver reads each line without the marks that only lay it out.
                         smaller(Text(verbatim: Ending.line(of: file, size: size)))
+                            .accessibilityLabel(Ending.line(of: file, size: size, isRightToLeft: false))
                         if !ending.missing.isEmpty {
                             smaller(Text(verbatim: Ending.lines(of: ending.missing)))
+                                .accessibilityLabel(Ending.lines(of: ending.missing, isRightToLeft: false))
                         }
                     }
                 }
@@ -327,6 +330,7 @@ extension ActionRow {
                     Text(done ?? title)
                     if !ending.missing.isEmpty {
                         Text(verbatim: Ending.lines(of: ending.missing))
+                            .accessibilityLabel(Ending.lines(of: ending.missing, isRightToLeft: false))
                     }
                 }
             }

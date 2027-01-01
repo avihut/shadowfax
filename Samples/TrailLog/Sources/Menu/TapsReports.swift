@@ -39,7 +39,7 @@
             Button("Report from code") {
                 menu.report("It stopped on this screen", attaching: "trip: Otterglass Loop\nkilometres: 8.4")
             }
-            .buttonStyle(.glass)
+            .trailButtons()
             .accessibilityIdentifier("trips.report")
         }
     }

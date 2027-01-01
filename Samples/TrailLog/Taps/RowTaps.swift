@@ -225,12 +225,17 @@ extension XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    /// Drags the menu by its margin, where there is no control to move instead.
+    /// Drags the menu by its margin, where there is no control to move instead. It is the margin without the scroll
+    /// indicator, which is on the left when the app reads right to left: a drag that begins on an indicator that still
+    /// shows takes hold of it, and throws the list far the other way.
     func drag(_ app: XCUIApplication, from: Double, to: Double) {
+        // shortcut: right to left is known by the two ways the taps launch it, not asked of the app.
+        let rightToLeft = ["(he)", "-NSForceRightToLeftWritingDirection"]
+        let margin = app.launchArguments.contains(where: rightToLeft.contains) ? 0.98 : 0.02
         // Slowly, and held at the end: the list then moves as far as the finger and no further.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: from)).press(
+        app.coordinate(withNormalizedOffset: CGVector(dx: margin, dy: from)).press(
             forDuration: 0.05,
-            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: to)),
+            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: margin, dy: to)),
             withVelocity: .slow,
             thenHoldForDuration: 0.1,
         )
@@ -245,12 +250,12 @@ extension XCTestCase {
     func scroll(_ app: XCUIApplication, to element: XCUIElement) {
         // It stops there: a `where` on the loop would go on asking all twelve times, right before the press.
         for _ in 1 ... 12 {
-            if element.exists, element.isHittable {
+            if isClear(element, in: app) {
                 break
             }
             drag(app, from: 0.8, to: 0.5)
         }
-        XCTAssertTrue(element.isHittable, "\(element) is not on the screen")
+        XCTAssertTrue(isClear(element, in: app), "\(element) is not on the screen")
     }
 
     /// A switch is flipped by its knob: a tap on the middle of its row does nothing. A tap the switch didn't take is

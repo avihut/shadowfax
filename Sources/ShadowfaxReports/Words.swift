@@ -1,122 +1,136 @@
 import Foundation
+import Shadowfax
 
-/// Every word the composer and its menu row show, and nowhere else. They are looked up as the core's are, in the
-/// **app's** String Catalog named `Shadowfax`, and have their lines in the one an app copies, `Shadowfax.xcstrings`
-/// beside the core's sources.
+/// Every word the composer and its menu row show, and nowhere else. Each is written and looked up as the core's are
+/// (the core's `Words.swift`), and has its lines in the `Shadowfax.xcstrings` beside the core's sources.
+///
+/// The Hebrew is the lead's, and a second reader still looks it over.
 enum ReportsWords {
     static var reportIssue: LocalizedStringResource {
-        LocalizedStringResource("Report an issue", table: table)
+        Language.word("Report an issue", [.he: "דיווח על בעיה"])
     }
 
     static var reportIssueDetail: LocalizedStringResource {
-        LocalizedStringResource("A picture of this screen, and what you add", table: table)
+        Language.word("A picture of this screen, and what you add", [.he: "צילום של המסך הזה, ומה שיתווסף אליו"])
     }
 
     static var newReport: LocalizedStringResource {
-        LocalizedStringResource("New report", table: table)
+        Language.word("New report", [.he: "דיווח חדש"])
     }
 
     static var to: LocalizedStringResource {
-        LocalizedStringResource("To", table: table)
+        Language.word("To", [.he: "אל"])
     }
 
     static var share: LocalizedStringResource {
-        LocalizedStringResource("Share", table: table)
+        Language.word("Share", [.he: "שיתוף"])
     }
 
     static var prompt: LocalizedStringResource {
-        LocalizedStringResource("What happened? What did you expect?", table: table)
+        Language.word("What happened? What did you expect?", [.he: "מה קרה? מה היה אמור לקרות?"])
     }
 
     static var send: LocalizedStringResource {
-        LocalizedStringResource("Send", table: table)
+        Language.word("Send", [.he: "שליחה"])
+    }
+
+    static var cancel: LocalizedStringResource {
+        Language.word("Cancel", [.he: "ביטול"])
     }
 
     static var asCaptured: LocalizedStringResource {
-        LocalizedStringResource("As captured", table: table)
+        Language.word("As captured", [.he: "המסך כפי שצולם"])
     }
 
     static var details: LocalizedStringResource {
-        LocalizedStringResource("Details", table: table)
+        Language.word("Details", [.he: "פרטים"])
     }
 
     static var open: LocalizedStringResource {
-        LocalizedStringResource("Open", table: table)
+        Language.word("Open", [.he: "פתיחה"])
     }
 
     static func open(_ title: String) -> LocalizedStringResource {
-        LocalizedStringResource("Open \(title)", table: table)
+        Language.word("Open %@", [.he: "פתיחה: \u{2068}\(title)\u{2069}"], english: "Open \(title)")
     }
 
     static func remove(_ title: String) -> LocalizedStringResource {
-        LocalizedStringResource("Remove \(title)", table: table)
+        Language.word("Remove %@", [.he: "הסרה: \u{2068}\(title)\u{2069}"], english: "Remove \(title)")
     }
 
     static var gettingReady: LocalizedStringResource {
-        LocalizedStringResource("Getting this ready…", table: table)
+        Language.word("Getting this ready…", [.he: "בהכנה…"])
     }
 
     static var failed: LocalizedStringResource {
-        LocalizedStringResource("This couldn’t be made, so it won’t be sent.", table: table)
+        Language.word("This couldn’t be made, so it won’t be sent.", [.he: "יצירת החלק הזה נכשלה, ולכן הוא לא יישלח."])
     }
 
     static func unreadable(_ title: String) -> LocalizedStringResource {
-        LocalizedStringResource("“\(title)” couldn’t be read.", table: table)
+        Language.word("“%@” couldn’t be read.", [
+            .he: "לא ניתן לקרוא את ״\u{2068}\(title)\u{2069}״.",
+        ], english: "“\(title)” couldn’t be read.")
     }
 
     static var nothingYet: LocalizedStringResource {
-        LocalizedStringResource("There is nothing to send yet. Write a line.", table: table)
+        Language.word("There is nothing to send yet. Write a line.", [.he: "אין עדיין מה לשלוח. מספיקה שורה אחת."])
+    }
+
+    static func onePart(_ size: String) -> LocalizedStringResource {
+        Language.word("1 part, %@.", [.he: "חלק אחד, \u{2068}\(size)\u{2069}."], english: "1 part, \(size).")
     }
 
     static func parts(_ count: Int, _ size: String) -> LocalizedStringResource {
-        count == 1
-            ? LocalizedStringResource("1 part, \(size).", table: table)
-            : LocalizedStringResource("\(count) parts, \(size).", table: table)
+        Language.word("%lld parts, %@.", [
+            .he: "\(count) חלקים, \u{2068}\(size)\u{2069}.",
+        ], english: "\(count) parts, \(size).")
     }
 
     static func goesToo(_ model: String, _ system: String) -> LocalizedStringResource {
-        LocalizedStringResource("The iPhone model (\(model)), iOS \(system) and the date go with it.", table: table)
+        Language.word("The iPhone model (%@), iOS %@ and the date go with it.", [
+            .he: "עם הדיווח נשלחים גם התאריך, דגם המכשיר (\(model)) וגרסת המערכת (iOS \(system)).",
+        ], english: "The iPhone model (\(model)), iOS \(system) and the date go with it.")
     }
 
     static var staysHere: LocalizedStringResource {
-        LocalizedStringResource("Nothing leaves this phone until you tap Send.", table: table)
+        Language.word("Nothing leaves this phone until you tap Send.", [
+            .he: "שום דבר לא יוצא מהטלפון לפני לחיצה על ״שליחה״.",
+        ])
     }
 
     static var sending: LocalizedStringResource {
-        LocalizedStringResource("Sending", table: table)
+        Language.word("Sending", [.he: "השליחה מתבצעת"])
     }
 
     static var stop: LocalizedStringResource {
-        LocalizedStringResource("Stop", table: table)
+        Language.word("Stop", [.he: "עצירה"])
     }
 
     static var sent: LocalizedStringResource {
-        LocalizedStringResource("Report sent", table: table)
+        Language.word("Report sent", [.he: "הדיווח נשלח"])
     }
 
     static var sentDetail: LocalizedStringResource {
-        LocalizedStringResource("It went through the share sheet.", table: table)
+        Language.word("It went through the share sheet.", [.he: "הדיווח עבר דרך חלון השיתוף."])
     }
 
     static var done: LocalizedStringResource {
-        LocalizedStringResource("Done", table: table)
+        Language.word("Done (button)", [.he: "סיום"], english: "Done")
     }
 
     static var notSent: LocalizedStringResource {
-        LocalizedStringResource("Not sent", table: table)
+        Language.word("Not sent", [.he: "לא נשלח"])
     }
 
     static var notSentDetail: LocalizedStringResource {
-        LocalizedStringResource("Nothing was sent, and the report is still here.", table: table)
+        Language.word("Nothing was sent, and the report is still here.", [.he: "שום דבר לא נשלח, והדיווח עדיין כאן."])
     }
 
     static var tryAgain: LocalizedStringResource {
-        LocalizedStringResource("Try again", table: table)
+        Language.word("Try again", [.he: "ניסיון חוזר"])
     }
 
     static var back: LocalizedStringResource {
-        LocalizedStringResource("Back to the report", table: table)
+        Language.word("Back to the report", [.he: "חזרה לדיווח"])
     }
-
-    private static let table = "Shadowfax"
 }

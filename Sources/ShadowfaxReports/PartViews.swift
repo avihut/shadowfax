@@ -214,7 +214,7 @@
                 // Line by line, and only those on the screen: a log can be very long.
                 LazyVStack(alignment: .leading) {
                     ForEach(lines.indices, id: \.self) { index in
-                        Text(verbatim: lines[index].isEmpty ? " " : String(lines[index]))
+                        Text(verbatim: String(lines[index].isEmpty ? " " : lines[index]))
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -18,7 +18,8 @@
     /// row that reads each window's speed, and `-TrailLogStalls YES` keeps the longest the main thread stands still
     /// while something is scrolled, and offers the long menu's rows in a plain list of the app's own to compare.
     /// `-TrailLogFlatSlider YES` adds a slider with a range of no length, and `-TrailLogGlide YES` a square that
-    /// crosses the trips by an animation of the app's own. `TapsMends.swift` and `TapsReports.swift` hold more.
+    /// crosses the trips by an animation of the app's own. `-TrailLogHebrew YES` adds rows for the Hebrew pictures.
+    /// `TapsMends.swift` and `TapsReports.swift` hold more.
     struct TapsSetup: ViewModifier {
         static var hasNoShake: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogNoShake")
@@ -177,7 +178,7 @@
             TapsSecureField()
             if Self.countsLeftovers {
                 Button("Left: \(left)") { left = TapsLeftovers.count }
-                    .buttonStyle(.glass)
+                    .trailButtons()
                     .padding()
                     .accessibilityIdentifier("trips.countLeft")
             }
@@ -197,7 +198,7 @@
                     .accessibilityLabel(Text(verbatim: stalls))
                     .accessibilityIdentifier("trips.stalls")
                 }
-                .buttonStyle(.glass)
+                .trailButtons()
                 .padding()
             }
             if Self.hasMends {
@@ -288,7 +289,7 @@
                         withAnimation(.linear(duration: 4)) { isAcross = true }
                     }
                 }
-                .buttonStyle(.glass)
+                .trailButtons()
                 .accessibilityIdentifier("trips.glide")
                 Color.white
                     .frame(width: 220, height: 20)

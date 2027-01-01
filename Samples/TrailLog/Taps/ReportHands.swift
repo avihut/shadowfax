@@ -1,6 +1,6 @@
 import XCTest
 
-/// How the composer's taps press: opening it, typing, scrolling to a part, sending, and closing the share sheet.
+/// How the composer's taps press: opening it, typing, scrolling to a part and sending.
 @MainActor
 extension ReportTaps {
     func openComposer(_ app: XCUIApplication) {
@@ -68,15 +68,5 @@ extension ReportTaps {
     func back(_ app: XCUIApplication, from title: String) {
         app.navigationBars[title].buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["New report"].waitForExistence(timeout: 10))
-    }
-
-    func closeShareSheet(_ app: XCUIApplication) {
-        let sheet = app.otherElements["ActivityListView"]
-        pause() // for the sheet to come to rest
-        // It comes as a floating panel with no close button: a tap outside it closes it.
-        // The composer's own sheet has such a region too, and the share sheet's, which came last, is the last.
-        let regions = app.otherElements.matching(identifier: "PopoverDismissRegion")
-        regions.element(boundBy: regions.count - 1).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
-        XCTAssertTrue(sheet.waitForNonExistence(timeout: 20))
     }
 }

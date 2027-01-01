@@ -10,7 +10,7 @@ name: TrailLog
 options:
   xcodeVersion: "27.3"
   deploymentTarget:
-    iOS: "26.0"
+    iOS: "18.0"
 
 # Two configurations are test ones and two are not. A test build is often a release build, so each pair has one of
 # each kind.

@@ -60,6 +60,14 @@ public extension DebugExtension where RowsContent == EmptyView {
     }
 }
 
+extension DebugExtension {
+    /// ``rows`` with their type rubbed out. It is a member so that an `any DebugExtension` is opened by the call on
+    /// it: the compiler of Xcode 26.3 doesn't open one that is handed to a `some DebugExtension` argument.
+    var erasedRows: AnyView {
+        AnyView(rows)
+    }
+}
+
 /// Collects the extensions written in `Shadowfax { … }`, in order.
 @resultBuilder
 @MainActor

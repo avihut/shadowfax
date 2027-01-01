@@ -204,14 +204,4 @@ extension ActionTaps {
         app.buttons["menu.close"].tap()
         XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 20))
     }
-
-    private func closeShareSheet(_ app: XCUIApplication) {
-        let sheet = app.otherElements["ActivityListView"]
-        XCTAssertTrue(sheet.waitForExistence(timeout: 20))
-        pause() // for the sheet to come to rest
-        // It comes as a floating panel with no close button: a tap outside it closes it.
-        let outside = app.otherElements["PopoverDismissRegion"]
-        outside.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
-        XCTAssertTrue(sheet.waitForNonExistence(timeout: 20))
-    }
 }

@@ -48,6 +48,43 @@
         }
     }
 
+    /// The system's close button from iOS 26, and before it a plain one that says "Cancel".
+    private struct CancelButton: View {
+        let action: @MainActor () -> Void
+
+        var body: some View {
+            if #available(iOS 26, *) {
+                Button(role: .cancel, action: action)
+            } else {
+                Button(role: .cancel, action: action) {
+                    Text(ReportsWords.cancel)
+                }
+            }
+        }
+    }
+
+    /// The system's round button with an arrow from iOS 26, and before it a plain one that says "Send".
+    private struct SendButton: View {
+        let action: @MainActor () -> Void
+
+        var body: some View {
+            if #available(iOS 26, *) {
+                Button(role: .confirm, action: action) {
+                    Label {
+                        Text(ReportsWords.send)
+                    } icon: {
+                        Image(systemName: "arrow.up")
+                    }
+                }
+            } else {
+                Button(action: action) {
+                    Text(ReportsWords.send)
+                        .bold()
+                }
+            }
+        }
+    }
+
     /// The report itself: where it goes, the words, the pictures as pictures and every other part in place.
     private struct ComposerScreen: View {
         @Bindable var composer: Composer
@@ -83,19 +120,13 @@
                 .quickLookPreview($file)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button(role: .cancel, action: close)
+                        CancelButton(action: close)
                             .accessibilityIdentifier("composer.cancel")
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(role: .confirm, action: composer.send) {
-                            Label {
-                                Text(ReportsWords.send)
-                            } icon: {
-                                Image(systemName: "arrow.up")
-                            }
-                        }
-                        .disabled(!composer.canSend)
-                        .accessibilityIdentifier("composer.send")
+                        SendButton(action: composer.send)
+                            .disabled(!composer.canSend)
+                            .accessibilityIdentifier("composer.send")
                     }
                 }
             }
@@ -147,7 +178,7 @@
             let made = composer.parts.count { $0.state.made != nil }
             if made > 0 {
                 let size = Int64(composer.size).formatted(.byteCount(style: .file))
-                lines.append(ReportsWords.parts(made, size))
+                lines.append(made == 1 ? ReportsWords.onePart(size) : ReportsWords.parts(made, size))
             }
             lines.append(ReportsWords.goesToo(ReportArchive.model, ReportArchive.systemVersion))
             lines.append(ReportsWords.staysHere)

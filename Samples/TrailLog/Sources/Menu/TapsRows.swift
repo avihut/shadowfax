@@ -57,12 +57,44 @@
             if TapsSetup.hasMends {
                 TapsMendRows()
             }
+            if UserDefaults.standard.bool(forKey: "TrailLogHebrew") {
+                TapsHebrewRows()
+            }
         }
     }
 
     private struct Refused: LocalizedError {
         var errorDescription: String? {
-            "The server said no."
+            String(localized: "The server said no.")
+        }
+    }
+
+    // shortcut: only what these pictures show has Hebrew of Trail Log's own, with the Tools menu's rows. Much of
+    // the rest of the sample reads in English when it runs in Hebrew.
+
+    /// For the Hebrew pictures, with `-TrailLogHebrew YES -TrailLogNoRows YES`: a value below zero, a row that
+    /// fails the first time, and an export that leaves one trip out.
+    private struct TapsHebrewRows: View {
+        @Environment(TripStore.self) private var store
+        @State private var correction = -12.0
+        @State private var isRefused = false
+
+        var body: some View {
+            SliderRow("Height correction", value: $correction, in: -50 ... 50, step: 1, id: "menu.offset") {
+                "\(Int($0)) m"
+            }
+            ActionRow("Send the trips", id: "menu.send", failed: "Couldn’t send") {
+                if !isRefused {
+                    isRefused = true
+                    throw Refused()
+                }
+            }
+            ActionRow(
+                "Export trips", id: "menu.export",
+                running: "Exporting trips", done: "Export ready", failed: "Couldn’t export",
+            ) { progress in
+                try await TripExport.write(store.trips, to: "trail-log-trips.csv", leftOut: [3], progress: progress)
+            }
         }
     }
 
