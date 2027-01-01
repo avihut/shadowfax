@@ -19,7 +19,9 @@ package extension ReportAssembly {
     ) async throws -> Report {
         // Which parts go is decided here. A part removed while this runs can make the packing fail.
         let parts = items.compactMap { item in
-            item.state.made.map { ReportArchive.Part(id: item.id, title: item.title, made: $0) }
+            item.state.made.map {
+                ReportArchive.Part(id: item.id, title: item.title, shownTitle: item.shownTitle, made: $0)
+            }
         }
         let words = ReportArchive.Words(message: message, kind: kind, cause: cause, date: date)
         return try await ReportArchive.pack(parts, with: words, in: folder)
@@ -68,6 +70,8 @@ enum ReportArchive {
     struct Part: Sendable {
         let id: Int
         let title: String
+        /// What the reporter reads, and so what an error calls the part.
+        let shownTitle: String
         let made: ReportAssembly.Made
     }
 
@@ -115,7 +119,7 @@ enum ReportArchive {
                 if manager.isReadableFile(atPath: part.made.url.path(percentEncoded: false)) {
                     throw error
                 }
-                throw PartUnreadable(title: part.title)
+                throw PartUnreadable(title: part.shownTitle)
             }
             return ListedPart(title: part.title, kind: part.made.kind.rawValue, file: file, size: part.made.size)
         }

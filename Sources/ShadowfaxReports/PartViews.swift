@@ -22,7 +22,7 @@
             }
             // Not a style that colours it with the app's tint.
             .buttonStyle(.plain)
-            .accessibilityLabel(Text(ReportsWords.remove(item.title)))
+            .accessibilityLabel(Text(ReportsWords.remove(item.shownTitle)))
             .accessibilityIdentifier("composer.part.\(item.id).remove")
         }
     }
@@ -45,10 +45,10 @@
                     .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(.separator) }
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel(Text(ReportsWords.open(item.title)))
+                .accessibilityLabel(Text(ReportsWords.open(item.shownTitle)))
                 .accessibilityIdentifier("composer.part.\(item.id).open")
                 .overlay(alignment: .topTrailing) { RemoveButton(item: item, isOnPicture: true, remove: remove) }
-                Text(verbatim: item.title)
+                Text(verbatim: item.shownTitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(width: 108, alignment: .leading)
@@ -93,7 +93,7 @@
             VStack(alignment: .leading) {
                 HStack {
                     VStack(alignment: .leading) {
-                        Text(verbatim: item.title)
+                        Text(verbatim: item.shownTitle)
                             .font(.subheadline.bold())
                         if let made = item.state.made {
                             Text(Int64(made.size), format: .byteCount(style: .file))
@@ -140,7 +140,7 @@
                             .foregroundStyle(.secondary)
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(verbatim: item.title))
+                    .accessibilityLabel(Text(verbatim: item.shownTitle))
                     .accessibilityValue(Text(ReportsWords.gettingReady))
                 }
             }
@@ -160,12 +160,12 @@
             if let item = composer.parts.first(where: { $0.id == id }), let made = item.state.made {
                 Group {
                     if made.kind == .picture {
-                        WholePicture(url: made.url, title: item.title)
+                        WholePicture(url: made.url, title: item.shownTitle)
                     } else {
-                        WholeText(made: made, title: item.title)
+                        WholeText(made: made, title: item.shownTitle)
                     }
                 }
-                .navigationTitle(Text(verbatim: item.title))
+                .navigationTitle(Text(verbatim: item.shownTitle))
                 .navigationBarTitleDisplayMode(.inline)
             }
         }

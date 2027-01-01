@@ -21,6 +21,29 @@ struct ReportCopiesTests {
         #expect(error?.localizedDescription == "“As captured” couldn’t be read.")
     }
 
+    @Test func `a part shown under another name is read under it, and written under its title`() async throws {
+        let scratch = try scratchFolder()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        var draft = ReportDraft()
+        draft.add("Log", "a line", shownAs: "Journal")
+        draft.add("Map", "tiles")
+        draft.offer("Traffic", shownAs: "Requests") { "62 requests" }
+        let assembly = try ReportAssembly(draft, in: scratch.appending(path: "reports"))
+        await assembly.makeAttached()
+        try await assembly.make(3)
+
+        #expect(assembly.items.map(\.title) == ["Log", "Map", "Traffic"])
+        #expect(assembly.items.map(\.shownTitle) == ["Journal", "Map", "Requests"])
+        // The system's preview names what it shows by the file's name, which the reporter reads.
+        #expect(try assembly.titled(1)?.lastPathComponent == "Journal.txt")
+        let opened = try await Opened(assembly.archive(message: "m"), into: scratch)
+        #expect(opened.listing.parts.map(\.title) == ["Log", "Map", "Traffic"])
+
+        try FileManager.default.removeItem(at: #require(assembly.items[0].state.made).url)
+        let error = await #expect(throws: PartUnreadable.self) { try await assembly.archive(message: "m") }
+        #expect(error?.localizedDescription == "“Journal” couldn’t be read.")
+    }
+
     @Test func `the preview is handed a copy under the part's title, which goes with the part`() async throws {
         let scratch = try scratchFolder()
         defer { try? FileManager.default.removeItem(at: scratch) }

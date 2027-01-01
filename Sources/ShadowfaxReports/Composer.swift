@@ -40,10 +40,10 @@ final class Composer {
         let screen = directory.appending(path: "shadowfax-screen-\(UUID().uuidString).png")
         var draft = ReportDraft()
         if picture != nil {
-            draft.add(String(localized: ReportsWords.asCaptured), screen)
+            draft.add("As captured", screen, shownAs: ReportsWords.asCaptured)
         }
         if let attached, !attached.isEmpty {
-            draft.add(String(localized: ReportsWords.details), attached)
+            draft.add("Details", attached, shownAs: ReportsWords.details)
         }
         let assembly = try ReportAssembly(collect(draft), in: directory)
         self.assembly = assembly

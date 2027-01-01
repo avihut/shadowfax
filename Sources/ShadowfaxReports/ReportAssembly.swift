@@ -49,7 +49,10 @@ package final class ReportAssembly {
     package struct Item: Identifiable {
         /// The part's place in the draft, counted from 1. It names the part's file in the archive.
         package let id: Int
+        /// The part's name in the report's files.
         package let title: String
+        /// What the reporter reads: the title, unless the part is shown under another.
+        package let shownTitle: String
         package let isOffered: Bool
         package fileprivate(set) var state: State = .offered
         /// Counts the times it was asked for, so that only the latest making decides how it ends.
@@ -72,6 +75,7 @@ package final class ReportAssembly {
             Item(
                 id: $0.offset + 1,
                 title: $0.element.title,
+                shownTitle: $0.element.shownAs.map { String(localized: $0) } ?? $0.element.title,
                 isOffered: $0.element.isOffered,
                 content: $0.element.content,
             )
@@ -155,7 +159,7 @@ package final class ReportAssembly {
     package func titled(_ id: Item.ID) throws -> URL? {
         guard let item = items.first(where: { $0.id == id }), let made = item.state.made else { return nil }
         let directory = shown(id)
-        let name = Self.fileName(item.title, ending: made.url.pathExtension)
+        let name = Self.fileName(item.shownTitle, ending: made.url.pathExtension)
         let copy = directory.appending(path: name, directoryHint: .notDirectory)
         if !FileManager.default.fileExists(atPath: copy.path(percentEncoded: false)) {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
