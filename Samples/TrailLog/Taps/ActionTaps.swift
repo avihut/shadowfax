@@ -188,6 +188,7 @@ extension TrailLogTaps {
         app.buttons["trips.shareLater"].tap()
         XCUIDevice.shared.press(.home)
         _ = XCTWaiter.wait(for: [expectation(description: "the app is away")], timeout: 5)
+        picture("home-screen") // Trail Log's icon, where it is on the page in sight.
         app.activate()
         picture("share-asked-for-in-the-background")
         closeShareSheet(app)

@@ -16,12 +16,12 @@ In this order. The first that answers, answers.
 
 ## What is proven, and what is not
 
-Proven by a test here means that the package does the right thing **when it is told so**. No signed build was made, and no TestFlight or App Store install was tried.
+Proven by a test here means that the package does the right thing **when it is told so**. Of the installs on an iPhone, only a debug build from Xcode by cable was tried. No TestFlight or App Store install was.
 
 | Install | What should answer | The package | Tried on such an install | What would prove it |
 | --- | --- | --- | --- | --- |
 | Simulator | Step 1 | Starts | Yes: the tap tests shake Trail Log open in it, on every change | |
-| From Xcode by cable, debug or release | Step 2: the profile lists devices | Starts | **No** | Install Trail Log on an iPhone and shake it |
+| From Xcode by cable, debug or release | Step 2: the profile lists devices | Starts | A debug build: yes, Trail Log on an iPhone with iOS 27.3 opened on a shake. Which step answered wasn't looked at. A release build: **no** | The same with a release build |
 | Ad hoc, also through another service that installs ad hoc builds | Step 2: the profile lists devices | Starts | **No** | The same with an ad hoc build |
 | Enterprise | Step 2: the profile is for all devices | Starts | **No** | The same with an enterprise build |
 | TestFlight | Step 3: `testFlight` | Starts | **No** | Shake a TestFlight build: online, offline, and right after the install |
