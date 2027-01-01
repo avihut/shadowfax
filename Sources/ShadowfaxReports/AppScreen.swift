@@ -43,6 +43,7 @@
                     window.drawHierarchy(in: window.frame, afterScreenUpdates: false)
                 }
             }
+            TrialWays.run(scene, windows) // TRIAL
             return { image.pngData() }
         }
     }

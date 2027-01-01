@@ -15,10 +15,10 @@ die() {
     echo "taps: $*" >&2
     exit 1
 }
-# TRIAL: `composer` is what the trial of the composer on iOS 18.6 runs.
-if [ "$1" = composer ]; then
-    for test in ReportTaps HebrewTaps/testTheComposerInHebrew TrialTaps; do
-        echo "-only-testing:TrailLogTaps/$test"
+# TRIAL: `ways` is the six cases of the app's picture.
+if [ "$1" = ways ]; then
+    for test in Ordinary Sheet Alert Keyboard Password LowMenuAfterPainting; do
+        echo "-only-testing:TrailLogTaps/ReportTaps/testTrial$test"
     done
     exit 0
 fi
