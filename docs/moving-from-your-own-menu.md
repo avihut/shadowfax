@@ -4,34 +4,109 @@ Your rows are SwiftUI views, so most of them move as they are. This page says wh
 
 ## What replaces what
 
-| In your menu | With Shadowfax |
-| --- | --- |
-| Your own shake handling | `Shake()` |
-| A shake that stays quiet on one screen | `Shake(unless: { TripMap.isOnScreen })`. Not for a screen that is itself a sheet or a cover |
-| A button, a settings row or a long press that opens the menu | The same control, calling `TestTools.menu.open()` |
-| A launch argument that opens it, for UI tests | `LaunchArgument()`, and launch with `-openDebugMenu YES` |
-| The menu's list, its sections and screens | Your sections and `NavigationLink`s inside `Rows { … }` |
-| A toggle, a picker, a stepper, a text field | The same SwiftUI view |
-| The sheet's detents, and an app that stays live behind it | `.sheet(heights: [.medium, .large], liveBehindLowest: true)` |
-| The menu's title | `Shadowfax(title: "Tools") { … }` |
-| Fonts, styles and environment values for the whole menu | `.around { $0.fontDesign(.rounded) }`. Your tint is used already |
-| A button that shows running, done or failed | `ActionRow` |
-| A question before an action | `ActionRow`'s `ask:` |
-| A long job with a progress bar, Stop and a file to share | `ActionRow` whose action is handed `progress` and returns `.done(file:)`. The screen does not lock meanwhile |
-| Your own words for an error, or an error that closes the menu | `ActionRow`'s `onError:`, which returns an `ActionFailure` |
-| Closing the menu, then rebuilding your screens | `TestTools.menu.close { appState.startOver() }` |
-| A share sheet from outside the menu | `TestTools.menu.share(file)` |
-| A slider that shows its value | `SliderRow` |
-| A value that a long press copies | `.copies(_:)` on the row |
-| A switch kept across launches | `KeptSwitch("map.grid")`. It keeps a yes or no, nothing else |
-| "Reset everything" | `ResetEverything { … }`, with your own steps inside |
-| Version, build and device, with a copy button | `BuildInfo { ["Branch: main"] }`, from `ShadowfaxDiagnostics` |
-| Slow animations | `SlowAnimations()`, from `ShadowfaxDiagnostics` |
-| Translated rows, right to left, identifiers for UI tests | Nothing to do: the rows are your own views |
+**Listed** means in `Shadowfax { … }`, beside `Rows`, not inside it. These are not views.
+
+| In your menu | With Shadowfax | Where it goes |
+| --- | --- | --- |
+| Your own shake handling | `Shake()` | Listed |
+| A shake that stays quiet on one screen | `Shake(unless: { TripMap.isOnScreen })`. Not for a screen that is itself a sheet or a cover | Listed |
+| A launch argument that opens it, for UI tests | `LaunchArgument("-showDebugMenu")`, with your argument's name. With none it is `-openDebugMenu` | Listed |
+| "Reset everything" | `ResetEverything { … }`. It asks first, and puts back every `KeptSwitch`. Your own keys and closing the menu are for your steps | Listed |
+| Version, build and device, with a copy button | `BuildInfo()`, from `ShadowfaxDiagnostics`. It copies version, build, iPhone model and iOS, a line each, then your own, as in `BuildInfo { ["Branch: main"] }` | Listed |
+| Slow animations | `SlowAnimations()`, from `ShadowfaxDiagnostics` | Listed |
+| The menu's list, its sections and screens | Your sections and `NavigationLink`s | In `Rows { … }` |
+| A toggle, a picker, a stepper, a text field | The same SwiftUI view | In `Rows { … }` |
+| A button that shows running, done or failed, with a question if you like | `ActionRow`, and its `ask:` | In `Rows { … }` |
+| A long job with a progress bar, Stop and a file to share | `ActionRow` whose action is handed `progress` and returns `.done(file:)`. The screen does not lock meanwhile | In `Rows { … }` |
+| Your own words for an error, or an error that closes the menu | `ActionRow`'s `onError:`, which returns an `ActionFailure` | In `Rows { … }` |
+| A slider that shows its value | `SliderRow` | In `Rows { … }` |
+| A value that a long press copies | `.copies(_:)` on the row | In `Rows { … }` |
+| A switch kept across launches | `KeptSwitch("map.grid")`. It keeps a yes or no, nothing else | A `static let` of yours |
+| The sheet's detents, and an app that stays live behind it | `.sheet(heights: [.medium, .large], liveBehindLowest: true)` | After the braces |
+| Fonts, styles and environment values for the whole menu | `.around { $0.fontDesign(.rounded) }`. Your tint is used already | After the braces |
+| The menu's title | `Shadowfax(title: "Tools") { … }` | Before the braces |
+| A button, a settings row or a long press that opens the menu | The same control, calling `TestTools.menu.open()` | Your app |
+| Closing the menu, then rebuilding your screens | `TestTools.menu.close { … }` | Your code |
+| A share sheet from outside the menu | `TestTools.menu.share(file)` | Your code |
+| Translated rows, right to left, identifiers for UI tests | Nothing to do: the rows are your own views | |
 
 There is nothing ready-made for a kept choice or number (keep it where you keep it now), a log viewer, or running one action from a launch argument or a link.
 
 For `ShadowfaxDiagnostics`, [add its product](keeping-it-out.md#2-one-target-linked-per-configuration) and `import ShadowfaxDiagnostics`.
+
+## A whole file
+
+The menu of an app that had its own, and what the app writes around it.
+
+```swift
+#if TEST_TOOLS
+import Shadowfax
+import ShadowfaxDiagnostics
+import SwiftUI
+
+@MainActor
+enum TestTools {
+    /// The app sets it where it attaches the menu, below.
+    static var startOver: () -> Void = {}
+
+    static let menu: Shadowfax = Shadowfax {     // the type is written out, since a step below names `menu`
+        Shake()
+        LaunchArgument("-showDebugMenu")
+        Rows { TripRows() }
+        ResetEverything {
+            UserDefaults.standard.removeObject(forKey: "debug.daysAhead")   // your own keys
+            menu.close { startOver() }
+        }
+        BuildInfo()
+    }
+}
+
+private struct TripRows: View {
+    @Environment(TripStore.self) private var store
+
+    var body: some View {
+        // An `id` names the row for UI tests and tells its runs apart. Make it unique in the menu, and keep it
+        // across releases: a run that the app was ended in the middle of is found by it.
+        ActionRow("Load sample trips", id: "menu.load") {
+            store.loadSamples()
+        }
+        ActionRow("Export trips", id: "menu.export") { progress in
+            var lines: [String] = []
+            for (done, trip) in store.trips.enumerated() {
+                try await Task.sleep(for: .milliseconds(300))   // your slow work, awaited, so that Stop can cancel it
+                lines.append(trip.name)
+                progress.update(done + 1, of: store.trips.count)
+            }
+            let file = URL.temporaryDirectory.appending(path: "trips.csv")
+            try lines.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
+            return .done(file: file, removingAfterwards: true)
+        }
+        // When it throws, the row says the error's own words, with "Try again". `onError:` is only for other
+        // words or to close the menu: return `ActionFailure("Your words.", closesMenu: true)`.
+        ActionRow("Upload trips", id: "menu.upload") {
+            try await store.upload()
+        }
+    }
+}
+#endif
+```
+
+The reset's steps run outside any view, so they have no environment. What they need from your `App`, hand over where you attach the menu:
+
+```swift
+ContentView()
+    .id(generation)          // raise it, and the screens are made anew
+#if TEST_TOOLS
+    .debugMenu(TestTools.menu)
+    .onAppear {
+        TestTools.startOver = {
+            store.reset()
+            generation += 1
+        }
+    }
+#endif
+    .environment(store)
+```
 
 ## The order
 
@@ -45,7 +120,7 @@ For `ShadowfaxDiagnostics`, [add its product](keeping-it-out.md#2-one-target-lin
 
 2. **Move one section at a time** into `Rows { … }`, and take it out of the old menu. A row that closed your menu now calls `TestTools.menu.close()`.
 3. **Swap in the ready rows** where you like, one at a time.
-4. **Move the ways in** when the old menu is empty: list `Shake()`, point your own buttons at `TestTools.menu.open()`, and take your shake handling out. Change your UI tests' launch argument if they had one.
+4. **Move the ways in** when the old menu is empty: list `Shake()` and `LaunchArgument`, point your own buttons at `TestTools.menu.open()`, and take your own handling out.
 5. **Delete the old menu** and the "New menu" button. Archive your store build and [check it](keeping-it-out.md#the-check).
 
 ## Behind your flag

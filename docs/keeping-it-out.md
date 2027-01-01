@@ -17,7 +17,7 @@ import SwiftUI
 
 @MainActor
 enum TestTools {
-    static let menu = Shadowfax {
+    static let menu: Shadowfax = Shadowfax {
         Shake()
         Rows { Button("Load sample data") { Samples.load() } }
     }
@@ -36,7 +36,7 @@ Decide by your own flag, not by `DEBUG`: a test build is often a release build, 
 
 The sample app, [Trail Log](../Samples/TrailLog/project.yml), is set up all three ways, and `mise run absent` checks all three.
 
-Until 0.1.0 is tagged, take the branch `master` wherever this page has `from: 0.1.0`.
+If no version 0.1.0 is found when the package is resolved, it is not tagged yet: take the branch `master`, with `branch: master` wherever this page has `from: 0.1.0`.
 
 ## The check
 

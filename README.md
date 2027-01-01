@@ -8,8 +8,6 @@ A debug menu for your iPhone app's test builds, as a Swift package. Your store b
 
 For a SwiftUI app on iOS 26 or later. Tried with Xcode 27.3.
 
-Until 0.1.0 is tagged, take the branch `master` in place of the version: in Xcode, **Dependency Rule ▸ Branch**; with XcodeGen, `branch: master` in place of `from: 0.1.0`.
-
 ### 1. Add the package, kept out of your store build
 
 Here `Debug` is what you test, and `Release` is what goes to the store.
@@ -39,7 +37,9 @@ targets:
 
 </details>
 
-For testers on TestFlight, who get a release build, [make a test configuration of that kind](docs/keeping-it-out.md#2-one-target-linked-per-configuration) with the same two settings. Other ways: [a second app target](docs/keeping-it-out.md#1-a-second-app-target), or [a flag alone](docs/keeping-it-out.md#3-linked-everywhere-used-behind-a-flag), which leaves unused code in the store build.
+If no version 0.1.0 is found when the package is resolved, it is not tagged yet: take the branch `master` instead. In Xcode, that is **Dependency Rule ▸ Branch**; with XcodeGen, `branch: master` in place of `from: 0.1.0`.
+
+**Testers on TestFlight do not get the menu from `Debug` alone**, since TestFlight takes a release build. They need a third configuration, built like `Release`, with the same two settings: [how to add it](docs/keeping-it-out.md#2-one-target-linked-per-configuration).
 
 ### 2. Write one file
 
@@ -52,7 +52,7 @@ import SwiftUI
 
 @MainActor
 enum TestTools {
-    static let menu = Shadowfax {
+    static let menu: Shadowfax = Shadowfax {     // with the type written, a row can name `menu`
         Shake()                                  // how it opens
         Rows {                                   // what it shows: any SwiftUI rows
             Button("Say hello") { print("Hello from the menu") }
@@ -75,9 +75,19 @@ ContentView()
 
 Run, and shake (in the simulator, **Device ▸ Shake**).
 
-### Before you upload
+## Before you upload
 
-Check the app you are about to send. Copy one file, [`tools/absent.sh`](tools/absent.sh), and run `bash absent.sh MyApp.xcarchive` (or `MyApp.app`). It ends with 0 when [nothing of Shadowfax is in it](docs/keeping-it-out.md#the-check).
+Check the app you are about to send. Copy one file, [`tools/absent.sh`](tools/absent.sh), into your repository as `tools/absent.sh`. Then archive, and check the archive:
+
+```sh
+xcodebuild archive -scheme MyApp -configuration Release \
+  -destination 'generic/platform=iOS' -archivePath MyApp.xcarchive
+bash tools/absent.sh MyApp.xcarchive
+```
+
+It ends with 0 when nothing of Shadowfax is in it. [What else it takes and says](docs/keeping-it-out.md#the-check).
+
+Other ways to keep the package out: [a second app target](docs/keeping-it-out.md#1-a-second-app-target), or [a flag alone](docs/keeping-it-out.md#3-linked-everywhere-used-behind-a-flag), which leaves unused code in the store build.
 
 ## Good to know
 
