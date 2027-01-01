@@ -9,6 +9,9 @@ extension ReportTaps {
         element(app, "menu.report").tap()
         XCTAssertTrue(element(app, "composer.send").waitForExistence(timeout: 20))
         pause() // for the sheet to come to rest, and the parts to be made
+        // A field that had the keyboard under the menu has it back as the menu goes, and the composer takes it again.
+        let keyboard = app.keyboards.firstMatch // a keyboard that is listed is not always up
+        XCTAssertFalse(keyboard.exists && keyboard.frame.minY < app.frame.height * 0.8, "a keyboard over the composer")
         checkThePicture(app)
     }
 

@@ -4,7 +4,7 @@
     import UIKit
 
     /// The window the composer is shown in, above the app's sheets, covers and alerts. It is there only while the
-    /// composer is, and closing it leaves what was under it as it was.
+    /// composer is, and closing it leaves the screens under it as they were.
     final class ReportWindow: UIWindow {
         /// The one that is up. It holds itself here, and nothing holds it once it has closed.
         private(set) static var current: ReportWindow?
@@ -33,6 +33,8 @@
 
         private func show(_ composer: Composer, environment: EnvironmentValues?) {
             below = windowScene.flatMap(AppScreen.front)
+            // shortcut: what had the keyboard doesn't get it back when the composer closes. The real thing hands it back
+            // as the menu does, which has handed it back just before this where the report came from the menu.
             below?.endEditing(true)
             self.composer = composer
             windowLevel = .alert + 1
