@@ -59,10 +59,19 @@
             // shortcut: an app with several scenes opens the menu in the one attached or updated last. The real
             // thing picks the scene in front.
             menu.present = { [weak self] menu in
-                guard let self, let window, let environment = kept?.environment else { return nil }
-                return MenuWindow(menu: menu, environment: environment, over: window)
+                self?.openingPlace.flatMap { MenuWindow(menu: menu, environment: $0.environment, over: $0.window) }
             }
+            menu.canPresent = { [weak self] in self?.openingPlace != nil }
             menu.attach()
+        }
+
+        /// What a menu would open over, and what it would take along. Nil while this view is in no window, and while a
+        /// menu is up in that window's scene.
+        private var openingPlace: (window: UIWindow, environment: EnvironmentValues)? {
+            guard let window, let scene = window.windowScene, !MenuWindow.isUp(in: scene),
+                  let environment = kept?.environment
+            else { return nil }
+            return (window, environment)
         }
     }
 
