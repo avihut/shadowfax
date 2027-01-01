@@ -175,23 +175,41 @@ extension ParityTaps {
         }
     }
 
+    /// Where the row is once the list stands still: the same twice, half a second apart. A finger that a busy Mac moves
+    /// in lumps can leave the list running on. Nil where the list has let the row go, which has no frame to ask for.
+    private func restingFrame(_ row: XCUIElement) -> CGRect? {
+        var last = row.exists ? row.frame : nil
+        for _ in 1 ... 10 {
+            Thread.sleep(forTimeInterval: 0.5)
+            let now = row.exists ? row.frame : nil
+            if now == last {
+                break
+            }
+            last = now
+        }
+        return last
+    }
+
     /// Drags the list until the row lies wholly under the see-through bar titled `title`. The drags start `from` that
     /// far down the screen, inside a low menu too.
     private func slideUnderTheBar(
         _ app: XCUIApplication, _ identifier: String, _ title: String, from start: Double = 0.6,
     ) {
         let row = element(app, identifier), bar = app.navigationBars[title].frame, height = app.frame.height
-        // Each drag goes by what is left: the bar is not much taller than the row. Its first points move nothing.
         for _ in 1 ... 8 {
-            let left = row.frame.maxY - bar.maxY
-            if left <= 0 {
+            let foot = restingFrame(row)?.maxY
+            if let foot, foot > bar.minY, foot <= bar.maxY {
                 break
             }
-            drag(app, from: start, to: start - min(left + 24, 100) / height)
+            // How far up the row still has to go, to well inside the bar: down where the list ran too far, and a row it
+            // has let go is above. The first 24 points of a drag move nothing.
+            let left = foot.map { $0 - (bar.maxY - 12) } ?? -100
+            let travel = left > 0 ? min(left + 24, 100) : max(left - 24, -100)
+            drag(app, from: start, to: start - travel / height)
         }
-        XCTAssertTrue(row.exists, "the row went past the bar")
-        XCTAssertLessThanOrEqual(row.frame.maxY, bar.maxY, "the row is not wholly under the bar")
-        XCTAssertGreaterThan(row.frame.maxY, bar.minY, "the row went past the bar")
+        guard let foot = restingFrame(row)?.maxY else { return XCTFail("the row went past the bar") }
+        XCTAssertLessThanOrEqual(foot, bar.maxY, "the row is not wholly under the bar")
+        XCTAssertGreaterThan(foot, bar.minY, "the row went past the bar")
         picture("under-\(title)")
     }
 
@@ -200,13 +218,15 @@ extension ParityTaps {
         let row = element(app, "menu.failLater"), edge = app.navigationBars["Debug"].frame.maxY
         let height = app.frame.height
         for _ in 1 ... 8 {
-            let left = edge - row.frame.minY
-            if left <= 0 {
+            let head = restingFrame(row)?.minY
+            if let head, head >= edge {
                 break
             }
-            drag(app, from: 0.6, to: 0.6 + min(left + 24, 100) / height)
+            let left = head.map { edge - $0 } ?? 100
+            drag(app, from: 0.6, to: 0.6 + min(left + 36, 100) / height)
         }
-        XCTAssertGreaterThanOrEqual(row.frame.minY, edge, "the row did not come back into sight")
+        guard let head = restingFrame(row)?.minY else { return XCTFail("the row did not come back") }
+        XCTAssertGreaterThanOrEqual(head, edge, "the row did not come back into sight")
         pause()
     }
 

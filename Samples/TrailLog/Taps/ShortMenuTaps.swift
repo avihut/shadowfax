@@ -73,6 +73,8 @@ extension TrailLogTaps {
         field.typeText("abc")
         pause()
         picture("low-typing")
+        // A keyboard that is there but not up would pass the look at the field below.
+        XCTAssertLessThan(keyboard.frame.minY, app.frame.height * 0.8, "the keyboard is not up")
         XCTAssertTrue(field.isHittable)
         XCTAssertLessThanOrEqual(field.frame.maxY, keyboard.frame.minY)
 
