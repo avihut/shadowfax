@@ -94,27 +94,27 @@ extension HebrewTaps {
         closeShareSheet(app)
         XCTAssertTrue(share.waitForNonExistence(timeout: 20))
 
-        // The ending over the app: once put away with OK, once shared.
-        for button in ["ok", "share"] {
-            export.tap()
-            XCTAssertTrue(stop.waitForExistence(timeout: 20))
-            app.buttons["menu.close"].tap()
-            let pressed = app.buttons["menu.export.alert.\(button)"].firstMatch
-            XCTAssertTrue(pressed.waitForExistence(timeout: 40))
-            XCTAssertEqual(pressed.label, button == "ok" ? "אישור" : "שיתוף")
-            if button == "ok" {
-                pause()
-                picture("hebrew-said-over-the-app")
-            }
-            pressed.tap()
-            XCTAssertTrue(pressed.waitForNonExistence(timeout: 20))
-            if button == "share" {
-                closeShareSheet(app)
-            } else {
-                openByShake(app)
-                pullUp(app, "ניפוי באגים") // the row that shows the ending is taller than half the screen holds
-            }
+        sayOverTheApp(app, thenPress: "ok")
+        openByShake(app)
+        pullUp(app, "ניפוי באגים") // the row that shows the ending is taller than half the screen holds
+        sayOverTheApp(app, thenPress: "share")
+        closeShareSheet(app)
+    }
+
+    /// Runs the export, closes the menu on it and presses the button of the ending that is said over the app.
+    private func sayOverTheApp(_ app: XCUIApplication, thenPress button: String) {
+        element(app, "menu.export").tap()
+        XCTAssertTrue(app.buttons["menu.export.stop"].waitForExistence(timeout: 20))
+        app.buttons["menu.close"].tap()
+        let pressed = app.buttons["menu.export.alert.\(button)"].firstMatch
+        XCTAssertTrue(pressed.waitForExistence(timeout: 40))
+        XCTAssertEqual(pressed.label, button == "ok" ? "אישור" : "שיתוף")
+        if button == "ok" {
+            pause()
+            picture("hebrew-said-over-the-app")
         }
+        pressed.tap()
+        XCTAssertTrue(pressed.waitForNonExistence(timeout: 20))
     }
 
     /// Trail Log's own line takes the place of the package's, and the heading over it stays the package's: the app's
