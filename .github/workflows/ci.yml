@@ -1,4 +1,5 @@
-# A TRIAL THAT IS NEVER MERGED: tap tests on iOS 26.0, the oldest iOS the package promises, and on 26.5.
+# A TRIAL THAT IS NEVER MERGED: tap tests on iOS 26.2, the oldest iOS the macos-26 image brings, and on 26.5,
+# built with Xcode 26.6.
 # Only the gate's taps job is here, so that no Mac is taken from real work. `ci-gate` fails whatever happens, so that
 # this cannot land by mistake.
 name: CI
@@ -18,38 +19,39 @@ concurrency:
 
 # The runners are xcode-27, macos-26 or ubuntu-latest and no other: a larger one is billed, public repo or not.
 jobs:
-  # Four Macs: all of part 1, and the four tests that were red in part 2 (`--part trial`), each on 26.0 and on 26.5.
-  # A job that can't have its iOS fails: it does not take the other.
+  # Four Macs: every tap test, in the two parts of tools/taps-part.sh, each on 26.2 and on 26.5. Both iOS come with
+  # the image, so nothing is downloaded. A job that can't have its iOS fails: it does not take the other.
   taps:
     name: taps iOS ${{ matrix.ios }} ${{ matrix.tests.name }}
-    runs-on: xcode-27
-    # Part 1 has room for a second full run, if the first stands still. `cut` leaves 8 minutes to send results up.
+    runs-on: macos-26
+    # Each part has room for a second full run, if the first stands still. `cut` leaves 8 minutes to send results up.
     timeout-minutes: ${{ matrix.tests.minutes }}
     strategy:
       fail-fast: false # one red job mustn't take the others' evidence with it
       matrix:
-        ios: ["26.0", "26.5"]
+        ios: ["26.2", "26.5"]
         tests:
           - { name: part1, part: 1/2, minutes: 150, cut: 142 }
-          - { name: four, part: trial, minutes: 120, cut: 112 }
+          - { name: part2, part: 2/2, minutes: 120, cut: 112 }
     steps:
       - name: Note when the job began
         run: echo "JOB_STARTED=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The image's default Xcode is an older one.
-      - name: Choose the Xcode that .xcode-version names
-        run: echo "DEVELOPER_DIR=/Applications/Xcode_$(cat .xcode-version).app/Contents/Developer" >> "$GITHUB_ENV"
+      # Not the one .xcode-version names: the macos-26 image has none of that.
+      - name: Choose Xcode 26.6
+        run: echo "DEVELOPER_DIR=/Applications/Xcode_26.6.app/Contents/Developer" >> "$GITHUB_ENV"
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           # shortcut: the same mise on every run, but Dependabot doesn't move it: raise it by hand.
           version: 2026.12.16
-      # Downloaded and started: tools/ios26.sh.
-      - name: Download iOS ${{ matrix.ios }} and start an iPhone 17 on it
+      # Started, with nothing downloaded: tools/ios26.sh.
+      - name: Start an iPhone 17 on iOS ${{ matrix.ios }}
         timeout-minutes: 55
         env:
           IOS_VERSIONS: ${{ matrix.ios }}
+          SKIP_FETCH: "1"
           START_MINUTES: "30" # room for all three asks, each with its wait for the load
         shell: bash # with pipefail, so that the script's end is the step's
         run: |
