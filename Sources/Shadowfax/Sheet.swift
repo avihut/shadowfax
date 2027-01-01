@@ -11,8 +11,10 @@ public extension Shadowfax {
         case large
     }
 
-    /// The heights the menu's sheet rests at. With none given it has the large one alone, however few its rows. A menu
-    /// that is already open keeps the heights it opened with.
+    /// The heights the menu's sheet rests at. With none given, a menu of four rows or fewer comes up at half the
+    /// screen and can be dragged to the full height. A longer menu has the full height alone, and so has every menu at
+    /// an accessibility text size. The rows are counted when the menu opens: a row that appears later doesn't move the
+    /// sheet. A menu that is already open keeps the heights it opened with.
     ///
     /// Scrolling a low menu scrolls it. Its grabber is what makes it taller.
     ///
@@ -35,13 +37,29 @@ public extension Shadowfax {
 }
 
 extension Shadowfax {
+    /// The app's heights. None where it names none: the rows then say them (``RowsHeights``).
     var detents: Set<PresentationDetent> {
-        heights.isEmpty ? [.large] : Set(heights.map(\.detent))
+        Set(heights.map(\.detent))
     }
 
     /// The lowest of the heights on a screen this tall, in whatever order the app gave them.
     func lowestHeight(on screen: CGFloat) -> SheetHeight? {
         heights.min { $0.points(on: screen) < $1.points(on: screen) }
+    }
+}
+
+/// The heights of one opening of a menu whose app names none. The first count decides for as long as the menu is
+/// open, so that a row that appears doesn't move the sheet.
+@MainActor
+final class RowsHeights {
+    private var first: Set<PresentationDetent>?
+
+    // shortcut: the rows are counted, not measured: four tall rows scroll at half the screen, and five low ones come
+    // up at the full height. The real thing sizes the sheet to what is in it, without drawing the rows twice.
+    func detents(rows: Int, isTextVeryLarge: Bool) -> Set<PresentationDetent> {
+        let detents = first ?? (rows <= 4 && !isTextVeryLarge ? [.medium, .large] : [.large])
+        first = detents
+        return detents
     }
 }
 
