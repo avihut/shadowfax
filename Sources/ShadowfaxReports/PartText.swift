@@ -1,0 +1,52 @@
+import Foundation
+
+/// What a part holds, as text to read. It is read from the report's own copy, so it is what goes.
+enum PartText {
+    /// Empty for a part that isn't text or values.
+    ///
+    /// - Parameter limit: The most bytes read of a text part, for a card that shows its first lines.
+    @concurrent
+    static func read(_ made: ReportAssembly.Made, limit: Int? = nil) async throws -> String {
+        switch made.kind {
+        case .values:
+            let values = try JSONDecoder().decode([Value].self, from: Data(contentsOf: made.url))
+            return values.map { "\($0.name): \($0.value.description)" }.joined(separator: "\n")
+        case .text:
+            let file = try FileHandle(forReadingFrom: made.url)
+            defer { try? file.close() }
+            let data = if let limit {
+                try file.read(upToCount: limit)
+            } else {
+                try file.readToEnd()
+            }
+            // A limit can cut a letter in two, which this shows as one odd mark. `String(bytes:)` would give nothing.
+            // swiftlint:disable:next optional_data_string_conversion
+            return String(decoding: data ?? Data(), as: UTF8.self)
+        case .picture, .file, .recording:
+            return ""
+        }
+    }
+
+    /// One entry of a values file, as `docs/report-format.md` has it.
+    private struct Value: Decodable {
+        let name: String
+        let value: Said
+    }
+
+    private struct Said: Decodable, CustomStringConvertible {
+        let description: String
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            if let flag = try? container.decode(Bool.self) {
+                description = "\(flag)"
+            } else if let whole = try? container.decode(Int.self) {
+                description = "\(whole)"
+            } else if let number = try? container.decode(Double.self) {
+                description = "\(number)"
+            } else {
+                description = try container.decode(String.self)
+            }
+        }
+    }
+}

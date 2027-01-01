@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Shadowfax
 import UniformTypeIdentifiers
 
@@ -7,6 +8,7 @@ import UniformTypeIdentifiers
 /// A report being put together. It has a folder of its own in the temporary directory, with a copy of every part
 /// that was made. ``discard()`` removes the folder, and so does letting go of the assembly: the archive goes too.
 @MainActor
+@Observable
 package final class ReportAssembly {
     package enum Kind: String, Sendable {
         case picture, text, file, recording, values
@@ -27,6 +29,14 @@ package final class ReportAssembly {
         /// It could not be made. ``make(_:)`` tries again.
         case failed(any Error)
 
+        package var isFailed: Bool {
+            if case .failed = self {
+                true
+            } else {
+                false
+            }
+        }
+
         package var made: Made? {
             if case let .made(made) = self {
                 made
@@ -42,6 +52,8 @@ package final class ReportAssembly {
         package let title: String
         package let isOffered: Bool
         package fileprivate(set) var state: State = .offered
+        /// Counts the times it was asked for, so that only the latest making decides how it ends.
+        fileprivate var run = 0
         fileprivate let content: @MainActor @Sendable () async throws -> ReportContent
     }
 
@@ -66,29 +78,34 @@ package final class ReportAssembly {
     }
 
     /// Makes every part that is in the report from the start. One that fails says so in its state.
+    /// Once its task is cancelled it starts no further part.
     package func makeAttached() async {
         for item in items where !item.isOffered {
+            if Task.isCancelled {
+                return
+            }
             try? await make(item.id)
         }
     }
 
     /// Makes one part: what an offered one does when the reporter asks for it.
     package func make(_ id: Item.ID) async throws {
-        guard let item = items.first(where: { $0.id == id }), item.state.made == nil else { return }
-        if isMaking(id) {
-            return
-        }
-        set(id, .making)
+        guard let index = items.firstIndex(where: { $0.id == id }), items[index].state.made == nil,
+              !isMaking(id)
+        else { return }
+        items[index].run += 1
+        items[index].state = .making
+        let (run, content) = (items[index].run, items[index].content)
         do {
-            let made = try await Self.write(item.content(), into: folder.appending(path: "made"))
+            let made = try await Self.write(content(), into: folder.appending(path: "made"))
             // The reporter may have removed the part, or dropped the report, while it was being made.
-            guard isMaking(id) else {
+            guard isMaking(id, run: run) else {
                 try? FileManager.default.removeItem(at: made.url)
                 return
             }
             set(id, .made(made))
         } catch {
-            if isMaking(id) {
+            if isMaking(id, run: run) {
                 set(id, .failed(error))
             }
             throw error
@@ -114,12 +131,10 @@ package final class ReportAssembly {
         try? FileManager.default.removeItem(at: folder)
     }
 
-    private func isMaking(_ id: Item.ID) -> Bool {
-        if case .making = items.first(where: { $0.id == id })?.state {
-            true
-        } else {
-            false
-        }
+    /// Whether the part is being made, and, with a run given, by that run.
+    private func isMaking(_ id: Item.ID, run: Int? = nil) -> Bool {
+        guard let item = items.first(where: { $0.id == id }), case .making = item.state else { return false }
+        return run == nil || item.run == run
     }
 
     private func set(_ id: Item.ID, _ state: State) {

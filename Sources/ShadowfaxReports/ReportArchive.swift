@@ -75,21 +75,26 @@ enum ReportArchive {
         return try encoder.encode(value)
     }
 
-    /// Lays the report out as a folder in `directory`, zips it there and removes the folder.
+    // shortcut: the zipping itself is one call of the system's, which can't be stopped. A large one goes on to its
+    // end and is then deleted. The real thing writes the zip itself, which can stop at any byte.
+
+    /// Lays the report out as a folder in `directory`, zips it there and removes the folder. Each call has a
+    /// folder of its own in `directory`, so that two at once can't touch each other's. Cancelling the task stops
+    /// it between one step and the next, and it leaves nothing then.
     @concurrent
     static func pack(_ parts: [Part], with words: Words, in directory: URL) async throws -> Report {
         let manager = FileManager.default
         let stamp = Date.ISO8601FormatStyle(dateSeparator: .omitted, timeSeparator: .omitted)
         let name = "report-" + words.date.formatted(stamp)
-        let folder = directory.appending(path: name, directoryHint: .isDirectory)
-        let zip = directory.appending(path: name + ".zip", directoryHint: .notDirectory)
-        // Left by an earlier try at the same moment.
-        try? manager.removeItem(at: folder)
-        try? manager.removeItem(at: zip)
-        defer { try? manager.removeItem(at: folder) }
+        let own = directory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let folder = own.appending(path: name, directoryHint: .isDirectory)
+        let zip = own.appending(path: name + ".zip", directoryHint: .notDirectory)
+        var isPacked = false
+        defer { try? manager.removeItem(at: isPacked ? folder : own) }
         try manager.createDirectory(at: folder.appending(path: "parts"), withIntermediateDirectories: true)
 
         let entries = try parts.map { part in
+            try Task.checkCancellation()
             // The package's own name, never the app's or the reporter's: the title is in the list.
             let ending = part.made.url.pathExtension
             let file = "parts/\(part.id)-\(part.made.kind.rawValue)" + (ending.isEmpty ? "" : ".\(ending)")
@@ -107,7 +112,10 @@ enum ReportArchive {
         )
         try json(listing).write(to: folder.appending(path: "report.json"))
         try Data(summary(listing).utf8).write(to: folder.appending(path: "summary.txt"))
+        try Task.checkCancellation()
         try compress(folder, to: zip)
+        try Task.checkCancellation()
+        isPacked = true
         return Report(archive: zip)
     }
 
@@ -149,7 +157,7 @@ enum ReportArchive {
         try moved.get()
     }
 
-    private static var systemName: String {
+    static var systemName: String {
         #if os(macOS)
             "macOS"
         #else
@@ -157,7 +165,7 @@ enum ReportArchive {
         #endif
     }
 
-    private static var systemVersion: String {
+    static var systemVersion: String {
         let version = ProcessInfo.processInfo.operatingSystemVersion
         let patch = version.patchVersion == 0 ? "" : ".\(version.patchVersion)"
         return "\(version.majorVersion).\(version.minorVersion)\(patch)"
@@ -165,7 +173,7 @@ enum ReportArchive {
 
     // shortcut: the identifier, not the name it is sold under. A table of names would go stale.
     /// The hardware's model, such as `iPhone18,3`: the same for every phone of that model.
-    private static var model: String {
+    static var model: String {
         if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] {
             return simulated
         }

@@ -1,6 +1,26 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld parts, %@." : {
+      "comment" : "Under the report: how many parts go, and their size.",
+      "extractionState" : "manual"
+    },
+    "1 part, %@." : {
+      "comment" : "Under the report, where one part goes: its size.",
+      "extractionState" : "manual"
+    },
+    "A picture of this screen, and what you add" : {
+      "comment" : "The smaller line of the menu's row that opens the composer.",
+      "extractionState" : "manual"
+    },
+    "As captured" : {
+      "comment" : "The picture of the screen as the composer took it.",
+      "extractionState" : "manual"
+    },
+    "Back to the report" : {
+      "comment" : "Under “Not sent”, the button that goes back to the composer.",
+      "extractionState" : "manual"
+    },
     "Build" : {
       "comment" : "The app's build number, beside its value.",
       "extractionState" : "manual"
@@ -25,12 +45,20 @@
       "comment" : "The menu's title, when the app gives none.",
       "extractionState" : "manual"
     },
+    "Details" : {
+      "comment" : "The part that holds the text the app's code attached to a report.",
+      "extractionState" : "manual"
+    },
     "Done" : {
-      "comment" : "Read by VoiceOver for the checkmark of an action that finished.",
+      "comment" : "Read by VoiceOver for the checkmark of an action that finished. Also the button under “Report sent”.",
       "extractionState" : "manual"
     },
     "iOS" : {
       "comment" : "The iOS version, beside its value.",
+      "extractionState" : "manual"
+    },
+    "It went through the share sheet." : {
+      "comment" : "Under “Report sent”.",
       "extractionState" : "manual"
     },
     "Missing" : {
@@ -41,12 +69,48 @@
       "comment" : "The iPhone's model identifier, beside its value.",
       "extractionState" : "manual"
     },
+    "New report" : {
+      "comment" : "The composer's title.",
+      "extractionState" : "manual"
+    },
     "No rows yet" : {
       "comment" : "Heading of a menu that holds nothing.",
       "extractionState" : "manual"
     },
+    "Not sent" : {
+      "comment" : "The heading where the report couldn't be handed over.",
+      "extractionState" : "manual"
+    },
+    "Nothing leaves this phone until you tap Send." : {
+      "comment" : "Under the report.",
+      "extractionState" : "manual"
+    },
+    "Nothing was sent, and the report is still here." : {
+      "comment" : "Under “Not sent”.",
+      "extractionState" : "manual"
+    },
     "OK" : {
       "comment" : "Puts away what was said about an action that ended with the menu closed.",
+      "extractionState" : "manual"
+    },
+    "Open" : {
+      "comment" : "On a part with no text to show, the button that opens it.",
+      "extractionState" : "manual"
+    },
+    "Open %@" : {
+      "comment" : "Read by VoiceOver for a picture: opens it.",
+      "extractionState" : "manual"
+    },
+    "Remove %@" : {
+      "comment" : "Read by VoiceOver for the button that removes a part.",
+      "extractionState" : "manual"
+    },
+    "Report an issue" : {
+      "comment" : "The menu's row that opens the composer.",
+      "extractionState" : "manual"
+    },
+    "Report sent" : {
+      "comment" : "The heading once the report has been shared.",
       "extractionState" : "manual"
     },
     "Reset" : {
@@ -61,8 +125,16 @@
       "comment" : "What the reset row asks first.",
       "extractionState" : "manual"
     },
+    "Send" : {
+      "comment" : "The composer's button.",
+      "extractionState" : "manual"
+    },
+    "Sending" : {
+      "comment" : "The heading while the report is packed and handed over.",
+      "extractionState" : "manual"
+    },
     "Share" : {
-      "comment" : "The button that shares the file an action made.",
+      "comment" : "The button that shares the file an action made. Also where a report goes: the share sheet.",
       "extractionState" : "manual"
     },
     "Sheets and pushes, at a fifth of their speed" : {
@@ -74,27 +146,47 @@
       "extractionState" : "manual"
     },
     "Stop" : {
-      "comment" : "The button that stops a running action.",
+      "comment" : "The button that stops a running action. Also the button that ends a sending.",
       "extractionState" : "manual"
     },
     "The app closed while this was running." : {
       "comment" : "On an action's row, when the app was ended in the middle of it.",
       "extractionState" : "manual"
     },
+    "The iPhone model (%@), iOS %@ and the date go with it." : {
+      "comment" : "Under the report: what goes outside any part.",
+      "extractionState" : "manual"
+    },
     "The menu’s switches go off, and the app resets what is its own." : {
       "comment" : "Under the question of the reset row.",
+      "extractionState" : "manual"
+    },
+    "There is nothing to send yet. Write a line." : {
+      "comment" : "In a report with no words and no part.",
       "extractionState" : "manual"
     },
     "This build opens the menu, and the app hasn’t put anything in it." : {
       "comment" : "Under the heading of a menu that holds nothing.",
       "extractionState" : "manual"
     },
+    "This couldn’t be made, so it won’t be sent." : {
+      "comment" : "In place of a part that failed.",
+      "extractionState" : "manual"
+    },
+    "To" : {
+      "comment" : "Before the name of where the report goes.",
+      "extractionState" : "manual"
+    },
     "Try again" : {
-      "comment" : "The button on an action that failed.",
+      "comment" : "The button on an action that failed. Also the button under “Not sent”.",
       "extractionState" : "manual"
     },
     "Version" : {
       "comment" : "The app's version, beside its value.",
+      "extractionState" : "manual"
+    },
+    "What happened? What did you expect?" : {
+      "comment" : "In the empty field for the reporter's words.",
       "extractionState" : "manual"
     }
   },
