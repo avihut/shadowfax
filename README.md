@@ -96,9 +96,9 @@ Check the app you are about to send. Copy one file, [`tools/absent.sh`](tools/ab
 - Slow animations slows sheets and pushes, not what `withAnimation` moves. While it is on, your own UI tests get slow: XCTest waits for animations to end at nearly each step.
 - Have a debug menu already? [Move it over](docs/moving-from-your-own-menu.md).
 - The package's words are in English. [Replace or translate them](docs/keeping-it-out.md#words-of-your-own).
-- In an install from the App Store the menu [stays shut](docs/second-lock.md), should the package ever get there.
+- Should the package get into an App Store install all the same, a [second lock](docs/second-lock.md) is made to keep the menu shut.
 
-**Not tried yet:** nothing here has run on a real iPhone or iPad. That includes a TestFlight install, VoiceOver behind the menu, sharing a large file by AirDrop, and backing out of Mail in the share sheet.
+**Not tried yet:** nothing here has run on a real iPhone or iPad. That includes a TestFlight and an App Store install, VoiceOver behind the menu, sharing a large file by AirDrop, and backing out of Mail in the share sheet.
 
 Reports, with the log and a composer for the tester's words, come after version 1.
 
