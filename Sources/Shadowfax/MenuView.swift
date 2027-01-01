@@ -62,7 +62,7 @@ struct MenuView: View {
                         .background(Color(uiColor: .systemGroupedBackground))
                     #endif
                 } else {
-                    List { rows }
+                    List { rows }.measured("list")
                 }
             }
             .navigationTitle(menu.title)

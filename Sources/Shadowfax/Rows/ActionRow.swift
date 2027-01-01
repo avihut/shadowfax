@@ -200,6 +200,7 @@ public struct ActionRow: View {
             runs.showed(run)
         }
         .onDisappear { onScreen -= 1 }
+        .measured(id)
         // An ending of a run that was over at once leaves what the row shows as it was: no view appears for it.
         .onChange(of: run.endings) {
             if onScreen > 0 {
