@@ -8,18 +8,16 @@
 set -eu
 list='
 ParityTaps
-MendTaps ActionTaps
+MendTaps ReportTaps
 '
 
 die() {
     echo "taps: $*" >&2
     exit 1
 }
-# TRIAL: `short` is the three typing tests, for the mend of V1.11 on iOS 18.6.
-if [ "$1" = short ]; then
-    for test in TrailLogTaps/testAShakeThatOpensTheMenuWhileTypingAsksToUndoNothing \
-        TrailLogTaps/testAShakeThatIsHeldOffAsksToUndoTheTypingAsAlways \
-        TrailLogTaps/testAShakeAfterSigningOutAsksToUndoTheTypingAsAlways; do
+# TRIAL: `composer` is what the trial of the composer on iOS 18.6 runs.
+if [ "$1" = composer ]; then
+    for test in ReportTaps HebrewTaps/testTheComposerInHebrew TrialTaps; do
         echo "-only-testing:TrailLogTaps/$test"
     done
     exit 0

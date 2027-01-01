@@ -8,6 +8,17 @@
 
     /// An extension of the app's own. Without one of its launch arguments it shows nothing.
     struct TapsRows: DebugExtension {
+        /// A file too large to pack at once, which takes no room on the disk, and one that carries a note the
+        /// system keeps beside a file, which must not travel with it.
+        func collect(into report: inout ReportDraft) {
+            if TapsSetup.hasLargePart {
+                report.add("Large file", TapsFiles.sparse(gigabytes: 3))
+            }
+            if TapsSetup.hasMarkedFile {
+                report.add("Marked file", TapsFiles.marked())
+            }
+        }
+
         var rows: some View {
             if TapsSetup.hasData {
                 TapsDataRow()
@@ -31,6 +42,14 @@
             if TapsSetup.readsPasteboard {
                 TapsPasteRow()
             }
+            if TapsSetup.canPaint {
+                Button("Paint the app") { TapsPaint.shared.isOn = true }
+                    .accessibilityIdentifier("menu.paint")
+            }
+            if TapsSetup.timesOpening {
+                LabeledContent("Reports at the opening", value: TapsStopwatch.said)
+                    .accessibilityIdentifier("menu.stopwatch")
+            }
             if TapsSetup.canTurnDark {
                 Button("Turn dark") { TapsScheme.shared.isDark = true }
                     .accessibilityIdentifier("menu.turnDark")
@@ -38,12 +57,44 @@
             if TapsSetup.hasMends {
                 TapsMendRows()
             }
+            if UserDefaults.standard.bool(forKey: "TrailLogHebrew") {
+                TapsHebrewRows()
+            }
         }
     }
 
     private struct Refused: LocalizedError {
         var errorDescription: String? {
-            "The server said no."
+            String(localized: "The server said no.")
+        }
+    }
+
+    // shortcut: only what these pictures show has Hebrew of Trail Log's own, with the Tools menu's rows. Much of
+    // the rest of the sample reads in English when it runs in Hebrew.
+
+    /// For the Hebrew pictures, with `-TrailLogHebrew YES -TrailLogNoRows YES`: a value below zero, a row that
+    /// fails the first time, and an export that leaves one trip out.
+    private struct TapsHebrewRows: View {
+        @Environment(TripStore.self) private var store
+        @State private var correction = -12.0
+        @State private var isRefused = false
+
+        var body: some View {
+            SliderRow("Height correction", value: $correction, in: -50 ... 50, step: 1, id: "menu.offset") {
+                "\(Int($0)) m"
+            }
+            ActionRow("Send the trips", id: "menu.send", failed: "Couldn’t send") {
+                if !isRefused {
+                    isRefused = true
+                    throw Refused()
+                }
+            }
+            ActionRow(
+                "Export trips", id: "menu.export",
+                running: "Exporting trips", done: "Export ready", failed: "Couldn’t export",
+            ) { progress in
+                try await TripExport.write(store.trips, to: "trail-log-trips.csv", leftOut: [3], progress: progress)
+            }
         }
     }
 

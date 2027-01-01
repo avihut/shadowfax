@@ -1,44 +1,44 @@
 import Foundation
+import Shadowfax
 
-/// Every word the ready-made diagnostics show, and nowhere else. They are looked up as the core's are, in the **app's**
-/// String Catalog named `Shadowfax`, and have their lines in the one an app copies, `Shadowfax.xcstrings` beside the
-/// core's sources.
+/// Every word the ready-made diagnostics show, and nowhere else. Each is written and looked up as the core's are
+/// (the core's `Words.swift`), and has its lines in the `Shadowfax.xcstrings` beside the core's sources.
 enum DiagnosticsWords {
     static var slowAnimations: LocalizedStringResource {
-        LocalizedStringResource("Slow animations", table: table)
+        Language.word("Slow animations", [.he: "אנימציות איטיות"])
     }
 
     static var slowAnimationsDetail: LocalizedStringResource {
-        LocalizedStringResource("Sheets and pushes, at a fifth of their speed", table: table)
+        Language.word("Sheets and pushes, at a fifth of their speed", [
+            .he: "חלונות ומעברים בין מסכים, בחמישית מהמהירות",
+        ])
     }
 
     static var buildAndDevice: LocalizedStringResource {
-        LocalizedStringResource("Build and device", table: table)
+        Language.word("Build and device", [.he: "גרסה ומכשיר"])
     }
 
     static var version: LocalizedStringResource {
-        LocalizedStringResource("Version", table: table)
+        Language.word("Version", [.he: "גרסה"])
     }
 
     static var number: LocalizedStringResource {
-        LocalizedStringResource("Build", table: table)
+        Language.word("Build", [.he: "מספר Build"])
     }
 
     static var model: LocalizedStringResource {
-        LocalizedStringResource("Model", table: table)
+        Language.word("Model", [.he: "דגם"])
     }
 
     static var system: LocalizedStringResource {
-        LocalizedStringResource("iOS", table: table)
+        Language.word("iOS", [.he: "iOS"])
     }
 
     static var copyBuild: LocalizedStringResource {
-        LocalizedStringResource("Copy build and device", table: table)
+        Language.word("Copy build and device", [.he: "העתקת פרטי הגרסה והמכשיר"])
     }
 
     static var copied: LocalizedStringResource {
-        LocalizedStringResource("Copied", table: table)
+        Language.word("Copied", [.he: "הועתק"])
     }
-
-    private static let table = "Shadowfax"
 }

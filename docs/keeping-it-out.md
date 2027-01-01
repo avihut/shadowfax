@@ -154,7 +154,7 @@ targets:
 
 The flag and the linker flag go together. With the flag alone, the build fails to link. With the linker flag alone, the store build holds the package, and the check says so.
 
-Each further product you use has its own object file, named after it, and its own place in **Other Linker Flags**. A product that stands on another of the package's needs that one's too: the ready-made diagnostics, `ShadowfaxDiagnostics`, stand on the core, so an app that uses them names both object files.
+Each further product you use has its own object file, named after it, and its own place in **Other Linker Flags**. A product that stands on another of the package's needs that one's too: the ready-made diagnostics, `ShadowfaxDiagnostics`, and reporting, `ShadowfaxReports`, each stand on the core, so an app that uses one names its object file beside the core's.
 
 ```yaml
     dependencies:
@@ -171,7 +171,9 @@ Each further product you use has its own object file, named after it, and its ow
           OTHER_LDFLAGS: $(inherited) "$(BUILT_PRODUCTS_DIR)/Shadowfax.o" "$(BUILT_PRODUCTS_DIR)/ShadowfaxDiagnostics.o"
 ```
 
-In Xcode, add each of the two under **Target Dependencies**, and each object file to **Other Linker Flags**. In the ways 1 and 3, an app simply adds the further product to the target that links the package.
+Reporting is added the same way: the product `ShadowfaxReports` with `link: false`, and `"$(BUILT_PRODUCTS_DIR)/ShadowfaxReports.o"` beside the others.
+
+In Xcode, add each product under **Target Dependencies**, and each object file to **Other Linker Flags**. In the ways 1 and 3, an app simply adds the further product to the target that links the package.
 
 **For TestFlight, archive with `Beta`**: give `xcodebuild archive` `-configuration Beta`, or make a second scheme whose **Archive** uses it, so that your own stays on `Release` (**Product ▸ Scheme ▸ Edit Scheme… ▸ Duplicate Scheme**). Archive for the store with `Release`. **Never submit a `Beta` build to the App Store.** It has the package in it, and in App Store Connect choosing it for a release is one click.
 
@@ -207,7 +209,13 @@ Add the package the usual way, and set `TEST_TOOLS` in the test configurations.
 
 ## Words of your own
 
-The package's words are in English. To change or translate them, copy [`Shadowfax.xcstrings`](../Sources/Shadowfax/Shadowfax.xcstrings) into your app, keep that name, and edit the values. This is optional: an app without the file shows the English. The menu's title can also be given as `Shadowfax(title:)`.
+The package speaks English and Hebrew, in the language your app runs in: the first of its own localizations that fits the phone, so an app with no Hebrew shows English on a Hebrew phone. To change a word, or to add a language the package doesn't have, give it in a String Catalog of your app named `Shadowfax`. This is optional. The menu's title can also be given as `Shadowfax(title:)`.
+
+Start from [`Shadowfax.xcstrings`](../Sources/Shadowfax/Shadowfax.xcstrings), keep the name, and:
+
+- **Keep only the lines you change.** A line in your catalog wins over the package's word for good, and a later version's better wording doesn't reach it.
+- **Give each line in every language your app has.** With an English line and no Hebrew table at all, iOS shows your English in Hebrew too, and never asks for the package's Hebrew.
+- **Delete the languages your app doesn't have.** A language in a catalog of yours counts as a language of your app, so a Hebrew line in an English app can turn the whole app right to left on a Hebrew phone.
 
 The file is for your test builds. In a store build it is a trace of the package, and the check reports it:
 
@@ -216,7 +224,7 @@ The file is for your test builds. In a store build it is a trace of the package,
 
 ## Why the package carries no resources
 
-A Swift package's resources are in a bundle of their own, and Xcode copies it into an app that links the product. It does not copy it for way 2, where the package is a dependency that the app links by its object file. Code that then looks for its bundle stops the app. So no target of this package has resources: its words are looked up in your app, and are the English in the code where your app has none.
+A Swift package's resources are in a bundle of their own, and Xcode copies it into an app that links the product. It does not copy it for way 2, where the package is a dependency that the app links by its object file. Code that then looks for its bundle stops the app. So no target of this package has resources: its words are looked up in your app, and are the ones in the code, in your app's language, where your app has none.
 
 ## How a build reaches a phone
 

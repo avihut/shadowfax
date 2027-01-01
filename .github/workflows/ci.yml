@@ -1,4 +1,4 @@
-# A TRIAL THAT IS NEVER MERGED: the three typing tap tests on iOS 18.6, on an iPhone 16, with Xcode 26.3.
+# A TRIAL THAT IS NEVER MERGED: the composer's tap tests on iOS 18.6, on an iPhone 16, with Xcode 26.3.
 # `ci-gate` fails whatever happens, so that this cannot land by mistake.
 name: CI
 
@@ -18,9 +18,9 @@ concurrency:
 # Never a -large or -xlarge one: a larger runner is billed, public repo or not.
 jobs:
   taps:
-    name: taps iOS 18.6, the typing tests
+    name: taps iOS 18.6, the composer
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,18 +30,18 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.12.16
-      - run: mise run taps --sim "iPhone 16" --part short
+      - run: mise run taps --sim "iPhone 16" --part composer
         env:
           SIM_IOS_MAX: "18.6"
           SIM_TYPE: iPhone-16
-      # The windows by their classes and the last row's frame, as the tests noted them.
+      # The marks around the composer's values, how long its opening took, and whatever else the tests noted.
       - name: What the tests noted
         if: always()
         run: |
           cd .build/taps/pictures
           jq -r '.[] | .testIdentifier as $test | .attachments[]
-            | select(.suggestedHumanReadableName | test("^(windows|last-row)-"))
             | select(.exportedFileName | endswith(".txt"))
+            | select(.suggestedHumanReadableName | test("^(trial-|keyboard-|reports-|preview-file)"))
             | "\($test) \(.suggestedHumanReadableName) \(.exportedFileName)"' manifest.json |
             while read -r test name file; do
               echo "== $test $name"
@@ -49,20 +49,20 @@ jobs:
               echo
             done
       # Read from the result itself: a green run on a newer iOS would be worse than none.
-      - name: Which iOS the tests were on, and that three ran
+      - name: Which iOS the tests were on, and that all of them ran there
         if: always()
         run: |
           summary=$(xcrun xcresulttool get test-results summary --path .build/taps/result.xcresult)
           echo "$summary" | jq -r '.devicesAndConfigurations[]
             | "\(.device.deviceName): iOS \(.device.osVersion) (\(.device.osBuildNumber)), "
               + "\(.passedTests) passed, \(.failedTests) failed, \(.skippedTests) skipped"'
-          echo "$summary" | jq -e '.totalTestCount == 3 and (.devicesAndConfigurations
+          echo "$summary" | jq -e '.totalTestCount >= 13 and (.devicesAndConfigurations
             | length > 0 and all(.[]; (.device.osVersion | startswith("18.6"))))' >/dev/null ||
-            { echo "::error::not three tests on iOS 18.6"; exit 1; }
+            { echo "::error::fewer than 13 tests, or not on iOS 18.6"; exit 1; }
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: taps-ios18-short-${{ github.run_attempt }}
+          name: taps-ios18-composer-${{ github.run_attempt }}
           path: .build/taps
           include-hidden-files: true # or nothing under .build is taken
           if-no-files-found: error

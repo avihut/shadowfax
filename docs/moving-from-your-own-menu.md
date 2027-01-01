@@ -153,7 +153,7 @@ Your store build does not have the package, so every line that names something o
 
 **The menu**
 
-- With no heights given, a menu of four rows or fewer comes up at half the screen and can be dragged to full. A longer one comes up full, and so does every menu at an accessibility text size.
+- With no heights given, a menu of four rows or fewer comes up at half the screen and can be dragged to full. A longer one comes up full, and so does every menu at an accessibility text size. “Report an issue”, which `Reports()` of `ShadowfaxReports` adds, is a row too: a menu of four rows then comes up full, unless your app names its heights.
 - The sheet has its own close button, so a "Done" button of yours is not moved.
 - The keyboard does not come back after it closes.
 - With several windows, as on an iPad, it opens in the one that was attached or updated last, not the one in front.

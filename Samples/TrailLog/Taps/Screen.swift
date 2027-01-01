@@ -75,6 +75,26 @@ extension XCTestCase {
         return nil
     }
 
+    /// Closes the system's share sheet, as a person does.
+    func closeShareSheet(_ app: XCUIApplication) {
+        let sheet = app.otherElements["ActivityListView"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 20))
+        pause() // for the sheet to come to rest
+        if #available(iOS 26, *) {
+            // It comes as a floating panel with no close button: a tap outside it closes it. A sheet under it, as the
+            // composer is, has such a region too, and the share sheet's, which came last, is the last.
+            let regions = app.otherElements.matching(identifier: "PopoverDismissRegion")
+            let outside = regions.element(boundBy: regions.count - 1)
+            outside.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+        } else {
+            // It has a close button of its own, in the language of the app. The menu's says the same, and is not it.
+            // shortcut: English and the two likely Hebrew words for it. The Hebrew tests were not run on iOS 18.
+            let notTheMenus = NSPredicate(format: "label IN {'Close', 'סגור', 'סגירה'} AND identifier != 'menu.close'")
+            app.buttons.matching(notTheMenus).firstMatch.tap()
+        }
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 20))
+    }
+
     /// A kept switch outlives its test: with slow animations left on, every test after it would crawl.
     func turnSlowAnimationsOffShouldThisFail() {
         addTeardownBlock { @MainActor in
