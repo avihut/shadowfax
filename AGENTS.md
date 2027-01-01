@@ -53,6 +53,7 @@ A task the plan marks **full** decides if the package is in a store build, what 
 - **Every control has a stable identifier**, written `<screen>.<control>` in lower camel case: `menu.close`, `composer.send`, `composer.part.2.remove`.
 - **The public interface is the design page's.** A public name follows its sketches. Adding or changing one is said in the report, since apps will write against it. Every public declaration has a documentation comment.
 - **The repo carries no ids.** Never commit a certificate, a provisioning profile, a private key, an API key, a team id, an account id or a device id, in any file, docs included. The team and the bundle id prefix come from `Config/Local.xcconfig`, which is ignored. Never open, print or create one: only the owner puts it in place.
+- **`mise run device` is the owner's to run.** No agent runs it once the signing file is there: it signs with the owner's account, talks to Apple and installs on their phone. It is tried with stand-ins for Xcode's commands only. Nor does an agent open its log or what it built.
 - **Nothing private goes in.** The repository is public. No name, text, picture or code from the owner's other apps is written here: not in code, sample data, comments, documents or commit messages.
 - **A shortcut is marked where it is taken:** `// shortcut: <what was skipped, and what the real thing is>`.
 - **Report results as they are.** A failing test is reported as failing, with its output. A skipped step is reported as skipped. What was not tried on a real iPhone is said to be untried.
