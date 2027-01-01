@@ -56,7 +56,8 @@ phone=$(jq -r '.[0].id' <<<"$phones")
 ids=$(jq -r '.[0].ids[] | select(. != null and . != "")' <<<"$phones")
 name=$(jq -r '.[0].name' <<<"$phones")
 # xcodebuild knows the iPhone by this one, devicectl by the other.
-udid=$(jq -r '.[0].udid' <<<"$phones")
+udid=$(jq -r '.[0].udid // empty' <<<"$phones")
+[ -n "$udid" ] || die "the list of devices gives no UDID for $name, so Trail Log can't be built for it"
 
 mkdir -p .build
 : >"$log"

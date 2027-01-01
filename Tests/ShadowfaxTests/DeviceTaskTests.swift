@@ -161,6 +161,13 @@
             #expect(ran.screen.contains(says), "\(ran.screen)")
         }
 
+        @Test func `an iPhone the list gives no UDID for is not built for`() throws {
+            let ran = try Ran([ann.replacingOccurrences(of: "\"udid\": \"UDID-1\",", with: "")])
+
+            #expect(ran.code == 1 && ran.calls.isEmpty)
+            #expect(ran.screen.contains("gives no UDID for Ann’s iPhone"), "\(ran.screen)")
+        }
+
         @Test(arguments: [
             ([ann, old], "Ann's iPhone", "PHONE-1", "Ann’s iPhone"),
             ([ann, old], "Bo's \"Überphone\"", "PHONE-2", "Bo's \"Überphone\""),
