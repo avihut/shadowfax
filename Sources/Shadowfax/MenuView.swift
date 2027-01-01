@@ -109,14 +109,10 @@ struct MenuView: View {
 
 /// The button in a bar that puts a sheet of the package's away: the system's own, and before iOS 26, which has none,
 /// a plain one that says "Close".
-package struct CloseButton: View {
-    private let action: () -> Void
+struct CloseButton: View {
+    let action: () -> Void
 
-    package init(action: @escaping () -> Void) {
-        self.action = action
-    }
-
-    package var body: some View {
+    var body: some View {
         if #available(iOS 26, *) {
             Button(role: .close, action: action)
         } else {
