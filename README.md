@@ -10,7 +10,7 @@
 
 [![CI](https://github.com/avihut/shadowfax/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/avihut/shadowfax/actions/workflows/ci.yml?query=branch%3Amaster)
 [![version](https://img.shields.io/github/v/tag/avihut/shadowfax?sort=semver&label=version&color=2F3850)](https://github.com/avihut/shadowfax/releases)
-![iOS 26+](https://img.shields.io/badge/iOS-26%2B-2F3850?logo=apple&logoColor=white)
+![iOS 18+](https://img.shields.io/badge/iOS-18%2B-2F3850?logo=apple&logoColor=white)
 ![Swift 6.2+](https://img.shields.io/badge/Swift-6.2%2B-F05138?logo=swift&logoColor=white)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-2F3850)](LICENSE)
 
@@ -18,7 +18,7 @@ A debug menu for your iPhone app's test builds, as a Swift package. Your store b
 
 ## Quick start
 
-For a SwiftUI app on iOS 26 or later. Tried with Xcode 26.6 and 27.3.
+For a SwiftUI app on iOS 18 or later, with Xcode 26.3 or later. Tried with Xcode 26.3, 26.6 and 27.3.
 
 ### 1. Add the package, kept out of your store build
 
@@ -120,9 +120,9 @@ Other ways to keep the package out: [a second app target](docs/keeping-it-out.md
 - The package's words are in English. [Replace or translate them](docs/keeping-it-out.md#words-of-your-own).
 - Should the package get into an App Store install all the same, a [second lock](docs/second-lock.md) is made to keep the menu shut.
 
-**Tried:** with Xcode 26.6 and 27.3, in the simulator on iOS 26.2, 26.5, 27.2 and 27.3, and by hand on an iPhone with iOS 27.3: the shake, slow animations, VoiceOver behind a full menu, a low one made tall and a question, and from the share sheet a large file by AirDrop, Save to Files, and backing out of Mail.
+**Tried:** with Xcode 26.6 and 27.3, in the simulator on iOS 26.2, 26.5, 27.2 and 27.3, and by hand on an iPhone with iOS 27.3: the shake, slow animations, VoiceOver behind a full menu, a low one made tall and a question, and from the share sheet a large file by AirDrop, Save to Files, and backing out of Mail. With Xcode 26.3, in the simulator on iOS 18.6, on an iPhone 16: TODO-18.6.
 
-**Not tried yet:** nothing here has run on a real iPad, or on an iPhone with an iOS before 27.3. Nor has a TestFlight or an App Store install been tried, or the second lock on one. Nor has anybody clicked through the steps for Xcode's window. iOS 26.1 was not tried, and 26.0 only in part: about two thirds of the tests ran, and four failed. There, in the simulator, the menu's first opening took up to 2.5 seconds, and it isn't known why.
+**Not tried yet:** nothing here has run on a real iPad, or on an iPhone with an iOS before 27.3. Nor has a TestFlight or an App Store install been tried, or the second lock on one. Nor has anybody clicked through the steps for Xcode's window. iOS 26.1 was not tried, and 26.0 only in part: about two thirds of the tests ran, and four failed. There, in the simulator, the menu's first opening took up to 2.5 seconds, and it isn't known why. Xcode 26.4 and 26.5 were not tried, nor iOS 18.0 to 18.4, nor any iPhone with iOS 18.
 
 Reports, with the log and a composer for the tester's words, come after version 1.
 
