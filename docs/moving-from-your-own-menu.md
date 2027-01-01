@@ -10,7 +10,7 @@ Your rows are SwiftUI views, so most of them move as they are. This page says wh
 | --- | --- | --- |
 | Your own shake handling | `Shake()` | Listed |
 | A shake that stays quiet on one screen | `Shake(unless: { TripMap.isOnScreen })`. Not for a screen that is itself a sheet or a cover | Listed |
-| A launch argument that opens it, for UI tests | `LaunchArgument("-showDebugMenu")`, with your argument's name. With none it is `-openDebugMenu` | Listed |
+| A launch argument that opens it, for UI tests | `LaunchArgument("-showDebugMenu")`, with your argument's name (with none it is `-openDebugMenu`). Launch with `-showDebugMenu YES`: iOS reads arguments in pairs, so a bare name takes the next one for its own. Add the `YES` if you launched without it | Listed |
 | "Reset everything" | `ResetEverything { … }`. It asks first, and puts back every `KeptSwitch`. Your own keys and closing the menu are for your steps | Listed |
 | Version, build and device, with a copy button | `BuildInfo()`, from `ShadowfaxDiagnostics`. It copies version, build, iPhone model and iOS, a line each, then your own, as in `BuildInfo { ["Branch: main"] }` | Listed |
 | Slow animations | `SlowAnimations()`, from `ShadowfaxDiagnostics` | Listed |
