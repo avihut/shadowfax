@@ -55,14 +55,14 @@ jobs:
       - *mise
       - run: mise run test
 
-  # The tap tests in two jobs side by side. tools/taps-part.sh says which classes each runs.
+  # The tap tests in three jobs side by side. tools/taps-part.sh says which classes each runs.
   taps:
     runs-on: xcode-27
     timeout-minutes: 60
     strategy:
       fail-fast: false # one red half mustn't take the other's evidence with it
       matrix:
-        part: [1, 2]
+        part: [1, 2, 3]
     steps:
       - *checkout
       - *xcode

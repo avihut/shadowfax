@@ -34,7 +34,7 @@ struct WordsTests {
     /// Those with a name or a number put into them.
     private let filled = [
         ReportsWords.open("x"), ReportsWords.remove("x"), ReportsWords.parts(1, "x"), ReportsWords.parts(2, "x"),
-        ReportsWords.goesToo("x", "y"),
+        ReportsWords.goesToo("x", "y"), ReportsWords.unreadable("x"),
     ]
 
     @Test func `the catalog an app copies holds exactly the words the package asks for`() throws {

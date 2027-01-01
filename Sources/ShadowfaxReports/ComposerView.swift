@@ -58,45 +58,24 @@
 
         var body: some View {
             NavigationStack(path: $path) {
-                List {
-                    Section {
-                        LabeledContent {
-                            Text(ReportsWords.share)
-                        } label: {
+                // One page, as an email is written: where it goes and a line under it, then the words and the
+                // pictures with nothing around them. Only the other parts are cards.
+                ScrollView {
+                    VStack(spacing: 0) {
+                        HStack {
                             Text(ReportsWords.to)
-                        }
-                    }
-                    Section {
-                        TextField(text: $composer.words, prompt: Text(ReportsWords.prompt), axis: .vertical) {
-                            Text(ReportsWords.prompt)
-                        }
-                        .lineLimit(3...)
-                        .accessibilityIdentifier("composer.words")
-                        if composer.hasNothing {
-                            Text(ReportsWords.nothingYet)
                                 .foregroundStyle(.secondary)
+                            Text(ReportsWords.share)
                         }
-                    }
-                    if !pictures.isEmpty {
-                        Section {
-                            ScrollView(.horizontal) {
-                                HStack(alignment: .top, spacing: 16) {
-                                    ForEach(pictures) { item in
-                                        PictureTile(item: item, open: { open(item) }, remove: { remove(item) })
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    ForEach(others) { item in
-                        Section {
-                            PartCard(item: item, open: { open(item) }, remove: { remove(item) })
-                        }
-                    }
-                    Section {} footer: {
-                        Text(verbatim: footer)
+                        .accessibilityElement(children: .combine)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .padding(.horizontal)
+                        Divider()
+                        report
+                            .padding()
                     }
                 }
+                .scrollDismissesKeyboard(.interactively)
                 .navigationTitle(Text(ReportsWords.newReport))
                 .navigationBarTitleDisplayMode(.inline)
                 .navigationDestination(for: Int.self) { PartScreen(composer: composer, id: $0) }
@@ -118,6 +97,37 @@
                         .accessibilityIdentifier("composer.send")
                     }
                 }
+            }
+        }
+
+        /// Under the line: what is written, and everything that goes with it.
+        private var report: some View {
+            VStack(alignment: .leading, spacing: 14) {
+                TextField(text: $composer.words, prompt: Text(ReportsWords.prompt), axis: .vertical) {
+                    Text(ReportsWords.prompt)
+                }
+                .lineLimit(3...)
+                .accessibilityIdentifier("composer.words")
+                if composer.hasNothing {
+                    Text(ReportsWords.nothingYet)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                if !pictures.isEmpty {
+                    ScrollView(.horizontal) {
+                        HStack(alignment: .top, spacing: 16) {
+                            ForEach(pictures) { item in
+                                PictureTile(item: item, open: { open(item) }, remove: { remove(item) })
+                            }
+                        }
+                    }
+                }
+                ForEach(others) { item in
+                    PartCard(item: item, open: { open(item) }, remove: { remove(item) })
+                }
+                Text(verbatim: footer)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
         }
 
@@ -145,181 +155,14 @@
         private func open(_ item: ReportAssembly.Item) {
             guard let made = item.state.made else { return }
             switch made.kind {
-            // shortcut: the preview names the report's own copy, a string of letters and digits, and not the part.
-            // The real thing hands the preview a copy under the part's title.
-            case .file, .recording: file = made.url
+            // Where no copy can be made, as on a full phone, the preview names the report's own.
+            case .file, .recording: file = (try? composer.assembly.titled(item.id)) ?? made.url
             case .picture, .text, .values: path.append(item.id)
             }
         }
 
         private func remove(_ item: ReportAssembly.Item) {
             composer.remove(item.id)
-        }
-    }
-
-    private struct RemoveButton: View {
-        let item: ReportAssembly.Item
-        let remove: @MainActor () -> Void
-
-        var body: some View {
-            Button(action: remove) {
-                Image(systemName: "xmark.circle.fill")
-                    .imageScale(.large)
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(.primary, .regularMaterial)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(Text(ReportsWords.remove(item.title)))
-            .accessibilityIdentifier("composer.part.\(item.id).remove")
-        }
-    }
-
-    private struct PictureTile: View {
-        let item: ReportAssembly.Item
-        let open: @MainActor () -> Void
-        let remove: @MainActor () -> Void
-
-        var body: some View {
-            VStack(alignment: .leading) {
-                Button(action: open) {
-                    Group {
-                        if let url = item.state.made?.url {
-                            LoadedPicture(url: url)
-                        }
-                    }
-                    .frame(width: 108, height: 234)
-                    .clipShape(.rect(cornerRadius: 9))
-                    .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(.separator) }
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(Text(ReportsWords.open(item.title)))
-                .accessibilityIdentifier("composer.part.\(item.id).open")
-                .overlay(alignment: .topTrailing) { RemoveButton(item: item, remove: remove) }
-                Text(verbatim: item.title)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 108, alignment: .leading)
-            }
-        }
-    }
-
-    private struct LoadedPicture: View {
-        let url: URL
-        @State private var image: UIImage?
-
-        var body: some View {
-            Group {
-                if let image {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFit()
-                } else {
-                    Image(systemName: "photo")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
-            .task {
-                image = await UIImage(contentsOfFile: url.path(percentEncoded: false))?.byPreparingForDisplay()
-            }
-        }
-    }
-
-    /// A part that isn't a picture: its name and size, what is in it, and the button that removes it.
-    private struct PartCard: View {
-        let item: ReportAssembly.Item
-        let open: @MainActor () -> Void
-        let remove: @MainActor () -> Void
-        /// The first lines of a part that is text or values.
-        @State private var text = ""
-
-        var body: some View {
-            VStack(alignment: .leading) {
-                HStack {
-                    VStack(alignment: .leading) {
-                        Text(verbatim: item.title)
-                            .font(.subheadline.bold())
-                        if let made = item.state.made {
-                            Text(Int64(made.size), format: .byteCount(style: .file))
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    Spacer()
-                    RemoveButton(item: item, remove: remove)
-                }
-                switch item.state {
-                case let .made(made):
-                    Button(action: open) {
-                        Group {
-                            if text.isEmpty {
-                                Text(ReportsWords.open)
-                            } else {
-                                Text(verbatim: text)
-                                    .font(.footnote)
-                                    .foregroundStyle(.primary)
-                                    .lineLimit(4)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityIdentifier("composer.part.\(item.id).open")
-                    .task { text = await (try? PartText.read(made, limit: 2000)) ?? "" }
-                case .failed:
-                    Text(ReportsWords.failed)
-                        .foregroundStyle(.red)
-                case .offered, .making:
-                    ProgressView()
-                }
-            }
-        }
-    }
-
-    /// One part, whole.
-    private struct PartScreen: View {
-        let composer: Composer
-        let id: Int
-
-        var body: some View {
-            if let item = composer.parts.first(where: { $0.id == id }), let made = item.state.made {
-                Group {
-                    if made.kind == .picture {
-                        LoadedPicture(url: made.url)
-                            .accessibilityElement()
-                            .accessibilityLabel(Text(verbatim: item.title))
-                            .accessibilityIdentifier("part.picture")
-                    } else {
-                        WholeText(made: made)
-                    }
-                }
-                .navigationTitle(Text(verbatim: item.title))
-                .navigationBarTitleDisplayMode(.inline)
-            }
-        }
-    }
-
-    private struct WholeText: View {
-        let made: ReportAssembly.Made
-        @State private var lines: [Substring] = []
-
-        var body: some View {
-            ScrollView {
-                // Line by line, and only those on the screen: a log can be very long.
-                LazyVStack(alignment: .leading) {
-                    ForEach(lines.indices, id: \.self) { index in
-                        Text(verbatim: lines[index].isEmpty ? " " : String(lines[index]))
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
-            }
-            .font(made.kind == .text ? .footnote.monospaced() : .body)
-            .textSelection(.enabled)
-            .task {
-                let text = await (try? PartText.read(made)) ?? ""
-                lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-            }
         }
     }
 
@@ -331,10 +174,7 @@
                 Text(ReportsWords.sending)
                     .font(.headline)
                 ProgressView()
-                HStack {
-                    Text(ReportsWords.to)
-                    Text(ReportsWords.share)
-                }
+                // "To" and where to come back with the first destination that is more than the share sheet.
                 Button(action: stop) {
                     Label {
                         Text(ReportsWords.stop)

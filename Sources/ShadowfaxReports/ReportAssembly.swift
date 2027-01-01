@@ -117,6 +117,7 @@ package final class ReportAssembly {
         guard let index = items.firstIndex(where: { $0.id == id }) else { return }
         if let made = items[index].state.made {
             try? FileManager.default.removeItem(at: made.url)
+            try? FileManager.default.removeItem(at: shown(id))
         }
         if items[index].isOffered {
             items[index].state = .offered
@@ -125,10 +126,41 @@ package final class ReportAssembly {
         }
     }
 
+    /// A copy of a made part under its title, for the system's preview, which names what it shows by the file's name.
+    /// It goes when the part is removed, and with the report. Nil for a part that isn't made.
+    package func titled(_ id: Item.ID) throws -> URL? {
+        guard let item = items.first(where: { $0.id == id }), let made = item.state.made else { return nil }
+        let directory = shown(id)
+        let name = Self.fileName(item.title, ending: made.url.pathExtension)
+        let copy = directory.appending(path: name, directoryHint: .notDirectory)
+        if !FileManager.default.fileExists(atPath: copy.path(percentEncoded: false)) {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: made.url, to: copy)
+        }
+        return copy
+    }
+
     /// Ends the report: everything that was made for it is deleted.
     package func discard() {
         items = []
         try? FileManager.default.removeItem(at: folder)
+    }
+
+    private func shown(_ id: Item.ID) -> URL {
+        folder.appending(path: "shown/\(id)", directoryHint: .isDirectory)
+    }
+
+    /// A title as the name of a file: nothing that parts folders, not hidden, and short enough for the disk.
+    private static func fileName(_ title: String, ending: String) -> String {
+        let plain = String(title.map { $0 == "/" || $0 == ":" || $0.isNewline ? "-" : $0 })
+        var name = String(plain.trimmingCharacters(in: .whitespaces).drop { $0 == "." })
+        while name.utf8.count > 200 {
+            name.removeLast()
+        }
+        if name.isEmpty {
+            name = "part"
+        }
+        return ending.isEmpty || name.lowercased().hasSuffix(".\(ending)") ? name : "\(name).\(ending)"
     }
 
     /// Whether the part is being made, and, with a run given, by that run.

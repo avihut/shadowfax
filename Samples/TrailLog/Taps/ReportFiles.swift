@@ -79,6 +79,19 @@ extension ReportTaps {
         return files
     }
 
+    /// The files the system's preview was handed, and whether each can be read.
+    func previewed() -> String {
+        let said = reportFolders().flatMap { folder in
+            let shown = folder.appending(path: "shown")
+            return (FileManager.default.subpaths(atPath: shown.path(percentEncoded: false)) ?? []).compactMap { path in
+                let file = shown.appending(path: path)
+                guard !file.hasDirectoryPath, let data = try? Data(contentsOf: file) else { return "\(path): unread" }
+                return "\(path): \(data.count) bytes, \(String(data: data, encoding: .utf8) ?? "not text")"
+            }
+        }
+        return said.isEmpty ? "no file was handed over" : said.joined(separator: "; ")
+    }
+
     /// The folders reports are made in, in whichever app's temporary folder.
     nonisolated func reportFolders() -> [URL] {
         let manager = FileManager.default

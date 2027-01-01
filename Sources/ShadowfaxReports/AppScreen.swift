@@ -33,7 +33,12 @@
             guard let scene else { return nil }
             let windows = windows(of: scene)
             guard !windows.isEmpty else { return nil }
-            let image = UIGraphicsImageRenderer(bounds: scene.screen.bounds).image { _ in
+            // No transparency and eight bits a colour: left to itself the renderer takes sixteen on a wide screen,
+            // twice the memory to fill while the menu waits.
+            let format = UIGraphicsImageRendererFormat(for: windows[0].traitCollection)
+            format.opaque = true
+            format.preferredRange = .standard
+            let image = UIGraphicsImageRenderer(bounds: scene.screen.bounds, format: format).image { _ in
                 for window in windows {
                     window.drawHierarchy(in: window.frame, afterScreenUpdates: false)
                 }

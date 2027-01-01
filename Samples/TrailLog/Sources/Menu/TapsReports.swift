@@ -58,7 +58,7 @@
 
         static func marked() -> URL {
             let file = FileManager.default.temporaryDirectory.appending(path: "trail-log-marked.csv")
-            try? Data("name\n".utf8).write(to: file)
+            try? Data("Kettlewick\n".utf8).write(to: file)
             let note = Array("trail-log-side-note".utf8)
             setxattr(file.path(percentEncoded: false), "com.apple.metadata:kMDItemWhereFroms", note, note.count, 0, 0)
             return file

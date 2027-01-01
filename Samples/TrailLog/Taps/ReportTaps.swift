@@ -101,19 +101,42 @@ final class ReportTaps: XCTestCase {
         element(app, "composer.cancel").tap()
         XCTAssertTrue(element(app, "composer.cancel").waitForNonExistence(timeout: 10))
         XCTAssertTrue(waitForNoReportFolders(), "nothing is left: \(reportFolders())")
+
+        // The same page right to left, to be looked at.
+        app.terminate()
+        let turned = launched(
+            "-TrailLogReport", "YES", "-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES",
+        )
+        turned.buttons["trips.report"].tap()
+        XCTAssertTrue(element(turned, "composer.part.2.open").waitForExistence(timeout: 20))
+        pause()
+        picture("composer-right-to-left")
+        element(turned, "composer.cancel").tap()
+        XCTAssertTrue(waitForNoReportFolders(), "nothing is left: \(reportFolders())")
     }
 
+    /// The preview is the system's and loads what it shows on its own time: its content is waited for, and what it
+    /// was handed is said before that, so that a run in which nothing shows still says which side failed.
     @MainActor
     func testAFileIsOpenedByTheSystemsPreview() {
         let app = launched("-TrailLogMarkedFile", "YES")
         openComposer(app)
 
         reveal(element(app, "composer.part.2.open"), in: app).tap()
-        let done = app.buttons.matching(NSPredicate(format: "label IN {'Done', 'Close'}")).firstMatch
-        XCTAssertTrue(done.waitForExistence(timeout: 20))
-        pause()
+        let close = app.buttons["QLOverlayDoneButtonAccessibilityIdentifier"]
+        XCTAssertTrue(close.waitForExistence(timeout: 20))
+        note("preview-file", previewed())
+        let content = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS 'Kettlewick' OR value CONTAINS 'Kettlewick'")).firstMatch
+        let isShown = content.waitForExistence(timeout: 60)
+        note("preview-tree", app.debugDescription)
         picture("composer-file-preview")
-        done.tap()
+        XCTAssertTrue(isShown, "the preview shows what the file holds: \(previewed())")
+        XCTAssertTrue(
+            app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS 'Marked file'")).firstMatch.exists,
+            "under the part's title",
+        )
+        close.tap()
 
         XCTAssertTrue(element(app, "composer.send").waitForExistence(timeout: 10))
     }
@@ -212,6 +235,8 @@ final class ReportTaps: XCTestCase {
                 let field = over == "keyboard" ? app.textFields["trips.field"] : app.secureTextFields["trips.secure"]
                 field.tap()
                 field.typeText("abc")
+                // Something is in the field, so that an empty one in the picture is iOS hiding it.
+                XCTAssertEqual((field.value as? String)?.count, 3, over)
             }
             picture("screen-\(over)")
             openComposer(app)
@@ -286,7 +311,9 @@ private extension ReportTaps {
         let sheet = app.otherElements["ActivityListView"]
         pause() // for the sheet to come to rest
         // It comes as a floating panel with no close button: a tap outside it closes it.
-        app.otherElements["PopoverDismissRegion"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+        // The composer's own sheet has such a region too, and the share sheet's, which came last, is the last.
+        let regions = app.otherElements.matching(identifier: "PopoverDismissRegion")
+        regions.element(boundBy: regions.count - 1).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 20))
     }
 

@@ -29,6 +29,7 @@ public struct ReportDraft: Sendable {
     }
 
     /// Offers named values. `make` runs when the reporter asks for them, and may throw.
+    /// The composer neither shows nor sends an offered part yet.
     ///
     /// `make` runs on the main actor. Slow work belongs in an `async` function that runs off it, such as a
     /// `@concurrent` one, which `make` awaits.
@@ -37,6 +38,7 @@ public struct ReportDraft: Sendable {
     }
 
     /// Offers text. `make` runs when the reporter asks for it, and may throw.
+    /// The composer neither shows nor sends an offered part yet.
     ///
     /// `make` runs on the main actor. Slow work belongs in an `async` function that runs off it, such as a
     /// `@concurrent` one, which `make` awaits.
@@ -45,6 +47,7 @@ public struct ReportDraft: Sendable {
     }
 
     /// Offers a file. `make` runs when the reporter asks for it, and may throw.
+    /// The composer neither shows nor sends an offered part yet.
     ///
     /// The package sends a copy of the file that `make` returns, and deletes only its own copy. A file that `make`
     /// writes for this is yours to delete.

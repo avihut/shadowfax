@@ -56,6 +56,10 @@ enum ReportsWords {
         LocalizedStringResource("This couldn’t be made, so it won’t be sent.", table: table)
     }
 
+    static func unreadable(_ title: String) -> LocalizedStringResource {
+        LocalizedStringResource("“\(title)” couldn’t be read.", table: table)
+    }
+
     static var nothingYet: LocalizedStringResource {
         LocalizedStringResource("There is nothing to send yet. Write a line.", table: table)
     }

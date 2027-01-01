@@ -19,7 +19,9 @@ import SwiftUI
 ///
 /// The picture is of the app's windows as they were when the menu was opened, and, with the app live behind a low
 /// menu, as they are when "Report an issue" is tapped. It is held in memory until a report is started or the menu
-/// closes. What iOS leaves out of such a picture, such as a video or a camera's view, has not been tried.
+/// closes. It has no keyboard, only the empty place for it: iOS draws the keyboard in a window the app can't reach.
+/// A password field is empty in it, and a colour outside sRGB comes out a little duller than on the screen. What it
+/// holds of a video or a camera's view has not been tried.
 public struct Reports: DebugExtension {
     let held: Held
 

@@ -54,6 +54,16 @@ private struct ListedPart: Encodable {
     let size: Int
 }
 
+/// A part's copy can't be read any more, so the report can't be packed with it. It is named by its title, which the
+/// reporter knows, and not by the file the package made for it.
+struct PartUnreadable: LocalizedError {
+    let title: String
+
+    var errorDescription: String? {
+        String(localized: ReportsWords.unreadable(title))
+    }
+}
+
 enum ReportArchive {
     struct Part: Sendable {
         let id: Int
@@ -98,7 +108,15 @@ enum ReportArchive {
             // The package's own name, never the app's or the reporter's: the title is in the list.
             let ending = part.made.url.pathExtension
             let file = "parts/\(part.id)-\(part.made.kind.rawValue)" + (ending.isEmpty ? "" : ".\(ending)")
-            try manager.copyItem(at: part.made.url, to: folder.appending(path: file))
+            do {
+                try manager.copyItem(at: part.made.url, to: folder.appending(path: file))
+            } catch {
+                // What isn't about this part, such as a full disk, is said in the system's words.
+                if manager.isReadableFile(atPath: part.made.url.path(percentEncoded: false)) {
+                    throw error
+                }
+                throw PartUnreadable(title: part.title)
+            }
             return ListedPart(title: part.title, kind: part.made.kind.rawValue, file: file, size: part.made.size)
         }
         let listing = Listing(

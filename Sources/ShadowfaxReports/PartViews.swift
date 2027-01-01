@@ -1,0 +1,187 @@
+#if canImport(UIKit)
+    import SwiftUI
+    import UIKit
+
+    private struct RemoveButton: View {
+        let item: ReportAssembly.Item
+        /// Over a picture it is white on a dark ground, which shows on a light picture and a busy one.
+        var isOnPicture = false
+        let remove: @MainActor () -> Void
+
+        var body: some View {
+            Button(action: remove) {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.title2)
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(
+                        isOnPicture ? .white : Color(.secondaryLabel),
+                        isOnPicture ? .black.opacity(0.6) : Color(.tertiarySystemFill),
+                    )
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
+            }
+            // Not a style that colours it with the app's tint.
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(ReportsWords.remove(item.title)))
+            .accessibilityIdentifier("composer.part.\(item.id).remove")
+        }
+    }
+
+    struct PictureTile: View {
+        let item: ReportAssembly.Item
+        let open: @MainActor () -> Void
+        let remove: @MainActor () -> Void
+
+        var body: some View {
+            VStack(alignment: .leading) {
+                Button(action: open) {
+                    Group {
+                        if let url = item.state.made?.url {
+                            LoadedPicture(url: url)
+                        }
+                    }
+                    .frame(width: 108, height: 234)
+                    .clipShape(.rect(cornerRadius: 9))
+                    .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(.separator) }
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text(ReportsWords.open(item.title)))
+                .accessibilityIdentifier("composer.part.\(item.id).open")
+                .overlay(alignment: .topTrailing) { RemoveButton(item: item, isOnPicture: true, remove: remove) }
+                Text(verbatim: item.title)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 108, alignment: .leading)
+            }
+        }
+    }
+
+    private struct LoadedPicture: View {
+        let url: URL
+        @State private var image: UIImage?
+
+        var body: some View {
+            Group {
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                } else {
+                    Image(systemName: "photo")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .task {
+                image = await UIImage(contentsOfFile: url.path(percentEncoded: false))?.byPreparingForDisplay()
+            }
+        }
+    }
+
+    /// A part that isn't a picture: its name and size, what is in it, and the button that removes it.
+    struct PartCard: View {
+        let item: ReportAssembly.Item
+        let open: @MainActor () -> Void
+        let remove: @MainActor () -> Void
+        /// The first lines of a part that is text or values.
+        @State private var text = ""
+
+        var body: some View {
+            VStack(alignment: .leading) {
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text(verbatim: item.title)
+                            .font(.subheadline.bold())
+                        if let made = item.state.made {
+                            Text(Int64(made.size), format: .byteCount(style: .file))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    RemoveButton(item: item, remove: remove)
+                }
+                switch item.state {
+                case let .made(made):
+                    Group {
+                        if text.isEmpty {
+                            Button(action: open) {
+                                Text(ReportsWords.open)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .buttonStyle(.borderless)
+                        } else {
+                            // What the part holds, to be read and not a link: plain, from the leading edge.
+                            Button(action: open) {
+                                Text(verbatim: text)
+                                    .font(.footnote)
+                                    .lineLimit(4)
+                                    .multilineTextAlignment(.leading)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .accessibilityIdentifier("composer.part.\(item.id).open")
+                    .task { text = await (try? PartText.read(made, limit: 2000)) ?? "" }
+                case .failed:
+                    Text(ReportsWords.failed)
+                        .foregroundStyle(.red)
+                case .offered, .making:
+                    ProgressView()
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 18))
+            .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(.separator) }
+        }
+    }
+
+    /// One part, whole.
+    struct PartScreen: View {
+        let composer: Composer
+        let id: Int
+
+        var body: some View {
+            if let item = composer.parts.first(where: { $0.id == id }), let made = item.state.made {
+                Group {
+                    if made.kind == .picture {
+                        LoadedPicture(url: made.url)
+                            .accessibilityElement()
+                            .accessibilityLabel(Text(verbatim: item.title))
+                            .accessibilityIdentifier("part.picture")
+                    } else {
+                        WholeText(made: made)
+                    }
+                }
+                .navigationTitle(Text(verbatim: item.title))
+                .navigationBarTitleDisplayMode(.inline)
+            }
+        }
+    }
+
+    private struct WholeText: View {
+        let made: ReportAssembly.Made
+        @State private var lines: [Substring] = []
+
+        var body: some View {
+            ScrollView {
+                // Line by line, and only those on the screen: a log can be very long.
+                LazyVStack(alignment: .leading) {
+                    ForEach(lines.indices, id: \.self) { index in
+                        Text(verbatim: lines[index].isEmpty ? " " : String(lines[index]))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+            }
+            .font(made.kind == .text ? .footnote.monospaced() : .body)
+            .textSelection(.enabled)
+            .task {
+                let text = await (try? PartText.read(made)) ?? ""
+                lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+            }
+        }
+    }
+#endif

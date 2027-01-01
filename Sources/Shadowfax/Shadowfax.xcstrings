@@ -1,6 +1,10 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "“%@” couldn’t be read." : {
+      "comment" : "Under “Not sent”, where a part of the report can't be read any more: its title.",
+      "extractionState" : "manual"
+    },
     "%lld parts, %@." : {
       "comment" : "Under the report: how many parts go, and their size.",
       "extractionState" : "manual"
