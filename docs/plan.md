@@ -246,6 +246,7 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.9: the tap jobs' false reds have a recorder (`tools/taps-record.sh`). In the job's `taps-<part>-<attempt>` artifact: `record.txt`, every 10 s the Mac's age, load and five busiest processes, and once Trail Log has been asked to end for 20 s, `sample.txt` of it and `spindump.txt` of the Mac; a sample slows the app a little.
 - V1.7: `GeometryProxy.bounds(of: .scrollView)` is nil inside a `List` (iOS 27.2, simulator), so a row can't ask for the list itself. The menu hands the list's frame down.
 - V1.7: a row on a pushed screen is asked by the menu's list below it, so on a screen whose bar is taller than the menu's, with a large title or a search field, a row under the extra height counts as read. What a pushed screen's bar is, the package doesn't see.
+- V1.7: that the sheet and the list report their places before the rows do was seen on iOS 27.3 in the simulator. Apple promises it nowhere, and the tap test of the flicked sheet holds it.
 
 ## Done
 

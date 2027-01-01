@@ -119,7 +119,9 @@ extension ParityTaps {
         letItFail()
 
         let bar = app.navigationBars["Debug"]
-        let top = bar.frame.minY, pull = 180.0
+        // Let go past the middle of its two heights, the sheet drops to the low one however slow a busy Mac makes the
+        // finger: let go short of it, it can spring back up. What is left of the way it still goes by itself.
+        let top = bar.frame.minY, pull = 280.0
         let finger = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
         finger.press(
             forDuration: 0.05,
@@ -128,8 +130,10 @@ extension ParityTaps {
             thenHoldForDuration: 0,
         )
         pause()
-        note("let-go", "the sheet was let go \(bar.frame.minY - top - pull) points above its low height")
+        let above = bar.frame.minY - top - pull
+        note("let-go", "the sheet was let go \(above) points above its low height")
         XCTAssertGreaterThan(bar.frame.minY, app.frame.height / 2, "the sheet is not at its low height")
+        XCTAssertGreaterThanOrEqual(above, 100, "the sheet was let go too low to drop far in one step")
         let row = element(app, "menu.failLater")
         XCTAssertLessThanOrEqual(row.frame.maxY, bar.frame.maxY, "the row came out from under the bar")
         picture("pulled-down")
