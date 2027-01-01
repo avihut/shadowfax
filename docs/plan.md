@@ -183,6 +183,7 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.7, `tools/device.sh:78` and `:79`: an ECID written in hex, an id cut over two lines, and the prefix with spaces or dashes for its dots would stay in `.build/device.log`, which isn't for sharing. No line of Xcode's is known to hold one.
 - V1.7, `tools/reasons.sh:75`: with Xcode 26.6 `mise run reasons` stops with "can't read" for `ShadowfaxReports.o`, so it can't be run there. It stops and doesn't pass, and the gate runs it with 27.3.
 - V1.7, `tools/device.sh:48`: when the second list fails with no name asked for, it ends with "found no connected iPhone: plug it in". Nothing is built, but that isn't the reason.
+- V1.12, `tools/taps.sh`: a folder of crash reports that can't be searched looks the same as one with no match.
 
 ## Found while building
 

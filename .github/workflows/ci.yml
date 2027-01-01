@@ -56,7 +56,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 60
     strategy:
-      fail-fast: false # one red half mustn't take the other's evidence with it
+      fail-fast: false # one red part mustn't take the others' evidence with it
       matrix:
         part: [1, 2, 3]
     steps:
