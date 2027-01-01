@@ -241,6 +241,18 @@
         }
       }
     },
+    "The file is gone." : {
+      "comment" : "Trail Log's Hebrew for this word of the package's.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקובץ כבר לא קיים."
+          }
+        }
+      }
+    },
     "The menu’s switches go off, and the app resets what is its own." : {
       "comment" : "Trail Log's Hebrew for this word of the package's.",
       "extractionState" : "manual",

@@ -72,6 +72,16 @@
     "Done" : {
 
     },
+    "File ready" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקובץ מוכן"
+          }
+        }
+      }
+    },
     "Flag each trip" : {
       "localizations" : {
         "he" : {
@@ -127,6 +137,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "מראה"
+          }
+        }
+      }
+    },
+    "Make a large file" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ליצור קובץ גדול"
           }
         }
       }
@@ -208,6 +228,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "שרת"
+          }
+        }
+      }
+    },
+    "Show a text field" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "להציג שדה טקסט"
           }
         }
       }
@@ -314,6 +344,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "יחידות"
+          }
+        }
+      }
+    },
+    "Writing the file" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקובץ נכתב"
           }
         }
       }

@@ -54,6 +54,11 @@
             Section("Sample trips") {
                 Button("Load them again") { store.loadSamples() }
                     .accessibilityIdentifier("tools.load")
+                ActionRow(
+                    "Make a large file", id: "tools.largeFile", running: "Writing the file", done: "File ready",
+                ) { progress in
+                    try await TripExport.writeLarge(megabytes: TapsSetup.largeFileMegabytes, progress: progress)
+                }
             }
         }
     }
@@ -61,6 +66,7 @@
     /// Both close the menu before the app's screens are made anew: one from a question, one from a sheet.
     private struct ScreenSection: View {
         @State private var isShowingSheet = false
+        @Bindable private var settings = TrailSettings.shared
 
         var body: some View {
             Section("Screens") {
@@ -74,6 +80,8 @@
                     .sheet(isPresented: $isShowingSheet) {
                         StartOverSheet()
                     }
+                Toggle("Show a text field", isOn: $settings.showsField)
+                    .accessibilityIdentifier("tools.textField")
             }
         }
     }

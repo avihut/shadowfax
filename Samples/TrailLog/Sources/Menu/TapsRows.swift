@@ -34,6 +34,9 @@
                 Button("Turn dark") { TapsScheme.shared.isDark = true }
                     .accessibilityIdentifier("menu.turnDark")
             }
+            if TapsSetup.hasMends {
+                TapsMendRows()
+            }
         }
     }
 
