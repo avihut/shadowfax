@@ -38,7 +38,7 @@
                     }
                 }
             }
-            .sheet(heights: TapsSetup.namesLarge ? [.large] : [])) // none, unless a tap test asks
+            .sheet(heights: TapsSetup.heights)) // none, unless a tap test asks
         }
 
         func body(content: Content) -> some View {

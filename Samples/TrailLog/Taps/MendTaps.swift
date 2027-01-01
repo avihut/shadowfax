@@ -90,6 +90,23 @@ extension ParityTaps {
         }
     }
 
+    /// A low menu has the same bar, further down the screen.
+    func testAnEndingOnALowMenuIsSaidOnlyFromUnderItsBar() {
+        for isUnder in [false, true] {
+            let app = launched("-TrailLogSlow", "YES", "-TrailLogFailWhenTold", "YES", "-TrailLogNamesLow", "YES")
+            openByShake(app)
+            app.buttons["menu.failLater"].tap()
+            if isUnder {
+                slideUnderTheBar(app, "menu.failLater", "Debug", from: 0.85)
+            }
+            letItFail()
+            picture("ended-low-\(isUnder ? "under the bar" : "in sight")")
+            closeMenu(app, "low")
+
+            expectSaid(app, "menu.failLater", isUnder, "on a low menu")
+        }
+    }
+
     /// Has the action that waits for the test's word fail, and waits until it has.
     private func letItFail() {
         let failed = XCTDarwinNotificationExpectation(notificationName: "TrailLog.failed")
@@ -116,8 +133,11 @@ extension ParityTaps {
         }
     }
 
-    /// Drags the list until the row lies wholly under the see-through bar titled `title`.
-    private func slideUnderTheBar(_ app: XCUIApplication, _ identifier: String, _ title: String) {
+    /// Drags the list until the row lies wholly under the see-through bar titled `title`. The drags start `from` that
+    /// far down the screen, inside a low menu too.
+    private func slideUnderTheBar(
+        _ app: XCUIApplication, _ identifier: String, _ title: String, from start: Double = 0.6,
+    ) {
         let row = element(app, identifier), bar = app.navigationBars[title].frame, height = app.frame.height
         // Each drag goes by what is left: the bar is not much taller than the row. Its first points move nothing.
         for _ in 1 ... 8 {
@@ -125,7 +145,7 @@ extension ParityTaps {
             if left <= 0 {
                 break
             }
-            drag(app, from: 0.6, to: 0.6 - min(left + 24, 200) / height)
+            drag(app, from: start, to: start - min(left + 24, 100) / height)
         }
         XCTAssertTrue(row.exists, "the row went past the bar")
         XCTAssertLessThanOrEqual(row.frame.maxY, bar.maxY, "the row is not wholly under the bar")
