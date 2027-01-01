@@ -29,9 +29,8 @@ import SwiftUI
 /// the next opening.
 ///
 /// When an action ends and the menu is closed, a long action says its ending over the app, and a plain one only a
-/// failure. The same is said when the menu closes, of an ending that came while its row was out of sight: scrolled
-/// away, more than half under the menu's title bar, or under a pushed screen. Scrolled back into sight before the
-/// menu closes, the row has said it. A row under a sheet or a question counts as in sight. An action that ends in
+/// failure. The same is said when the menu closes, of an ending that came while its row was scrolled away or under a
+/// pushed screen; a row under a sheet or a question counts as on the screen. An action that ends in
 /// ``Shadowfax/close(then:)`` leaves nothing on its row, unless it failed or ended in a file. When the app was ended
 /// while an action ran, its row says so the next time the menu opens.
 ///
@@ -74,6 +73,10 @@ public struct ActionRow: View {
     @Environment(\.actionRuns) private var menuRuns
     @State private var asked: Question?
     @State private var isAsking = false
+    /// How many of the row's views are on the screen. It is counted, since when the row changes what it shows, the
+    /// new view may be said to appear before the old one is said to have gone.
+    @State private var onScreen = 0
+
     /// Makes the row of an action that is short, or that can't be stopped.
     ///
     /// - Parameters:
@@ -192,8 +195,17 @@ public struct ActionRow: View {
                 troubleRow(title, Text(Words.interrupted))
             }
         }
-        // Each view the row can show has its own: a new one says for itself whether it is in sight.
-        .modifier(WhenRead(endings: run.endings) { runs.showed(run) })
+        .onAppear {
+            onScreen += 1
+            runs.showed(run)
+        }
+        .onDisappear { onScreen -= 1 }
+        // An ending of a run that was over at once leaves what the row shows as it was: no view appears for it.
+        .onChange(of: run.endings) {
+            if onScreen > 0 {
+                runs.showed(run)
+            }
+        }
         .confirmationDialog(
             Text(asked?.title ?? title),
             isPresented: $isAsking,
