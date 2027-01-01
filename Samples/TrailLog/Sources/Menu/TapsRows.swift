@@ -7,6 +7,17 @@
 
     /// An extension of the app's own. Without one of its launch arguments it shows nothing.
     struct TapsRows: DebugExtension {
+        /// A file too large to pack at once, which takes no room on the disk, and one that carries a note the
+        /// system keeps beside a file, which must not travel with it.
+        func collect(into report: inout ReportDraft) {
+            if TapsSetup.hasLargePart {
+                report.add("Large file", TapsFiles.sparse(gigabytes: 3))
+            }
+            if TapsSetup.hasMarkedFile {
+                report.add("Marked file", TapsFiles.marked())
+            }
+        }
+
         var rows: some View {
             if TapsSetup.hasData {
                 TapsDataRow()
@@ -29,6 +40,14 @@
             }
             if TapsSetup.readsPasteboard {
                 TapsPasteRow()
+            }
+            if TapsSetup.canPaint {
+                Button("Paint the app") { TapsPaint.shared.isOn = true }
+                    .accessibilityIdentifier("menu.paint")
+            }
+            if TapsSetup.timesOpening {
+                LabeledContent("Reports at the opening", value: TapsStopwatch.said)
+                    .accessibilityIdentifier("menu.stopwatch")
             }
             if TapsSetup.canTurnDark {
                 Button("Turn dark") { TapsScheme.shared.isDark = true }
