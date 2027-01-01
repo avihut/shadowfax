@@ -64,7 +64,7 @@
                 awake = UIApplication.shared.isIdleTimerDisabled ? "yes" : "no"
             }
             .accessibilityIdentifier("menu.awake")
-            ActionRow("Fail in a while", id: "menu.failLater", failed: "Couldn’t send") {
+            ActionRow("Fail in a while", id: "menu.failLater", running: "Waiting to fail", failed: "Couldn’t send") {
                 try await Self.untilItFails()
                 throw Refused()
             }
@@ -99,7 +99,10 @@
     private struct TapsMoreActions: View {
         var body: some View {
             List {
-                ActionRow("Fail on this screen", id: "screen.failLater", failed: "Couldn’t send") {
+                ActionRow(
+                    "Fail on this screen", id: "screen.failLater",
+                    running: "Waiting to fail", failed: "Couldn’t send",
+                ) {
                     try await TapsSlowRows.untilItFails()
                     throw Refused()
                 }

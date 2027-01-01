@@ -54,7 +54,7 @@ extension ParityTaps {
         for way in ways {
             let app = launched("-TrailLogSlow", "YES", "-TrailLogFailWhenTold", "YES")
             openByShake(app)
-            app.buttons["menu.failLater"].tap()
+            pressToFail(app, "menu.failLater")
             putAway(app, way)
             letItFail()
             if way == "under the bar and back" {
@@ -75,7 +75,7 @@ extension ParityTaps {
             app.buttons["menu.moreActions"].tap()
             XCTAssertTrue(app.navigationBars["More actions"].waitForExistence(timeout: 5))
             pause()
-            app.buttons["screen.failLater"].tap()
+            pressToFail(app, "screen.failLater")
             if isUnder {
                 slideUnderTheBar(app, "screen.failLater", "More actions")
             }
@@ -95,7 +95,7 @@ extension ParityTaps {
         for isUnder in [false, true] {
             let app = launched("-TrailLogSlow", "YES", "-TrailLogFailWhenTold", "YES", "-TrailLogNamesLow", "YES")
             openByShake(app)
-            app.buttons["menu.failLater"].tap()
+            pressToFail(app, "menu.failLater")
             if isUnder {
                 slideUnderTheBar(app, "menu.failLater", "Debug", from: 0.85)
             }
@@ -105,6 +105,40 @@ extension ParityTaps {
 
             expectSaid(app, "menu.failLater", isUnder, "on a low menu")
         }
+    }
+
+    /// Pulled down to the low height, the sheet takes the row and the list with it: the row is under the bar all
+    /// along, so the ending is said.
+    func testAnEndingUnderTheBarIsSaidWhenTheSheetIsPulledDown() {
+        let app = launched("-TrailLogSlow", "YES", "-TrailLogFailWhenTold", "YES", "-TrailLogNamesLow", "YES")
+        openByShake(app)
+        pullUp(app, "Debug")
+        pressToFail(app, "menu.failLater")
+        slideUnderTheBar(app, "menu.failLater", "Debug")
+        letItFail()
+
+        let bar = app.navigationBars["Debug"]
+        bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).press(
+            forDuration: 0.1,
+            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65)),
+            withVelocity: .slow,
+            thenHoldForDuration: 0.3,
+        )
+        pause()
+        XCTAssertGreaterThan(bar.frame.minY, app.frame.height / 2, "the sheet is not at its low height")
+        let row = element(app, "menu.failLater")
+        XCTAssertLessThanOrEqual(row.frame.maxY, bar.frame.maxY, "the row came out from under the bar")
+        picture("pulled-down")
+        closeMenu(app, "low")
+
+        expectSaid(app, "menu.failLater", true, "pulled down under the bar")
+    }
+
+    /// Presses a row whose action waits for the test's word, and waits until the row says that it runs: the action
+    /// listens from then on, so the word isn't lost.
+    private func pressToFail(_ app: XCUIApplication, _ identifier: String) {
+        app.buttons[identifier].tap()
+        XCTAssertTrue(says(element(app, identifier), "Waiting to fail"), "the row does not say that it runs")
     }
 
     /// Has the action that waits for the test's word fail, and waits until it has.
@@ -169,18 +203,21 @@ extension ParityTaps {
     }
 
     private func closeMenu(_ app: XCUIApplication, _ way: String) {
-        if way == "under a pushed screen" {
-            // There is no close button on the screen: the sheet is pulled down and away.
-            app.navigationBars["Trip totals"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
-                .press(
-                    forDuration: 0.1,
-                    thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)),
-                )
-            XCTAssertTrue(app.navigationBars["Trip totals"].waitForNonExistence(timeout: 10))
-        } else {
+        switch way {
+        // There is no close button on a pushed screen: the sheet is pulled down and away.
+        case "under a pushed screen": pullAway(app, "Trip totals")
+        // And once with the row under the bar, so that both ends of a closing are tried.
+        case "under the bar": pullAway(app, "Debug")
+        default:
             app.buttons["menu.close"].tap()
             XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
         }
+    }
+
+    private func pullAway(_ app: XCUIApplication, _ title: String) {
+        app.navigationBars[title].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+        XCTAssertTrue(app.navigationBars[title].waitForNonExistence(timeout: 10))
     }
 
     private func expectSaid(_ app: XCUIApplication, _ identifier: String, _ isSaid: Bool, _ way: String) {
