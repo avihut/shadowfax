@@ -9,11 +9,6 @@ merge:
   ff: only
   source_worktree: clean
 
-# A new worktree gets the ignored signing config from the one it branches from. While there is no such file,
-# daft skips the entry.
-copy:
-  - Config/Local.xcconfig
-
 hooks:
   worktree-post-create:
     piped: true
