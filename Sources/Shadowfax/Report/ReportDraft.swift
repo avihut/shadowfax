@@ -20,6 +20,16 @@ public struct ReportDraft: Sendable {
         attach(title, .text(text))
     }
 
+    /// Puts in the report text that takes a while to make. It is in the report from the start, as what ``add(_:_:)``
+    /// puts there is, and `make` runs right after the report is collected. The composer shows the part as being made
+    /// until then, and a part that `make` throws for says that it couldn't be made.
+    ///
+    /// `make` runs on the main actor. Slow work belongs in an `async` function that runs off it, such as a
+    /// `@concurrent` one, which `make` awaits.
+    public mutating func add(_ title: String, _ make: @escaping @MainActor () async throws -> String) {
+        parts.append(ReportPart(title: title, isOffered: false) { try await .text(make()) })
+    }
+
     /// Puts a file in the report: a picture, a recording or any other, told apart by the file name's extension.
     ///
     /// The package copies the file right after the report is collected, and sends the copy, so leave the file in
@@ -29,6 +39,7 @@ public struct ReportDraft: Sendable {
     }
 
     /// Offers named values. `make` runs when the reporter asks for them, and may throw.
+    /// The composer neither shows nor sends an offered part yet.
     ///
     /// `make` runs on the main actor. Slow work belongs in an `async` function that runs off it, such as a
     /// `@concurrent` one, which `make` awaits.
@@ -37,6 +48,7 @@ public struct ReportDraft: Sendable {
     }
 
     /// Offers text. `make` runs when the reporter asks for it, and may throw.
+    /// The composer neither shows nor sends an offered part yet.
     ///
     /// `make` runs on the main actor. Slow work belongs in an `async` function that runs off it, such as a
     /// `@concurrent` one, which `make` awaits.
@@ -45,6 +57,7 @@ public struct ReportDraft: Sendable {
     }
 
     /// Offers a file. `make` runs when the reporter asks for it, and may throw.
+    /// The composer neither shows nor sends an offered part yet.
     ///
     /// The package sends a copy of the file that `make` returns, and deletes only its own copy. A file that `make`
     /// writes for this is yours to delete.

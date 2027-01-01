@@ -12,7 +12,7 @@ Your rows are SwiftUI views, so most of them move as they are. This page says wh
 | A shake that stays quiet on one screen | `Shake(unless: { TripMap.isOnScreen })`. Not for a screen that is itself a sheet or a cover | Listed |
 | A launch argument that opens it, for UI tests | `LaunchArgument("-showDebugMenu")`, with your argument's name (with none it is `-openDebugMenu`). Launch with `-showDebugMenu YES`: iOS reads arguments in pairs, so a bare name takes the next one for its own. Add the `YES` if you launched without it | Listed |
 | "Reset everything" | `ResetEverything { … }`. It asks first, in [words you can replace](keeping-it-out.md#words-of-your-own), and puts back every `KeptSwitch`. Your own keys and closing the menu are for your steps | Listed |
-| Version, build and device, with a copy button | `BuildInfo()`, from `ShadowfaxDiagnostics`. It copies version, build, iPhone model and iOS, a line each, then your own, as in `BuildInfo { ["Branch: main"] }` | Listed |
+| Version, build and device, with a copy button | `BuildInfo()`, from `ShadowfaxDiagnostics`. It copies version, build, kind of install, iPhone model, iOS, language and text size, a line each, then your own, as in `BuildInfo { ["Branch: main"] }`. A report holds the same lines | Listed |
 | Slow animations | `SlowAnimations()`, from `ShadowfaxDiagnostics` | Listed |
 | The menu's list, its sections and screens | Your sections and `NavigationLink`s | In `Rows { … }` |
 | A toggle, a picker, a stepper, a text field | The same SwiftUI view | In `Rows { … }` |
@@ -153,9 +153,9 @@ Your store build does not have the package, so every line that names something o
 
 **The menu**
 
-- With no heights given, a menu of four rows or fewer comes up at half the screen and can be dragged to full. A longer one comes up full, and so does every menu at an accessibility text size.
+- With no heights given, a menu of four rows or fewer comes up at half the screen and can be dragged to full. A longer one comes up full, and so does every menu at an accessibility text size. “Report an issue”, which `Reports()` of `ShadowfaxReports` adds, is a row too: a menu of four rows then comes up full, unless your app names its heights.
 - The sheet has its own close button, so a "Done" button of yours is not moved.
 - The keyboard does not come back after it closes.
 - A shake while a text field is in use also brings up the system's "Undo Typing" question.
 - With several windows, as on an iPad, it opens in the one that was attached or updated last, not the one in front.
-- Your UI tests find the package’s own controls by these identifiers: `menu.close`; for an `ActionRow` with the id `menu.export`, that id, and it with `.confirm`, `.stop`, `.progress`, `.share` or `.retry` after it; over the app, `menu.export.alert.ok` and `menu.export.alert.share`; `<id>.value` for the value a `SliderRow` shows; `menu.slowAnimations`; of `BuildInfo`, `menu.build.version`, `.number`, `.model` and `.system` for its four values, and `menu.build.copy`; `menu.reset` and `menu.reset.confirm` for the row of `ResetEverything`; and `menu.copy` for the item a long press on a `.copies(_:)` row offers.
+- Your UI tests find the package’s own controls by these identifiers: `menu.close`; for an `ActionRow` with the id `menu.export`, that id, and it with `.confirm`, `.stop`, `.progress`, `.share` or `.retry` after it; over the app, `menu.export.alert.ok` and `menu.export.alert.share`; `<id>.value` for the value a `SliderRow` shows; `menu.slowAnimations`; of `BuildInfo`, `menu.build.version`, `.number`, `.installed`, `.model`, `.system`, `.language` and `.textSize` for its seven values, and `menu.build.copy`; `menu.reset` and `menu.reset.confirm` for the row of `ResetEverything`; and `menu.copy` for the item a long press on a `.copies(_:)` row offers.

@@ -4,22 +4,46 @@ import Foundation
     import MarketplaceKit
 #endif
 
-/// How this copy of the app came to be on the phone, as far as the second lock can tell. What proves each way of
-/// telling is in docs/second-lock.md.
-enum InstallKind: CaseIterable {
+/// How this copy of the app came to be on the phone, as far as the second lock can tell.
+///
+/// ```swift
+/// switch InstallKind.current {
+/// case .testFlight?: "a tester's"
+/// default: "something else"
+/// }
+/// ```
+///
+/// Apple adds kinds, so more cases may come: a `switch` over this wants a `default`.
+public enum InstallKind: Sendable {
     /// Runs in the simulator, which no store build does.
     case simulator
     /// Carries a provisioning profile that lists devices or is for all of an organisation's: an install from Xcode,
     /// ad hoc or enterprise. A store profile does neither.
     case provisioned
+    /// Installed by TestFlight: a tester's copy.
     case testFlight
+    /// Installed from the App Store: a customer's copy.
     case appStore
+    /// Installed from a marketplace other than Apple's.
     case marketplace
+    /// Installed from a developer's website, where the system allows that.
     case web
     /// What the system calls an enterprise or education program's.
     case other
     /// A kind Apple added after this was written. It stays shut until somebody has looked at it.
     case newer
+
+    /// How this copy got here, as far as it can be told without asking: the simulator and a profile for testing say
+    /// so themselves, and the system's answer is the one the second lock was given. Nil where neither says: before
+    /// that answer, and in a menu made with `startsForCustomers: true`, which never asks.
+    ///
+    /// What proves each way of telling is in `docs/second-lock.md`.
+    @MainActor public static var current: InstallKind? {
+        atOnce(in: .main) ?? heard
+    }
+
+    /// The system's answer to the second lock, once it has one.
+    @MainActor static var heard: InstallKind?
 
     /// The one place that says in which installs the package starts.
     var mayStart: Bool {

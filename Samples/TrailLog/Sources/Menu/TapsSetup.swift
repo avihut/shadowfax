@@ -18,7 +18,7 @@
     /// row that reads each window's speed, and `-TrailLogStalls YES` keeps the longest the main thread stands still
     /// while something is scrolled, and offers the long menu's rows in a plain list of the app's own to compare.
     /// `-TrailLogFlatSlider YES` adds a slider with a range of no length, and `-TrailLogGlide YES` a square that
-    /// crosses the trips by an animation of the app's own. `TapsMends.swift` holds two more.
+    /// crosses the trips by an animation of the app's own. `TapsMends.swift` and `TapsReports.swift` hold more.
     struct TapsSetup: ViewModifier {
         static var hasNoShake: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogNoShake")
@@ -109,6 +109,7 @@
                 .redacted(reason: Self.isDisabled ? .placeholder : [])
                 // The app's own light or dark, which `menu.turnDark` changes while the menu is up.
                 .preferredColorScheme(TapsScheme.shared.isDark ? .dark : nil)
+                .tapsForReports()
                 .overlay(alignment: .bottomLeading) { corner }
                 .onAppear {
                     TapsModal.listen()
@@ -133,9 +134,7 @@
                 .alert("An alert", isPresented: $isAlert) {
                     Button("OK") {}
                 }
-                .sheet(isPresented: $isPlain) {
-                    plain
-                }
+                .sheet(isPresented: $isPlain) { plain }
         }
 
         /// The long menu's rows with nothing of the menu around them.
@@ -175,6 +174,7 @@
                     .padding()
                     .accessibilityIdentifier("trips.field")
             }
+            TapsSecureField()
             if Self.countsLeftovers {
                 Button("Left: \(left)") { left = TapsLeftovers.count }
                     .buttonStyle(.glass)

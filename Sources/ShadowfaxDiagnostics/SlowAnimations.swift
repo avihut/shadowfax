@@ -21,6 +21,8 @@ import SwiftUI
 /// is drawn frame by frame is to be expected to keep its speed too, which was not measured. No test times a sheet or a
 /// push: the tap tests read the speed that was set.
 ///
+/// A report says whether it is on.
+///
 /// In a customer's install nothing is read and nothing is slowed, whatever was left on.
 public struct SlowAnimations: DebugExtension {
     private let slow = KeptSwitch("shadowfax.slowAnimations")
@@ -33,6 +35,14 @@ public struct SlowAnimations: DebugExtension {
         #if canImport(UIKit)
             follow(slow, with: .shared)
         #endif
+    }
+
+    /// Whether the switch is on.
+    public func collect(into report: inout ReportDraft) {
+        report.add(
+            String(localized: DiagnosticsWords.slowAnimations),
+            String(localized: slow.isOn ? DiagnosticsWords.on : DiagnosticsWords.off),
+        )
     }
 
     /// The switch.

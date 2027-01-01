@@ -1,12 +1,72 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "“%@” couldn’t be read." : {
+      "comment" : "Under “Not sent”, where a part of the report can't be read any more: its title.",
+      "extractionState" : "manual"
+    },
+    "%lld lines since %@, none of this kind." : {
+      "comment" : "Under “No lines here”: how many lines there are, and since when.",
+      "extractionState" : "manual"
+    },
+    "%lld lines since %@, none with this word." : {
+      "comment" : "Under “Nothing matches”: how many lines there are, and since when.",
+      "extractionState" : "manual"
+    },
+    "%lld parts, %@." : {
+      "comment" : "Under the report: how many parts go, and their size.",
+      "extractionState" : "manual"
+    },
+    "1 line since %@, and not of this kind." : {
+      "comment" : "Under “No lines here”, where there is one line: since when.",
+      "extractionState" : "manual"
+    },
+    "1 line since %@, and not with this word." : {
+      "comment" : "Under “Nothing matches”, where there is one line: since when.",
+      "extractionState" : "manual"
+    },
+    "1 part, %@." : {
+      "comment" : "Under the report, where one part goes: its size.",
+      "extractionState" : "manual"
+    },
+    "A picture of this screen, and what you add" : {
+      "comment" : "The smaller line of the menu's row that opens the composer.",
+      "extractionState" : "manual"
+    },
+    "All" : {
+      "comment" : "The log screen's first filter: every line.",
+      "extractionState" : "manual"
+    },
+    "An organisation’s program" : {
+      "comment" : "Installed from: an enterprise or education program.",
+      "extractionState" : "manual"
+    },
+    "Another marketplace" : {
+      "comment" : "Installed from: a marketplace other than the App Store.",
+      "extractionState" : "manual"
+    },
+    "App Store" : {
+      "comment" : "Installed from: the App Store.",
+      "extractionState" : "manual"
+    },
+    "As captured" : {
+      "comment" : "The picture of the screen as the composer took it.",
+      "extractionState" : "manual"
+    },
+    "Back to the report" : {
+      "comment" : "Under “Not sent”, the button that goes back to the composer.",
+      "extractionState" : "manual"
+    },
     "Build" : {
       "comment" : "The app's build number, beside its value.",
       "extractionState" : "manual"
     },
     "Build and device" : {
       "comment" : "The heading over the version, build, model and iOS.",
+      "extractionState" : "manual"
+    },
+    "Clear search" : {
+      "comment" : "Read by VoiceOver for the button that empties the log's search field.",
       "extractionState" : "manual"
     },
     "Copied" : {
@@ -25,12 +85,68 @@
       "comment" : "The menu's title, when the app gives none.",
       "extractionState" : "manual"
     },
+    "Debug (log level)" : {
+      "comment" : "A log line's level.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Debug"
+          }
+        }
+      }
+    },
+    "Details" : {
+      "comment" : "The part that holds the text the app's code attached to a report.",
+      "extractionState" : "manual"
+    },
     "Done" : {
-      "comment" : "Read by VoiceOver for the checkmark of an action that finished.",
+      "comment" : "Read by VoiceOver for the checkmark of an action that finished. Also the button under “Report sent”.",
+      "extractionState" : "manual"
+    },
+    "Error" : {
+      "comment" : "A log line's level.",
+      "extractionState" : "manual"
+    },
+    "Errors" : {
+      "comment" : "The log screen's second filter: errors and faults.",
+      "extractionState" : "manual"
+    },
+    "Fault" : {
+      "comment" : "A log line's level.",
+      "extractionState" : "manual"
+    },
+    "Info" : {
+      "comment" : "A log line's level.",
+      "extractionState" : "manual"
+    },
+    "Installed from" : {
+      "comment" : "How the app was installed, beside its value.",
       "extractionState" : "manual"
     },
     "iOS" : {
       "comment" : "The iOS version, beside its value.",
+      "extractionState" : "manual"
+    },
+    "It went through the share sheet." : {
+      "comment" : "Under “Report sent”.",
+      "extractionState" : "manual"
+    },
+    "Language" : {
+      "comment" : "The app's language, beside its value.",
+      "extractionState" : "manual"
+    },
+    "left to right" : {
+      "comment" : "After the language's name.",
+      "extractionState" : "manual"
+    },
+    "Log" : {
+      "comment" : "The title of the report's part that holds the log.",
+      "extractionState" : "manual"
+    },
+    "Logs" : {
+      "comment" : "The menu's row that opens the log, and the log screen's title.",
       "extractionState" : "manual"
     },
     "Missing" : {
@@ -41,12 +157,76 @@
       "comment" : "The iPhone's model identifier, beside its value.",
       "extractionState" : "manual"
     },
+    "New report" : {
+      "comment" : "The composer's title.",
+      "extractionState" : "manual"
+    },
+    "No lines here" : {
+      "comment" : "The log screen's heading where a filter leaves no line.",
+      "extractionState" : "manual"
+    },
+    "No lines yet" : {
+      "comment" : "The log screen's heading where there is no line at all.",
+      "extractionState" : "manual"
+    },
     "No rows yet" : {
       "comment" : "Heading of a menu that holds nothing.",
       "extractionState" : "manual"
     },
+    "Not sent" : {
+      "comment" : "The heading where the report couldn't be handed over.",
+      "extractionState" : "manual"
+    },
+    "Nothing leaves this phone until you tap Send." : {
+      "comment" : "Under the report.",
+      "extractionState" : "manual"
+    },
+    "Nothing matches “%@”" : {
+      "comment" : "The log screen's heading where the search finds nothing: the searched text.",
+      "extractionState" : "manual"
+    },
+    "Nothing was sent, and the report is still here." : {
+      "comment" : "Under “Not sent”.",
+      "extractionState" : "manual"
+    },
+    "Notice" : {
+      "comment" : "A log line's level.",
+      "extractionState" : "manual"
+    },
+    "Off" : {
+      "comment" : "In a report, under “Slow animations”.",
+      "extractionState" : "manual"
+    },
     "OK" : {
       "comment" : "Puts away what was said about an action that ended with the menu closed.",
+      "extractionState" : "manual"
+    },
+    "On" : {
+      "comment" : "In a report, under “Slow animations”.",
+      "extractionState" : "manual"
+    },
+    "Open" : {
+      "comment" : "On a part with no text to show, the button that opens it.",
+      "extractionState" : "manual"
+    },
+    "Open %@" : {
+      "comment" : "Read by VoiceOver for a picture: opens it.",
+      "extractionState" : "manual"
+    },
+    "Reading the log" : {
+      "comment" : "On the log screen while the lines are being read.",
+      "extractionState" : "manual"
+    },
+    "Remove %@" : {
+      "comment" : "Read by VoiceOver for the button that removes a part.",
+      "extractionState" : "manual"
+    },
+    "Report an issue" : {
+      "comment" : "The menu's row that opens the composer.",
+      "extractionState" : "manual"
+    },
+    "Report sent" : {
+      "comment" : "The heading once the report has been shared.",
       "extractionState" : "manual"
     },
     "Reset" : {
@@ -61,12 +241,36 @@
       "comment" : "What the reset row asks first.",
       "extractionState" : "manual"
     },
+    "right to left" : {
+      "comment" : "After the language's name.",
+      "extractionState" : "manual"
+    },
+    "Search" : {
+      "comment" : "The log screen's search field, while it is empty.",
+      "extractionState" : "manual"
+    },
+    "Send" : {
+      "comment" : "The composer's button.",
+      "extractionState" : "manual"
+    },
+    "Sending" : {
+      "comment" : "The heading while the report is packed and handed over.",
+      "extractionState" : "manual"
+    },
     "Share" : {
-      "comment" : "The button that shares the file an action made.",
+      "comment" : "The button that shares the file an action made. Also where a report goes: the share sheet.",
+      "extractionState" : "manual"
+    },
+    "Share the log" : {
+      "comment" : "Read by VoiceOver for the log screen's share button.",
       "extractionState" : "manual"
     },
     "Sheets and pushes, at a fifth of their speed" : {
       "comment" : "Under the slow animations switch: what it slows.",
+      "extractionState" : "manual"
+    },
+    "Simulator" : {
+      "comment" : "Installed from: the iOS simulator.",
       "extractionState" : "manual"
     },
     "Slow animations" : {
@@ -74,31 +278,91 @@
       "extractionState" : "manual"
     },
     "Stop" : {
-      "comment" : "The button that stops a running action.",
+      "comment" : "The button that stops a running action. Also the button that ends a sending.",
+      "extractionState" : "manual"
+    },
+    "TestFlight" : {
+      "comment" : "Installed from: TestFlight.",
+      "extractionState" : "manual"
+    },
+    "Text size" : {
+      "comment" : "The phone's text size, beside its value.",
       "extractionState" : "manual"
     },
     "The app closed while this was running." : {
       "comment" : "On an action's row, when the app was ended in the middle of it.",
       "extractionState" : "manual"
     },
+    "The app has written nothing to its log since this launch." : {
+      "comment" : "Under “No lines yet”, and in a report's log where there is no line.",
+      "extractionState" : "manual"
+    },
+    "The app’s own rules left out every line." : {
+      "comment" : "Under “No lines yet”, and in a report's log: lines were written, and the app's rule left none.",
+      "extractionState" : "manual"
+    },
     "The file is gone." : {
       "comment" : "On an action's row, when Share found that the file the action made is no longer there.",
+      "extractionState" : "manual"
+    },
+    "The iPhone model (%@), iOS %@ and the date go with it." : {
+      "comment" : "Under the report: what goes outside any part.",
+      "extractionState" : "manual"
+    },
+    "The last %lld lines, since %@" : {
+      "comment" : "How far back the log goes: how many lines, and since what time.",
+      "extractionState" : "manual"
+    },
+    "The last line, since %@" : {
+      "comment" : "How far back the log goes, where it is one line.",
+      "extractionState" : "manual"
+    },
+    "The log couldn’t be read" : {
+      "comment" : "On the log screen, over the system's words for why.",
       "extractionState" : "manual"
     },
     "The menu’s switches go off, and the app resets what is its own." : {
       "comment" : "Under the question of the reset row.",
       "extractionState" : "manual"
     },
+    "The web" : {
+      "comment" : "Installed from: a website.",
+      "extractionState" : "manual"
+    },
+    "There is nothing to send yet. Write a line." : {
+      "comment" : "In a report with no words and no part.",
+      "extractionState" : "manual"
+    },
     "This build opens the menu, and the app hasn’t put anything in it." : {
       "comment" : "Under the heading of a menu that holds nothing.",
       "extractionState" : "manual"
     },
+    "This couldn’t be made, so it won’t be sent." : {
+      "comment" : "In place of a part that failed.",
+      "extractionState" : "manual"
+    },
+    "To" : {
+      "comment" : "Before the name of where the report goes.",
+      "extractionState" : "manual"
+    },
     "Try again" : {
-      "comment" : "The button on an action that failed.",
+      "comment" : "The button on an action that failed. Also the button under “Not sent”.",
+      "extractionState" : "manual"
+    },
+    "Unknown" : {
+      "comment" : "Installed from: the system has not said.",
       "extractionState" : "manual"
     },
     "Version" : {
       "comment" : "The app's version, beside its value.",
+      "extractionState" : "manual"
+    },
+    "What happened? What did you expect?" : {
+      "comment" : "In the empty field for the reporter's words.",
+      "extractionState" : "manual"
+    },
+    "Xcode, ad hoc or enterprise" : {
+      "comment" : "Installed from: Xcode, ad hoc or an organisation's own distribution.",
       "extractionState" : "manual"
     }
   },
