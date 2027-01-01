@@ -132,7 +132,16 @@
                     Text(ReportsWords.failed)
                         .foregroundStyle(.red)
                 case .offered, .making:
-                    ProgressView()
+                    // Why Send waits: a part can take many seconds.
+                    HStack {
+                        ProgressView()
+                        Text(ReportsWords.gettingReady)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: item.title))
+                    .accessibilityValue(Text(ReportsWords.gettingReady))
                 }
             }
             .padding(.horizontal, 14)

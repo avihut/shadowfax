@@ -57,6 +57,10 @@
       "comment" : "Read by VoiceOver for the checkmark of an action that finished. Also the button under “Report sent”.",
       "extractionState" : "manual"
     },
+    "Getting this ready…" : {
+      "comment" : "On a part that is still being made, beside the spinner. Send waits for it.",
+      "extractionState" : "manual"
+    },
     "iOS" : {
       "comment" : "The iOS version, beside its value.",
       "extractionState" : "manual"

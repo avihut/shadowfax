@@ -52,6 +52,10 @@ enum ReportsWords {
         LocalizedStringResource("Remove \(title)", table: table)
     }
 
+    static var gettingReady: LocalizedStringResource {
+        LocalizedStringResource("Getting this ready…", table: table)
+    }
+
     static var failed: LocalizedStringResource {
         LocalizedStringResource("This couldn’t be made, so it won’t be sent.", table: table)
     }

@@ -26,7 +26,8 @@ struct WordsTests {
         DiagnosticsWords.copied, DiagnosticsWords.slowAnimationsDetail,
         ReportsWords.reportIssue, ReportsWords.reportIssueDetail, ReportsWords.newReport, ReportsWords.to,
         ReportsWords.share, ReportsWords.prompt, ReportsWords.send, ReportsWords.asCaptured, ReportsWords.details,
-        ReportsWords.open, ReportsWords.failed, ReportsWords.nothingYet, ReportsWords.staysHere, ReportsWords.sending,
+        ReportsWords.open, ReportsWords.gettingReady, ReportsWords.failed, ReportsWords.nothingYet,
+        ReportsWords.staysHere, ReportsWords.sending,
         ReportsWords.stop, ReportsWords.sent, ReportsWords.sentDetail, ReportsWords.done, ReportsWords.notSent,
         ReportsWords.notSentDetail, ReportsWords.tryAgain, ReportsWords.back,
     ]
