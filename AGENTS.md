@@ -35,6 +35,8 @@ The design came first and is the spec. Build what it says. Where it is silent, t
 3. What blocks is fixed, and the same reviewer checks that the fix holds. There is no third round. Everything else becomes a line under "Back-fix" in the plan, in the same pull request.
 4. With `ci-gate` green on the last commit and the review approving, the coordinator merges it.
 
+A tap test that fails gets one second try (`tools/taps.sh`). The run says which did, and each is read as a red is; the same test twice within a week is mended before the next task lands. Nothing lands on a red `master` but what makes it green again.
+
 A task the plan marks **full** decides if the package is in a store build, what leaves the phone, or what the gate lets through: the three setups, the check, the second lock, the report's format and archive, anything that leaves the phone or holds a key, anything that reads a log or a crash record, the blacked-out picture, and the gate's own files. Its tests are part of the task, and its reviewer reads every file it touches whole.
 
 ## Rules

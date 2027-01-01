@@ -1,4 +1,4 @@
-# The gate. One job for each command, each one mise task, so a red check is repeated on a Mac by the same command.
+# The gate. Each command is one mise task in a step of its own: a red one is repeated on a Mac by the same command.
 # `ci-gate` is the one check the rules on master ask for.
 # `pull_request`, never `pull_request_target`: a stranger's code gets a read-only token and no secret.
 name: CI
@@ -18,9 +18,12 @@ concurrency:
 
 # The runners are xcode-27, macos-26 or ubuntu-latest and no other: a larger one is billed, public repo or not.
 jobs:
-  check:
+  # One after another on one Mac: together they take about a third of what a part of the taps does, and a full run holds
+  # four Macs. Each step after `check` runs after a red one too, which leaves the job red. None runs where the setup
+  # failed, so that nothing looks green that never had its tools.
+  checks:
     runs-on: xcode-27
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,38 +34,31 @@ jobs:
         name: Choose the Xcode that .xcode-version names
         run: echo "DEVELOPER_DIR=/Applications/Xcode_$(cat .xcode-version).app/Contents/Developer" >> "$GITHUB_ENV"
       - &mise
+        id: mise
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           # shortcut: the same mise on every run, but Dependabot doesn't move it: raise it by hand.
           version: 2026.12.16
       - run: mise run check
+      # Before the builds, so that it starts as clean as in a job of its own. It builds in .build/absent.
+      - if: &after_setup ${{ !cancelled() && steps.mise.outcome == 'success' }}
+        run: mise run absent
+      # What an app that adds the package would have to declare to Apple: nothing.
+      - if: *after_setup
+        run: mise run reasons
+      - if: *after_setup
+        run: mise run build
+      - if: *after_setup
+        run: mise run test
 
-  build:
-    runs-on: xcode-27
-    timeout-minutes: 30
-    steps:
-      - *checkout
-      - *xcode
-      - *mise
-      - run: mise run build
-
-  test:
-    runs-on: xcode-27
-    timeout-minutes: 20
-    steps:
-      - *checkout
-      - *xcode
-      - *mise
-      - run: mise run test
-
-  # The tap tests in two jobs side by side. tools/taps-part.sh says which classes each runs.
+  # The tap tests in three jobs side by side. tools/taps-part.sh says which classes each runs.
   taps:
     runs-on: xcode-27
     timeout-minutes: 60
     strategy:
-      fail-fast: false # one red half mustn't take the other's evidence with it
+      fail-fast: false # one red part mustn't take the others' evidence with it
       matrix:
-        part: [1, 2]
+        part: [1, 2, 3]
     steps:
       - *checkout
       - *xcode
@@ -79,26 +75,12 @@ jobs:
           if-no-files-found: error # record.txt is always here: a run with no result fails in the task
           retention-days: 7
 
-  absent:
-    runs-on: xcode-27
-    timeout-minutes: 30
-    steps:
-      - *checkout
-      - *xcode
-      - *mise
-      - run: mise run absent
-      # What an app that adds the package would have to declare to Apple: nothing.
-      - run: mise run reasons
-
   # `needs` lists every job above, one a line: a job left out of it can fail and not be noticed.
   # `always()`: without it a failed job would skip this one, and GitHub lets a skipped required check pass.
   ci-gate:
     needs:
-      - check
-      - build
-      - test
+      - checks
       - taps
-      - absent
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
