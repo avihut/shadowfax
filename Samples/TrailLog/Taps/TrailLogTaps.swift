@@ -28,18 +28,31 @@ final class TrailLogTaps: XCTestCase {
     @MainActor
     func testAShakeOpensTheMenuAndCloseLeavesNoWindowBehind() {
         let app = launched([], environment: modalEnvironment)
-        let windows = app.windows.count
+        // The package's windows, told by their class, of those on the screen. Not a count of all: iOS keeps a window
+        // of its own after a menu on 18 and 26.0, a `UITextEffectsWindow`. The note says every class there was.
+        let ours = { (classes: String) in
+            classes.split(separator: "\n").filter { $0.hasPrefix("Shadowfax") && !$0.hasSuffix("(hidden)") }
+        }
 
-        for _ in 1 ... 2 {
+        for opening in 1 ... 2 {
             shake()
             XCTAssertTrue(app.buttons["menu.close"].waitForExistence(timeout: 10))
             XCTAssertTrue(app.navigationBars["Debug"].exists)
             XCTAssertTrue(app.buttons["menu.loadSampleTrips"].exists)
             XCTAssertEqual(menuIsModal(), "yes", "an ordinary menu")
+            let open = windowClasses() ?? "no answer"
+            XCTAssertEqual(ours(open), ["Shadowfax.MenuWindow"], "the menu's window is one the check knows")
 
             app.buttons["menu.close"].tap()
             XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
-            XCTAssertEqual(app.windows.count, windows)
+            var after = windowClasses() ?? "no answer"
+            for _ in 1 ... 5 where !ours(after).isEmpty {
+                pause()
+                after = windowClasses() ?? "no answer"
+            }
+            note("windows-\(opening)", "menu open:\n\(open)\nafter Close:\n\(after)")
+            XCTAssertNotEqual(after, "no answer")
+            XCTAssertEqual(ours(after), [], "a window of the package's is left behind")
         }
     }
 
