@@ -112,6 +112,7 @@ extension HebrewTaps {
                 closeShareSheet(app)
             } else {
                 openByShake(app)
+                pullUp(app, "ניפוי באגים") // the row that shows the ending is taller than half the screen holds
             }
         }
     }
