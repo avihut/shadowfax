@@ -184,6 +184,7 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.12, `tools/taps.sh`: a folder of crash reports that can't be searched looks the same as one with no match.
 - V1.12, `tools/taps.sh`, `judge_reports`: if a crash report can't be copied into the results, the run is red and never says that Trail Log crashed. Say it first, then copy.
 - V1.12, `tools/taps.sh`, `no_crash`: an old crash report of Trail Log's on a developer's Mac ends every failed run there with no second try, since a failed run's diagnostics gather reports of any age. GitHub's Macs start clean.
+- V1.11, `Samples/TrailLog/Taps/TrailLogTaps.swift`: the window test counts only the classes whose name begins with `Shadowfax`, so a plain `UIWindow` that the package made one day would pass. Stricter: every class on the screen before and after, less `UITextEffectsWindow` by its name.
 
 ## Found while building
 
@@ -213,7 +214,7 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.2: the keyboard does not come back after the menu closes.
 - V1.2: with several scenes, as on an iPad, the menu opens in the scene attached or updated last, not the one in front.
 - V1.2: `mise run build` does not compile the tap tests, so a mistake in them shows first in the tap run. `xcodebuild build-for-testing` finds it without a simulator.
-- V1.2: a shake while a text field is being edited opens the menu and brings up iOS's "Undo Typing" question too. The question is still there after the menu closes, and the typed text stays. The package leaves shake-to-undo alone, since turning it off would change the app. Seen on a real iPhone with iOS 27.3 too. V1.11 mends it.
+- V1.2: a shake while a text field is being edited opens the menu and brings up iOS's "Undo Typing" question too. The question is still there after the menu closes, and the typed text stays. The package left shake-to-undo alone, since turning it off would change the app. Seen on a real iPhone with iOS 27.3 too. V1.11 has mended it: the question is off for a shake that opens the menu.
 - V1.2: the menu's rows get the app's environment by a copy of all of it, which Apple does not describe as a supported use. SwiftUI runs a view again only for the keys it has read, so the copy is taken in a `transformEnvironment`, which is run on every change. A macOS test holds that. It is the first place to look after a new iOS.
 - V1.3: no target of the package can have resources. A build that links it by its object file, as the second way does, gets no resource bundle, in its test builds neither. So the package ships no translations: an app gives its own in its `Shadowfax.xcstrings`, and translations of the package's would have to be in the code. A part that needs a picture or a file of its own meets the same.
 - V1.3: linked everywhere (the third way), the store app keeps the package's Objective-C classes and all they reach, its words included: Trail Log's Release for iPhone is about 88 KB larger than without the package. The second lock (V1.4) is what keeps that code from starting.
