@@ -93,6 +93,11 @@ Accepted by the owner on 30 December 2026 ("It stands").
 
 **Version 1 ends** when V1.1 to V1.9 have landed, V1.7 last. The coordinator then writes "Version 1 is ready to play", with the command and three things to try. The lead tags it 0.1.0 and tells the two apps' leads to adopt it.
 
+Moved to after version 1, and in no task yet:
+
+- One call that starts the menu in a UIKit app, instead of the modifier.
+- Opening the menu by a link, and running one action from a launch argument or a link.
+
 ## Version 2: a report from the phone
 
 - [ ] V2.2: **The composer.** A new product, `ShadowfaxReports`. "Report an issue" in the menu, and `menu.report(…)` from code, open the composer: the words, every part shown as itself with a way to remove it, the total size, where it goes, and Send. The picture of the screen is taken when the trigger fires, before the sheet covers it. The only destination yet is the share sheet. Design: boards Report, Report-whole, Report-new, Report-nothing, Report-many, Sending, Sent, Not-sent. **You see:** write a report in Trail Log and AirDrop it to your Mac. **Proof:** each control pressed once, and the archive read back by `tools/read-report`.
@@ -150,7 +155,6 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.4, `tools/absent.sh:100`: with `--may-hold` a part's name is read as letters only, so one with a digit or an underscore would count as the core's. No part has one. Say beside the products in `Package.swift` that names are letters only.
 - V1.4, `Sources/Shadowfax/SecondLock.swift:66`: a call to the system that never comes back keeps its task, one more for each return to the front or `open()`, with no upper limit.
 - V1.4, `Sources/Shadowfax/SecondLock.swift:146`: with two menus in one launch the log's last line can be untrue. They share one log and each line is written once, so a second menu's "Shut" line after the first's "Open" is never followed by another "Open". By reading, not run. With one menu the last line is always the true state.
-- V1.2, `Sheet.swift`, a small task of its own after V1.6: the boards Menu-one-row and Menu-no-rows draw a short menu low, and it opens at full height. When the app gives no heights and the rows fit, the sheet rests at the height they need and can be dragged to full; when they don't fit, full as today. Heights from the app always win. It opens at that height at once, with no jump and no second animation; if measuring can't do that, the system's medium when the rows fit in it, else full. At the largest text size the same rule holds. Proof: pictures of one row and of none, at the normal and the largest size, with the long menu unchanged beside them.
 - V1.8, `Actions/OverTheApp.swift:59`, due before the owner's two apps adopt: after an action is chosen in the share sheet and backed out of, as with Mail or Save to Files, a second call when the sheet closes is counted on. If it doesn't come, a file isn't removed and a clear window may stay over the app and take every touch. Not tried.
 - V1.8, `Actions/OverTheApp.swift:62`, due before the owner's two apps adopt, on an iPhone: a file to be removed goes as soon as the sheet says it is done. A large one by AirDrop or Save to Files is untried.
 - V1.8, `Actions/OverTheApp.swift:13`, in the production pass: any scene in front is taken. On an iPad with two windows, or with a scene of the app's on an external display, the sheet or the alert can come up in the other one.
@@ -164,6 +168,8 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.7, `Actions/ActionRuns.swift:123`: an ending with a URL that isn't a file's is told “The file is gone”. Only an app's mistake gets there.
 - V1.7, `Rows/ActionRow.swift`, `Samples/TrailLog/Taps/MendTaps.swift:65`: a row that lies wholly under the menu's see-through bar may still count as on the screen, and its ending is then not said.
 - V1.7, `Shadowfax.swift:113`: in an app with two menus, an action of one that calls `close()` on the other, which isn't up, loses its check mark when its row is out of sight.
+- V1.7, `MenuView.swift:60`: at half height a menu with rows is see-through with grey rows, and the empty one is solid light grey.
+- V1.7, `Sheet.swift:54`: whether an inline `Picker`, which a list shows as several rows, is counted as one row isn't settled.
 
 ## Found while building
 
@@ -222,13 +228,10 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.8: a file handed over with `removingAfterwards: true` and never shared stays in the temporary folder until iOS empties it, once its ending is gone from the row.
 - V1.8: an action goes on in the background only as long as iOS lets the app run: the package asks for no background task. It holds off the screen's lock, and nothing keeps the person in the app.
 - V1.8: nothing in a test takes every scene from the app, so that `share` says false with none to show the sheet from is by reading only.
-- V1.6: a menu with no heights of the app's still opens at full height with one row or none, which the boards draw low. Learning the rows' height took a second copy of them out of sight, so what a row does on appearing happened twice, and it is out. An app with a short menu names its heights. The V1.2 line under Back-fix stands.
-- V1.6: a launch argument opens the menu. Running one action from an argument or a link, which the spec lists for the first version, is not built.
 - V1.6: `KeptSwitch` keeps a yes or no. A choice or a number that an app wants kept has no ready-made way.
 - V1.6: `Shake(unless:)` can't hold the shake off on a screen that is itself a sheet or a cover: whatever is presented over the app's root counts as lying over the screen.
 - V1.6: slow animations slows what goes by a window layer's speed, such as sheets and pushes. A view moved by `withAnimation` keeps its speed (iOS 27.2, simulator, one kind of animation in one test). Whatever is drawn frame by frame is to be expected to keep its speed too, which was not measured. V1.7's guide says so. Slowing SwiftUI's own animations is for after version 1, only if the owner asks for it.
 - V1.6: an app's own UI tests get slow while slow animations is on: XCTest waits up to a minute for the animations to end, before and after nearly each step. V1.7's guide says so.
-- V1.7: the spec says a UIKit app starts the menu with one call instead of the modifier. There is no such call: version 1 attaches to a SwiftUI view only, and the README says so.
 - V1.7: until the tag 0.1.0, the README and `docs/keeping-it-out.md` each have a line that says to take the branch `master`. The two lines can go once the tag is there.
 - V1.7: the README says under "Not tried yet" that nothing has run on a real iPhone or iPad. That paragraph changes after the owner's try.
 - V1.7: with slow animations on, XCTest waits a minute at each step only in the run of the app that flipped the switch. A tap test flips it, relaunches, and then presses.

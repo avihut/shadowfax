@@ -30,12 +30,15 @@
                 if TapsSetup.isWorstCase {
                     WorstReportRows()
                     Rows { WorstOwnRows() }
+                } else if let count = TapsSetup.rowCount {
+                    Rows { TapsShortRows(count: count) }
                 } else if !TapsSetup.hasNoRows {
                     Rows { // what it shows: any SwiftUI rows
                         TrailRows(store: store)
                     }
                 }
-            })
+            }
+            .sheet(heights: TapsSetup.namesLarge ? [.large] : [])) // none, unless a tap test asks
         }
 
         func body(content: Content) -> some View {

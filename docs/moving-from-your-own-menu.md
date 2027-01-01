@@ -28,7 +28,7 @@ Your rows are SwiftUI views, so most of them move as they are. This page says wh
 | A button, a settings row or a long press that opens the menu | The same control, calling `TestTools.menu.open()` | Your app |
 | Closing the menu, then rebuilding your screens | `TestTools.menu.close { … }` | Your code |
 | A share sheet from outside the menu | `TestTools.menu.share(file)` | Your code |
-| Translated rows, right to left, identifiers for UI tests | Nothing to do: the rows are your own views | |
+| Translated rows, right to left, identifiers for UI tests | Nothing to do for your own rows: they are your own views. The package’s controls have [identifiers of their own](#what-behaves-differently) | |
 
 There is nothing ready-made for a kept choice or number (keep it where you keep it now), a log viewer, or running one action from a launch argument or a link.
 
@@ -153,8 +153,9 @@ Your store build does not have the package, so every line that names something o
 
 **The menu**
 
-- With no heights given it opens at full height, even with one row.
+- With no heights given, a menu of four rows or fewer comes up at half the screen and can be dragged to full. A longer one comes up full, and so does every menu at an accessibility text size.
 - The sheet has its own close button, so a "Done" button of yours is not moved.
 - The keyboard does not come back after it closes.
 - A shake while a text field is in use also brings up the system's "Undo Typing" question.
 - With several windows, as on an iPad, it opens in the one that was attached or updated last, not the one in front.
+- Your UI tests find the package’s own controls by these identifiers: `menu.close`; for an `ActionRow` with the id `menu.export`, that id, and it with `.confirm`, `.stop`, `.progress`, `.share` or `.retry` after it; over the app, `menu.export.alert.ok` and `menu.export.alert.share`; `<id>.value` for the value a `SliderRow` shows; `menu.slowAnimations` and `menu.build.copy`; `menu.reset` and `menu.reset.confirm` for the row of `ResetEverything`; and `menu.copy` for the item a long press on a `.copies(_:)` row offers.

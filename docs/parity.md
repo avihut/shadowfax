@@ -18,6 +18,7 @@ Its taps are in `ParityTaps.swift`.
 | One reset of all the menu keeps, with a place for the app's own steps | `ResetEverything { … }`, or `Shadowfax.resetKept()` | Taps `testOneResetPutsKeptSwitchesBack`, with slow animations, and `testOneResetPutsAnAppsOwnSwitchBack`, with a `KeptSwitch` of the app's. Test `KeptSwitchTests`, for the order |
 | The app's own modifiers around the whole menu | `.around { … }` | Tap `testBuildAndDeviceIsCopiedSaysSoAndTheAppsOwnLookReachesTheRows`: a value of the app's reaches a row |
 | Row texts from the app's String Catalog, right to left, the app's identifiers as they are | Nothing to do: the rows are the app's own views | Tap `testTheMenuSpeaksTheAppsLanguageRightToLeft`, in Hebrew |
+| A short menu rests low with no heights from the app | Nothing to do: four rows or fewer, at a text size that is not an accessibility one, come up at half the screen and can be dragged to full. The rows are counted, not measured | Taps in `ShortMenuTaps.swift`: the sheet's top edge at every frame of its coming up. Tests `RowsHeightsTests` and `MenuRowsOnceTests` |
 | Scrolling a low menu scrolls it, and only its grabber makes it taller | `.sheet(heights:)` | Tap `testALowMenuScrollsAndItsGrabberMakesItTaller` |
 
 What a tester sees of it is in the sample's second menu, "Trail tools": twelve sections, opened by the button with the tools, or by launching Trail Log with `-openDebugMenu YES`.

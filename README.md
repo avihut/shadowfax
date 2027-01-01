@@ -95,7 +95,7 @@ Other ways to keep the package out: [a second app target](docs/keeping-it-out.md
 
 - Keep it in a `static let`, as above. A menu that your app makes anew loses what its actions were doing.
 - Open it from your own button or gesture with `TestTools.menu.open()`, behind your flag. Then you may leave `Shake()` out.
-- It opens at full height. `.sheet(heights: [.medium, .large])` after its closing brace makes it a low one.
+- A menu of four rows or fewer comes up at half the screen and can be dragged to full. A longer one comes up full, and so does every menu at an accessibility text size. `.sheet(heights:)` after its closing brace names other heights.
 - A row that destroys something goes in a `Section` of its own, so there is a gap above it.
 - Ready rows, where SwiftUI has none: `ActionRow` (running, done, failed, progress, Stop), `SliderRow`, `.copies(_:)`.
 - If your app has a type of its own called `Shake` or `Rows`, write `Shadowfax::Shake` (Xcode 26.4 or later). On an older Xcode, rename yours.

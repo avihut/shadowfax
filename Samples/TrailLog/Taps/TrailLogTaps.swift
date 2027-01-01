@@ -324,7 +324,7 @@ extension XCTestCase {
     func brightnessUnderTheRows() -> Double {
         guard let screen = XCUIScreen.main.screenshot().image.cgImage,
               let spot = screen.cropping(to: CGRect(
-                  x: screen.width / 50, // the margin, where there is never a row
+                  x: screen.width / 30, // the margin, never a row, and inside a low sheet's edge
                   y: screen.height * 9 / 10,
                   width: 1,
                   height: 1,
