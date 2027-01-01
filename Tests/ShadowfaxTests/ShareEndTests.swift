@@ -25,7 +25,7 @@ struct ShareEndTests {
         let end = end()
 
         #expect(!end.told(chose: chose, completed: completed, isUp: isUp))
-        end.sheetWent()
+        end.sheetWent(showingAnother: false)
         _ = end.told(chose: chose, completed: completed, isUp: isUp)
 
         #expect(count.windows == 1)
@@ -55,15 +55,26 @@ struct ShareEndTests {
         let end = end()
         _ = end.told(chose: true, completed: false, isUp: true)
 
-        end.sheetWent()
+        end.sheetWent(showingAnother: false)
 
         #expect(count.windows == 1)
         #expect(count.closed == 0)
     }
 
+    @Test func `an action that shows its own screen in the sheet's place keeps the window until the end`() {
+        let end = end()
+
+        end.sheetWent(showingAnother: true)
+        #expect(count.windows == 0)
+        _ = end.told(chose: true, completed: true, isUp: false)
+
+        #expect(count.windows == 1)
+        #expect(count.closed == 1)
+    }
+
     @Test func `an end told after the sheet has left runs closed, and takes no window again`() {
         let end = end()
-        end.sheetWent()
+        end.sheetWent(showingAnother: false)
 
         _ = end.told(chose: true, completed: true, isUp: false)
 

@@ -39,6 +39,9 @@
                 if TapsTransition.isAsked {
                     TapsAnswer()
                 }
+                if TapsShare.isAsked {
+                    TapsShareCheck()
+                }
             }
             .padding()
         }

@@ -79,12 +79,21 @@ final class ShareEnd {
         let closed = closed
         self.closed = nil
         closed?()
-        sheetWent()
+        takeWindow()
         return false
     }
 
     /// The sheet has left the screen.
-    func sheetWent() {
+    ///
+    /// - Parameter showingAnother: Whether the window's root shows another screen by then. An action may take the
+    ///   sheet away to show its own from there: the window stays until UIKit tells of the end.
+    func sheetWent(showingAnother: Bool) {
+        if !showingAnother {
+            takeWindow()
+        }
+    }
+
+    private func takeWindow() {
         let removeWindow = removeWindow
         self.removeWindow = nil
         removeWindow?()
@@ -106,7 +115,14 @@ enum ShareSheet {
             else { return false }
             let sheet = SharedSheet(activityItems: [file], applicationActivities: nil)
             let end = ShareEnd(removeWindow: { window.remove() }, closed: closed)
-            sheet.gone = { end.sheetWent() }
+            sheet.gone = { [weak sheet, weak root] in
+                // Asked a turn later, when a screen that took the sheet's place is there. The sheet itself, still on
+                // its way out, is not another.
+                Task {
+                    let shown = root?.presentedViewController
+                    end.sheetWent(showingAnother: shown != nil && shown !== sheet)
+                }
+            }
             listen(to: sheet, for: end)
             // An iPad shows it as a popover, which needs a place to point from.
             sheet.popoverPresentationController?.sourceView = root.view
