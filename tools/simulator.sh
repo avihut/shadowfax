@@ -8,7 +8,8 @@ die() {
     echo "simulator: $*" >&2
     exit 1
 }
-sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+# TRIAL: SIM_IOS_MAX, where it is set, stands for the SDK's version, so that an older iOS is taken.
+sdk=${SIM_IOS_MAX:-$(xcrun --sdk iphonesimulator --show-sdk-version)}
 runtimes=$(xcrun simctl list runtimes available -j) || die "can't read the list of iOS versions"
 devices=$(xcrun simctl list devices available -j) || die "can't read the list of simulators"
 # Else a list that came back empty or broken would read as "no such simulator", and a second one would be made.
