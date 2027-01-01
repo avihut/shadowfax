@@ -79,7 +79,7 @@ Only the test target depends on the package. The store target has the same sourc
 ```yaml
 packages:
   Shadowfax:
-    url: https://github.com/avihut/shadowfax
+    url: https://github.com/avihut/shadowfax-swift
     minorVersion: 0.1.0
 
 targets:
@@ -102,7 +102,7 @@ targets:
 **Xcode**
 
 1. Select the project, then your app's target, and choose **Editor ▸ Duplicate** (or right-click the target ▸ **Duplicate**). Rename the copy, and give it a bundle identifier of its own under **Signing & Capabilities**.
-2. **File ▸ Add Package Dependencies…** and enter `https://github.com/avihut/shadowfax`. **Choose Package Products** then lists each product with a target to add it to: give `Shadowfax` the **copy**, and `ShadowfaxDiagnostics` the copy too if you use it, else **None**.
+2. **File ▸ Add Package Dependencies…** and enter `https://github.com/avihut/shadowfax-swift`. **Choose Package Products** then lists each product with a target to add it to: give `Shadowfax` the **copy**, and `ShadowfaxDiagnostics` the copy too if you use it, else **None**.
 3. Select the copy ▸ **Build Settings** ▸ **Active Compilation Conditions**, and add `TEST_TOOLS` to each configuration.
 
 A file added later goes into both targets: tick both under **Target Membership**.
@@ -123,7 +123,7 @@ configs:
 
 packages:
   Shadowfax:
-    url: https://github.com/avihut/shadowfax
+    url: https://github.com/avihut/shadowfax-swift
     minorVersion: 0.1.0
 
 targets:
@@ -146,7 +146,7 @@ targets:
 
 **Xcode**
 
-1. **File ▸ Add Package Dependencies…**, enter `https://github.com/avihut/shadowfax`, and in **Choose Package Products** choose **None** for each product. (If one is already under **General ▸ Frameworks, Libraries, and Embedded Content**, remove it there.)
+1. **File ▸ Add Package Dependencies…**, enter `https://github.com/avihut/shadowfax-swift`, and in **Choose Package Products** choose **None** for each product. (If one is already under **General ▸ Frameworks, Libraries, and Embedded Content**, remove it there.)
 2. Select your target ▸ **Build Phases** ▸ **Target Dependencies** ▸ **+**, and choose `Shadowfax`. Leave it out of **Link Binary With Libraries**.
 3. Make your configurations if you have only two: select the project ▸ **Info** ▸ **Configurations** ▸ **+**, and duplicate `Release`.
 4. Target ▸ **Build Settings** ▸ **Other Linker Flags**: for each test configuration add `"$(BUILT_PRODUCTS_DIR)/Shadowfax.o"`. The quotes are for a configuration with a space in its name.
