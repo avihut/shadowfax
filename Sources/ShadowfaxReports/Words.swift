@@ -51,11 +51,11 @@ enum ReportsWords {
     }
 
     static func open(_ title: String) -> LocalizedStringResource {
-        Language.word("Open %@", [.he: "פתיחה: \u{2068}\(title)\u{2069}"], english: "Open \(title)")
+        Language.word("Open %@", [.he: "פתיחה: \(title)"], english: "Open \(title)")
     }
 
     static func remove(_ title: String) -> LocalizedStringResource {
-        Language.word("Remove %@", [.he: "הסרה: \u{2068}\(title)\u{2069}"], english: "Remove \(title)")
+        Language.word("Remove %@", [.he: "הסרה: \(title)"], english: "Remove \(title)")
     }
 
     static var gettingReady: LocalizedStringResource {
@@ -68,7 +68,7 @@ enum ReportsWords {
 
     static func unreadable(_ title: String) -> LocalizedStringResource {
         Language.word("“%@” couldn’t be read.", [
-            .he: "לא ניתן לקרוא את ״\u{2068}\(title)\u{2069}״.",
+            .he: "לא ניתן לקרוא את ״\(title)״.",
         ], english: "“\(title)” couldn’t be read.")
     }
 
@@ -77,19 +77,19 @@ enum ReportsWords {
     }
 
     static func onePart(_ size: String) -> LocalizedStringResource {
-        Language.word("1 part, %@.", [.he: "חלק אחד, \u{2068}\(size)\u{2069}."], english: "1 part, \(size).")
+        Language.word("1 part, %@.", [.he: "חלק אחד, \(size)."], english: "1 part, \(size).")
     }
 
     static func parts(_ count: Int, _ size: String) -> LocalizedStringResource {
         Language.word("%lld parts, %@.", [
-            .he: "\(count) חלקים, \u{2068}\(size)\u{2069}.",
+            .he: "\(count) חלקים, \(size).",
         ], english: "\(count) parts, \(size).")
     }
 
     static func goesToo(_ model: String, _ system: String) -> LocalizedStringResource {
-        Language.word("The iPhone model (%@), iOS %@ and the date go with it.", [
-            .he: "עם הדיווח נשלחים גם התאריך, דגם המכשיר (\(model)) וגרסת המערכת (iOS \(system)).",
-        ], english: "The iPhone model (\(model)), iOS \(system) and the date go with it.")
+        Language.word("The iPhone model (%@), %@ and the date go with it.", [
+            .he: "עם הדיווח נשלחים גם התאריך, דגם המכשיר (\(model)) וגרסת המערכת (\(system)).",
+        ], english: "The iPhone model (\(model)), \(system) and the date go with it.")
     }
 
     static var staysHere: LocalizedStringResource {

@@ -1,4 +1,5 @@
 #if canImport(UIKit)
+    import Shadowfax
     import SwiftUI
     import UIKit
 
@@ -48,7 +49,7 @@
                 .accessibilityLabel(Text(ReportsWords.open(item.shownTitle)))
                 .accessibilityIdentifier("composer.part.\(item.id).open")
                 .overlay(alignment: .topTrailing) { RemoveButton(item: item, isOnPicture: true, remove: remove) }
-                Text(verbatim: item.shownTitle)
+                Text(verbatim: Ending.line([item.shownTitle]))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(width: 108, alignment: .leading)
@@ -93,7 +94,7 @@
             VStack(alignment: .leading) {
                 HStack {
                     VStack(alignment: .leading) {
-                        Text(verbatim: item.shownTitle)
+                        Text(verbatim: Ending.line([item.shownTitle]))
                             .font(.subheadline.bold())
                         if let made = item.state.made {
                             Text(Int64(made.size), format: .byteCount(style: .file))
@@ -165,7 +166,7 @@
                         WholeText(made: made, title: item.shownTitle)
                     }
                 }
-                .navigationTitle(Text(verbatim: item.shownTitle))
+                .navigationTitle(Text(verbatim: Ending.line([item.shownTitle])))
                 .navigationBarTitleDisplayMode(.inline)
             }
         }

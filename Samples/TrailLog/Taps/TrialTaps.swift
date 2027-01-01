@@ -38,7 +38,12 @@ extension TrialTaps {
         XCTAssertFalse(footers.isEmpty, "the line about the model and the system wasn't read")
         for footer in footers {
             XCTAssertTrue(footer.contains("דגם המכשיר (<FSI>"), "the model is not set apart: \(footer)")
-            XCTAssertTrue(footer.contains("(iOS <FSI>"), "the system is not set apart: \(footer)")
+            XCTAssertTrue(footer.contains("(<FSI>iOS "), "the system is not set apart: \(footer)")
+        }
+        let buttons = labels.filter { $0.hasPrefix("פתיחה: ") || $0.hasPrefix("הסרה: ") }.map(written)
+        XCTAssertFalse(buttons.isEmpty, "no part's Open or Remove was read")
+        for button in buttons {
+            XCTAssertEqual(button.components(separatedBy: "<FSI>").count, 2, "not one pair round the name: \(button)")
         }
         let twice = marked.filter { $0.contains("<FSI><FSI>") }
         XCTAssertEqual(twice, [], "set apart twice")

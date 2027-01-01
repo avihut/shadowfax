@@ -113,6 +113,10 @@ V1.10 and V1.11 are in Done. Nothing of theirs landed before the tag 0.1.0, and 
 
 **Version 2 ends** when V2.1 to V2.6 have landed and a report written on your iPhone opens on your Mac.
 
+On your iPhone then:
+
+- VoiceOver in Hebrew: a line with a name or a size in it is read without anything odd.
+
 The public release: a site of its own, the Swift Package Index, pictures in the README, announcements. The owner names the day.
 
 ## Version 3: reports reach the developer
@@ -284,7 +288,6 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V2.2: the system's zip can't be stopped: a large one goes on after the composer closed, and is then deleted.
 - V2.2: every report is `kind` “issue” with no cause: nothing says yet what set it off.
 - V2.2: the picture of the screen has no keyboard, only the empty place for it: iOS draws the keyboard in a window of its own, which no public interface hands to the app.
-- V2.2: Foundation sets a value apart in a Hebrew line by itself, so each value stands in two pairs of marks. Nothing of it shows; whether VoiceOver says anything at them is untried.
 
 ## Done
 

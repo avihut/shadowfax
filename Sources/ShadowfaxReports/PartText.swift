@@ -1,4 +1,5 @@
 import Foundation
+import Shadowfax
 
 /// What a part holds, as text to read. It is read from the report's own copy, so it is what goes.
 enum PartText {
@@ -10,13 +11,18 @@ enum PartText {
 
     /// Empty for a part that isn't text or values.
     ///
-    /// - Parameter limit: The most bytes read of a text part, for a card that shows its first lines.
+    /// - Parameters:
+    ///   - limit: The most bytes read of a text part, for a card that shows its first lines.
+    ///   - isRightToLeft: Whether a line of values, which begins with a name, is to start from the right.
     @concurrent
-    static func read(_ made: ReportAssembly.Made, limit: Int? = nil) async throws -> String {
+    static func read(
+        _ made: ReportAssembly.Made, limit: Int? = nil, isRightToLeft: Bool = Language.appReadsRightToLeft,
+    ) async throws -> String {
         switch made.kind {
         case .values:
             let values = try JSONDecoder().decode([Value].self, from: Data(contentsOf: made.url))
-            return values.map { "\($0.name): \($0.value.description)" }.joined(separator: "\n")
+            let lines = values.map { "\($0.name): \($0.value.description)" }
+            return lines.map { Ending.line([$0], isRightToLeft: isRightToLeft) }.joined(separator: "\n")
         case .text:
             let file = try FileHandle(forReadingFrom: made.url)
             defer { try? file.close() }

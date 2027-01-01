@@ -180,7 +180,9 @@
                 let size = Int64(composer.size).formatted(.byteCount(style: .file))
                 lines.append(made == 1 ? ReportsWords.onePart(size) : ReportsWords.parts(made, size))
             }
-            lines.append(ReportsWords.goesToo(ReportArchive.model, ReportArchive.systemVersion))
+            lines.append(ReportsWords.goesToo(
+                ReportArchive.model, "\(ReportArchive.systemName) \(ReportArchive.systemVersion)",
+            ))
             lines.append(ReportsWords.staysHere)
             return lines.map { String(localized: $0) }.joined(separator: " ")
         }

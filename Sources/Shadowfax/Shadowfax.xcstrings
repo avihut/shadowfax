@@ -14,7 +14,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld חלקים, ⁨%@⁩."
+            "value" : "%lld חלקים, %@."
           }
         }
       }
@@ -32,7 +32,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "חלק אחד, ⁨%@⁩."
+            "value" : "חלק אחד, %@."
           }
         }
       }
@@ -50,7 +50,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "לא ניתן לקרוא את ״⁨%@⁩״."
+            "value" : "לא ניתן לקרוא את ״%@״."
           }
         }
       }
@@ -536,7 +536,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "פתיחה: ⁨%@⁩"
+            "value" : "פתיחה: %@"
           }
         }
       }
@@ -554,7 +554,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הסרה: ⁨%@⁩"
+            "value" : "הסרה: %@"
           }
         }
       }
@@ -793,20 +793,20 @@
         }
       }
     },
-    "The iPhone model (%@), iOS %@ and the date go with it." : {
+    "The iPhone model (%@), %@ and the date go with it." : {
       "comment" : "Under the report: what goes outside any part.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The iPhone model (%@), iOS %@ and the date go with it."
+            "value" : "The iPhone model (%@), %@ and the date go with it."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "עם הדיווח נשלחים גם התאריך, דגם המכשיר (%@) וגרסת המערכת (iOS %@)."
+            "value" : "עם הדיווח נשלחים גם התאריך, דגם המכשיר (%@) וגרסת המערכת (%@)."
           }
         }
       }
