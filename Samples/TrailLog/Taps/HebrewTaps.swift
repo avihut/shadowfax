@@ -147,6 +147,30 @@ extension HebrewTaps {
         XCTAssertTrue(says(paste, "staging.example.com"), paste.label)
     }
 
+    /// The composer: its parts under their Hebrew names, and the line with the model and the system in brackets.
+    func testTheComposerInHebrew() {
+        let app = inHebrew("-openDebugMenu", "YES")
+        pullUp(app, "כלי שביל")
+        let report = element(app, "menu.report")
+        scroll(app, to: report)
+        XCTAssertTrue(says(report, "דיווח על בעיה"), report.label)
+        report.tap()
+        let send = element(app, "composer.send")
+        XCTAssertTrue(send.waitForExistence(timeout: 20))
+        pause() // for the sheet to come to rest, and the parts to be made
+        XCTAssertTrue(app.navigationBars["דיווח חדש"].exists)
+        XCTAssertTrue(app.staticTexts["המסך כפי שצולם"].exists, "the picture's title")
+        picture("hebrew-composer")
+
+        let footer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'דגם המכשיר ('")).firstMatch
+        for _ in 1 ... 6 where !(footer.exists && isClear(footer, in: app)) {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(footer.label.contains("(iOS "), footer.label)
+        pause()
+        picture("hebrew-composer-footer")
+    }
+
     /// Trail Log in Hebrew with the menu up or about to be shaken up.
     private func inHebrew(_ arguments: String...) -> XCUIApplication {
         let app = XCUIApplication()
