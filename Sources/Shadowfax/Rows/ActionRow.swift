@@ -309,9 +309,12 @@ extension ActionRow {
                 Button(role: role, action: press) {
                     VStack(alignment: .leading) {
                         Text(done ?? title)
+                        // VoiceOver reads each line without the marks that only lay it out.
                         smaller(Text(verbatim: Ending.line(of: file, size: size)))
+                            .accessibilityLabel(Ending.line(of: file, size: size, isRightToLeft: false))
                         if !ending.missing.isEmpty {
                             smaller(Text(verbatim: Ending.lines(of: ending.missing)))
+                                .accessibilityLabel(Ending.lines(of: ending.missing, isRightToLeft: false))
                         }
                     }
                 }
@@ -327,6 +330,7 @@ extension ActionRow {
                     Text(done ?? title)
                     if !ending.missing.isEmpty {
                         Text(verbatim: Ending.lines(of: ending.missing))
+                            .accessibilityLabel(Ending.lines(of: ending.missing, isRightToLeft: false))
                     }
                 }
             }

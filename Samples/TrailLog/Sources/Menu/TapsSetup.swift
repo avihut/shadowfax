@@ -18,7 +18,8 @@
     /// row that reads each window's speed, and `-TrailLogStalls YES` keeps the longest the main thread stands still
     /// while something is scrolled, and offers the long menu's rows in a plain list of the app's own to compare.
     /// `-TrailLogFlatSlider YES` adds a slider with a range of no length, and `-TrailLogGlide YES` a square that
-    /// crosses the trips by an animation of the app's own. `TapsMends.swift` holds two more.
+    /// crosses the trips by an animation of the app's own. `-TrailLogHebrew YES` adds rows for the Hebrew pictures.
+    /// `TapsMends.swift` holds two more.
     struct TapsSetup: ViewModifier {
         static var hasNoShake: Bool {
             UserDefaults.standard.bool(forKey: "TrailLogNoShake")
