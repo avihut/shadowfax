@@ -117,7 +117,7 @@ Other ways to keep the package out: [a second app target](docs/keeping-it-out.md
 - `BuildInfo()` and `SlowAnimations()` are in a second product, `ShadowfaxDiagnostics`: [add it the same way](docs/keeping-it-out.md#2-one-target-linked-per-configuration), then `import ShadowfaxDiagnostics`.
 - Slow animations slows sheets and pushes, not what `withAnimation` moves. A UI test that switches it on should relaunch the app before it goes on: in the run that flipped the switch, XCTest waits up to a minute at nearly each step.
 - Have a debug menu already? [Move it over](docs/moving-from-your-own-menu.md).
-- The package's words are in English. [Replace or translate them](docs/keeping-it-out.md#words-of-your-own).
+- The package speaks English and Hebrew, by the language your app runs in. [Change a word, or add a language](docs/keeping-it-out.md#words-of-your-own).
 - Should the package get into an App Store install all the same, a [second lock](docs/second-lock.md) is made to keep the menu shut.
 
 **Tried:** with Xcode 26.6 and 27.3, in the simulator on iOS 26.2, 26.5, 27.2 and 27.3, and by hand on an iPhone with iOS 27.3: the shake, slow animations, VoiceOver behind a full menu, a low one made tall and a question, and from the share sheet a large file by AirDrop, Save to Files, and backing out of Mail.

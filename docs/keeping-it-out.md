@@ -207,7 +207,13 @@ Add the package the usual way, and set `TEST_TOOLS` in the test configurations.
 
 ## Words of your own
 
-The package's words are in English. To change or translate them, copy [`Shadowfax.xcstrings`](../Sources/Shadowfax/Shadowfax.xcstrings) into your app, keep that name, and edit the values. This is optional: an app without the file shows the English. The menu's title can also be given as `Shadowfax(title:)`.
+The package speaks English and Hebrew, in the language your app runs in: the first of its own localizations that fits the phone, so an app with no Hebrew shows English on a Hebrew phone. To change a word, or to add a language the package doesn't have, give it in a String Catalog of your app named `Shadowfax`. This is optional. The menu's title can also be given as `Shadowfax(title:)`.
+
+Start from [`Shadowfax.xcstrings`](../Sources/Shadowfax/Shadowfax.xcstrings), keep the name, and:
+
+- **Keep only the lines you change.** A line in your catalog wins over the package's word for good, and a later version's better wording doesn't reach it.
+- **Give each line in every language your app has.** With an English line and no Hebrew table at all, iOS shows your English in Hebrew too, and never asks for the package's Hebrew.
+- **Delete the languages your app doesn't have.** A language in a catalog of yours counts as a language of your app, so a Hebrew line in an English app can turn the whole app right to left on a Hebrew phone.
 
 The file is for your test builds. In a store build it is a trace of the package, and the check reports it:
 
@@ -216,7 +222,7 @@ The file is for your test builds. In a store build it is a trace of the package,
 
 ## Why the package carries no resources
 
-A Swift package's resources are in a bundle of their own, and Xcode copies it into an app that links the product. It does not copy it for way 2, where the package is a dependency that the app links by its object file. Code that then looks for its bundle stops the app. So no target of this package has resources: its words are looked up in your app, and are the English in the code where your app has none.
+A Swift package's resources are in a bundle of their own, and Xcode copies it into an app that links the product. It does not copy it for way 2, where the package is a dependency that the app links by its object file. Code that then looks for its bundle stops the app. So no target of this package has resources: its words are looked up in your app, and are the ones in the code, in your app's language, where your app has none.
 
 ## How a build reaches a phone
 
