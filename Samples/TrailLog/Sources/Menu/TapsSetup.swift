@@ -93,6 +93,7 @@
         private let over = UserDefaults.standard.string(forKey: "TrailLogOver")
         @Environment(TripStore.self) private var store: TripStore?
         @State private var isPlain = false
+        @State private var isTrialSlider = false
         @State private var stalls = "not counted"
         @State private var isSheet = false
         @State private var isCover = false
@@ -123,6 +124,7 @@
                     isSheet = over == "sheet"
                     isCover = over == "cover"
                     isAlert = over == "alert"
+                    isTrialSlider = UserDefaults.standard.bool(forKey: "TrailLogPlainSlider")
                 }
                 .sheet(isPresented: $isSheet) {
                     under("A sheet") { isSheet = false }
@@ -136,6 +138,7 @@
                 .sheet(isPresented: $isPlain) {
                     plain
                 }
+                .sheet(isPresented: $isTrialSlider) { TrialSlider() }
         }
 
         /// The long menu's rows with nothing of the menu around them.

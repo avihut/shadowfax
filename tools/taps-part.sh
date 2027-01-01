@@ -14,6 +14,18 @@ die() {
     echo "taps: $*" >&2
     exit 1
 }
+# TRIAL: `trial` is what is measured, and no numbered part runs it.
+if [ "$1" = trial ]; then
+    echo "-only-testing:TrailLogTaps/TrialTaps"
+    exit 0
+fi
+# And `typing`: the test of a shake while typing that opens the menu; `typing-both`, the held-off one too.
+if [ "$1" = typing ] || [ "$1" = typing-both ]; then
+    echo "-only-testing:TrailLogTaps/TrailLogTaps/testAShakeThatOpensTheMenuWhileTypingAsksToUndoNothing"
+    [ "$1" = typing ] ||
+        echo "-only-testing:TrailLogTaps/TrailLogTaps/testAShakeThatIsHeldOffAsksToUndoTheTypingAsAlways"
+    exit 0
+fi
 part=${1%/*}
 of=${1#*/}
 case "$part$of" in *[!0-9]* | "") die "a part is written as 1/2, not \"$1\"" ;; esac
@@ -36,4 +48,5 @@ else
         done
         named=$((named + 1))
     done
+    echo "-skip-testing:TrailLogTaps/TrialTaps"
 fi

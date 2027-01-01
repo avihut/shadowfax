@@ -75,6 +75,10 @@ struct WhenRead: ViewModifier {
     private func readIfInSight(isMove: Bool = false) {
         guard row.onScreen > 0 else { return }
         let wasInSight = row.wasInSight
+        if let menu { // TRIAL: never merged
+            trialWrite("list \(menu.list) bar \(menu.bar) sheet \(String(describing: menu.sheet)) "
+                + "row \(String(describing: row.frame)) space \(menu.space)\n")
+        }
         row.wasInSight = menu.map { menu in
             row.frame.map { canBeRead($0, within: menu.space) } ?? false
         } ?? true
@@ -82,4 +86,16 @@ struct WhenRead: ViewModifier {
             read()
         }
     }
+}
+
+/// TRIAL: the simulator's apps write to the Mac's own /tmp, where the job picks it up.
+private func trialWrite(_ line: String) {
+    let path = "/tmp/trial-places.txt"
+    if !FileManager.default.fileExists(atPath: path) {
+        FileManager.default.createFile(atPath: path, contents: nil)
+    }
+    guard let file = FileHandle(forWritingAtPath: path) else { return }
+    defer { try? file.close() }
+    _ = try? file.seekToEnd()
+    try? file.write(contentsOf: Data(line.utf8))
 }

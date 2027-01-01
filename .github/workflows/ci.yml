@@ -1,6 +1,6 @@
-# The gate. One job for each command, each one mise task, so a red check is repeated on a Mac by the same command.
-# `ci-gate` is the one check the rules on master ask for.
-# `pull_request`, never `pull_request_target`: a stranger's code gets a read-only token and no secret.
+# A TRIAL THAT IS NEVER MERGED: every tap test on iOS 18.6, on an iPhone 16, with Xcode 26.3, and beside them the
+# menu's openings and a slider's short drag, measured. Only tap jobs are here, so that no Mac is taken from real work.
+# `ci-gate` fails whatever happens, so that this cannot land by mistake.
 name: CI
 
 on:
@@ -11,102 +11,139 @@ on:
 permissions:
   contents: read
 
-# A newer push to a pull request cancels the older run. Every run on master has a group of its own.
 concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
-# The runners are xcode-27, macos-26 or ubuntu-latest and no other: a larger one is billed, public repo or not.
+# macos-15 is a plain, free label, and its image has iOS 18.5 and 18.6 built in, so nothing is downloaded.
+# Never a -large or -xlarge one: a larger runner is billed, public repo or not.
 jobs:
-  check:
-    runs-on: xcode-27
-    timeout-minutes: 15
+  taps:
+    name: taps iOS 18.6 ${{ matrix.part }}
+    runs-on: macos-15
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false # one red job mustn't take the others' evidence with it
+      matrix:
+        part: ["1/2", "2/2", "trial"]
     steps:
-      - &checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The image's default Xcode is an older one.
-      - &xcode
-        name: Choose the Xcode that .xcode-version names
-        run: echo "DEVELOPER_DIR=/Applications/Xcode_$(cat .xcode-version).app/Contents/Developer" >> "$GITHUB_ENV"
-      - &mise
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      # The newest Xcode on this image. The gate's 27.3 is not on it.
+      - name: Choose Xcode 26.3
+        run: echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          # shortcut: the same mise on every run, but Dependabot doesn't move it: raise it by hand.
           version: 2026.12.16
-      - run: mise run check
-
-  build:
-    runs-on: xcode-27
-    timeout-minutes: 30
-    steps:
-      - *checkout
-      - *xcode
-      - *mise
-      - run: mise run build
-
-  test:
-    runs-on: xcode-27
-    timeout-minutes: 20
-    steps:
-      - *checkout
-      - *xcode
-      - *mise
-      - run: mise run test
-
-  # The tap tests in two jobs side by side. tools/taps-part.sh says which classes each runs.
-  taps:
-    runs-on: xcode-27
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false # one red half mustn't take the other's evidence with it
-      matrix:
-        part: [1, 2]
-    steps:
-      - *checkout
-      - *xcode
-      - *mise
-      # The image's own iPhone 17: a "Shadowfax" would be made anew on each run, and a new simulator is slow at first.
-      - run: mise run taps --sim "iPhone 17" --part "${{ matrix.part }}/${{ strategy.job-total }}"
-      # The result bundle and the pictures taken out of it, after a failed run too.
+      - name: Which Xcode and which simulators
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+      - run: mise run taps --sim "iPhone 16" --part "${{ matrix.part }}"
+        env:
+          SIM_IOS_MAX: "18.6"
+          SIM_TYPE: iPhone-16
+      # Read from the result itself: a green run on a newer iOS would be worse than none.
+      - name: Which iOS the tests were on
+        if: always()
+        run: |
+          mkdir -p .build/taps
+          [ ! -f /tmp/trial-places.txt ] || cp /tmp/trial-places.txt .build/taps/places.txt
+          if [ ! -d .build/taps/result.xcresult ]; then
+            echo "::error::no tap test ran"
+            exit 1
+          fi
+          summary=$(xcrun xcresulttool get test-results summary --path .build/taps/result.xcresult)
+          echo "$summary" | jq -r '.devicesAndConfigurations[]
+            | "\(.device.deviceName): iOS \(.device.osVersion) (\(.device.osBuildNumber)), "
+              + "\(.passedTests) passed, \(.failedTests) failed, \(.skippedTests) skipped"'
+          echo "$summary" | jq -e '.devicesAndConfigurations
+            | length > 0 and all(.[]; (.device.osVersion | startswith("18.6")))' >/dev/null ||
+            { echo "::error::the tap tests did not run on iOS 18.6"; exit 1; }
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: taps-${{ matrix.part }}-${{ github.run_attempt }}
+          name: taps-ios18-${{ strategy.job-index }}-${{ github.run_attempt }}
           path: .build/taps
           include-hidden-files: true # or nothing under .build is taken
-          if-no-files-found: error # record.txt is always here: a run with no result fails in the task
+          if-no-files-found: error
           retention-days: 7
 
-  absent:
-    runs-on: xcode-27
-    timeout-minutes: 30
+  # The test of a shake while typing, with the shake as it was before V1.11: green here means that it FAILED, by the
+  # words it fails with when iOS's question is up.
+  without:
+    name: typing test fails without the change, iOS 18.6
+    runs-on: macos-15
+    timeout-minutes: 45
     steps:
-      - *checkout
-      - *xcode
-      - *mise
-      - run: mise run absent
-      # What an app that adds the package would have to declare to Apple: nothing.
-      - run: mise run reasons
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Choose Xcode 26.3
+        run: echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.16
+      - name: The test, which is to fail
+        env:
+          SIM_IOS_MAX: "18.6"
+          SIM_TYPE: iPhone-16
+        run: sh tools/trial-must-fail.sh "iPhone 16"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: taps-ios18-without-${{ github.run_attempt }}
+          path: .build/taps
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
 
-  # `needs` lists every job above, one a line: a job left out of it can fail and not be noticed.
-  # `always()`: without it a failed job would skip this one, and GitHub lets a skipped required check pass.
+  # V1.11's guess on iOS 27.2, as the gate has it: both typing tests with the change, then the first without it.
+  typing-27:
+    name: typing on iOS 27.2, with and without the change
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Choose the Xcode that .xcode-version names
+        run: echo "DEVELOPER_DIR=/Applications/Xcode_$(cat .xcode-version).app/Contents/Developer" >> "$GITHUB_ENV"
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.16
+      - name: Both typing tests, with the change
+        env:
+          SIM_IOS_MAX: "27.2"
+        run: |
+          mise run taps --sim "iPhone 17" --part typing-both
+          summary=$(xcrun xcresulttool get test-results summary --path .build/taps/result.xcresult)
+          echo "$summary" | jq -e '.passedTests == 2 and (.devicesAndConfigurations
+            | all(.[]; (.device.osVersion | startswith("27.2"))))' >/dev/null ||
+            { echo "::error::not two tests green on iOS 27.2"; exit 1; }
+          mv .build/taps .build/taps-with
+      - name: The first one without the change, which is to fail
+        env:
+          SIM_IOS_MAX: "27.2"
+        run: sh tools/trial-must-fail.sh "iPhone 17"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: taps-ios27-typing-${{ github.run_attempt }}
+          path: |
+            .build/taps-with
+            .build/taps
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  # Never green: nothing of this branch goes to master.
   ci-gate:
-    needs:
-      - check
-      - build
-      - test
-      - taps
-      - absent
-    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Every job ended in success
-        env:
-          NEEDS: ${{ toJSON(needs) }}
+      - name: A trial is not merged
         run: |
-          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          echo "$NEEDS" | jq -e 'length > 0 and all(.[]; .result == "success")' >/dev/null ||
-            { echo "::error::ci-gate: not every job ended in success"; exit 1; }
+          echo "::error::ci-gate: this branch is a trial of iOS 18 and is never merged"
+          exit 1
