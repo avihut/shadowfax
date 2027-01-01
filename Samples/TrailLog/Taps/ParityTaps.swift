@@ -66,11 +66,8 @@ extension ParityTaps {
         copy.tap()
         XCTAssertTrue(says(copy, "Copied"), copy.label)
         picture("tools-copied")
-        let back = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "label == 'Copy build and device'"),
-            object: copy,
-        )
-        XCTAssertEqual(XCTWaiter.wait(for: [back], timeout: 8), .completed)
+        let isBack = NSPredicate(format: "label == 'Copy build and device'")
+        XCTAssertTrue(holds(isBack, of: copy, within: 8), copy.label)
 
         let paste = app.buttons["menu.paste"]
         paste.tap()

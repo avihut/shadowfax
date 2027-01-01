@@ -170,6 +170,9 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V1.7, `Shadowfax.swift:113`: in an app with two menus, an action of one that calls `close()` on the other, which isn't up, loses its check mark when its row is out of sight.
 - V1.7, `MenuView.swift:60`: at half height a menu with rows is see-through with grey rows, and the empty one is solid light grey.
 - V1.7, `Sheet.swift:54`: whether an inline `Picker`, which a list shows as several rows, is counted as one row isn't settled.
+- V1.9, `tools/taps-record.sh:79`: where Trail Log has ended and XCTest gives up on it all the same, `record.txt` has its load lines only. One line that says the process is gone and no step has followed, without using up the one sample, would tell that apart from a recorder that saw nothing. Until then, a “Failed to terminate” with no line of the ask, while the log's count grows, means the app was most likely gone.
+- V1.9, `tools/taps-record.sh:49`: `spindump` starts at 20 s and may take 60, and XCTest gives up at 60, so on a very slow Mac the app's `sample` can come too late. How `spindump` ends when its limit stops it isn't known: if that counts as success, `record.txt` names a `spindump.txt` that is empty or cut.
+- V1.9, `Samples/TrailLog/Taps/ParityTaps.swift:67`: the Copy row says “Copied” for a moment only, so on a runner that stands still the look for it can come too late, and one more look can't bring the word back.
 
 ## Found while building
 
@@ -238,6 +241,7 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.7: an action is known to have asked for the close by a task-local, so one that asks from a callback or a `Task.detached` leaves its row's check mark. V1.7's guide can say to ask from the action itself.
 - V1.7: a `static let menu = Shadowfax { … }` whose rows or steps name `menu` does not compile ("circular reference"): the type has to be written out. The pages write it. The examples in the doc comments of `Sources/` don't.
 - V1.7: neither fresh agent clicked through Xcode's window: one added the package with XcodeGen, one edited the project file by hand. The clicks on the two pages are still untried.
+- V1.9: the tap jobs' false reds have a recorder (`tools/taps-record.sh`). In the job's `taps-<part>-<attempt>` artifact: `record.txt`, every 10 s the Mac's age, load and five busiest processes, and once Trail Log has been asked to end for 20 s, `sample.txt` of it and `spindump.txt` of the Mac; a sample slows the app a little.
 
 ## Done
 

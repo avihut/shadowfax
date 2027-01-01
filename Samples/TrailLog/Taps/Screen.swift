@@ -4,6 +4,17 @@ import XCTest
 /// How these tests move about and read the screen.
 @MainActor
 extension XCTestCase {
+    /// A shake as the Simulator's menu sends it. The test runner is inside the simulator, so this reaches the
+    /// app in front.
+    func shake() {
+        notify_post("com.apple.UIKit.SimulatorShake")
+    }
+
+    /// Time for something that must not happen to have happened.
+    func pause() {
+        _ = XCTWaiter.wait(for: [expectation(description: "a pause")], timeout: 1.5)
+    }
+
     /// Pulls the sheet up by its bar, where the grabber is.
     func pullUp(_ app: XCUIApplication, _ title: String) {
         let bar = app.navigationBars[title]
