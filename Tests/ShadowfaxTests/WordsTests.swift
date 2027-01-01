@@ -10,10 +10,21 @@ private let repository = URL(filePath: #filePath)
 /// The catalog an app copies to replace the package's words.
 private let catalog = repository.appending(path: "Sources/Shadowfax/Shadowfax.xcstrings")
 
-/// The keys of a String Catalog, which is all the test reads of one.
+/// The keys of a String Catalog and their values, which is all the test reads of one.
 private struct Catalog: Decodable {
-    struct Entry: Decodable {}
+    struct Entry: Decodable {
+        let localizations: [String: Localization]?
+    }
+
     let strings: [String: Entry]
+}
+
+private struct Localization: Decodable {
+    let stringUnit: StringUnit
+}
+
+private struct StringUnit: Decodable {
+    let value: String
 }
 
 struct WordsTests {
@@ -65,7 +76,11 @@ struct WordsTests {
         }
     }
 
-    @Test func `the level Debug has a key of its own, which the menu's title doesn't share`() {
+    @Test func `the level Debug has a key of its own, which the menu's title doesn't share`() throws {
+        let held = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: catalog))
+
+        // The key isn't the word, so the catalog has to say what an app that copies it shows.
+        #expect(held.strings[DiagnosticsWords.debug.key]?.localizations?["en"]?.stringUnit.value == "Debug")
         #expect(DiagnosticsWords.debug.key != Words.title.key)
         #expect(DiagnosticsWords.debug.table == catalog.deletingPathExtension().lastPathComponent)
         #expect(String(localized: DiagnosticsWords.debug) == "Debug")

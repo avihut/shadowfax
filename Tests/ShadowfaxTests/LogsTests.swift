@@ -161,6 +161,17 @@ struct LogReaderTests {
         #expect(String(localized: screen.nothing) == report)
     }
 
+    @Test func `on the screen Apple's lines count, so a rule that drops them all has left every line out`(
+    ) async throws {
+        let reader = Readings().reader([line("apple's", isOwn: false)]) { _ in nil }
+
+        let screen = try await reader.read()
+        let report = try await reader.report()
+
+        #expect(screen.lines.isEmpty && screen.isAllLeftOut)
+        #expect(report == "The app has written nothing to its log since this launch.")
+    }
+
     @Test func `a log that can't be read is neither: the part and the screen fail`() async {
         let reader = LogReader(lines: { _ in throw Unreadable() })
 

@@ -189,6 +189,10 @@ Findings of reviews that didn't block. Each is fixed in the production pass or w
 - V2.6, `InstallKind.swift` and `SecondLock.swift`: no test covers `current`, or where `heard` is written.
 - V2.6, `LogTaps.swift`: `testWhatTheStoreDoesOnIOS` judges nothing and writes 10,000 lines at every run. It goes once its numbers are in the plan.
 - V2.6, `LogsScreen.swift`: no picture shows a line's row at the largest text size.
+- V2.6, `Logs.swift`: a framework of Apple's whose subsystem doesn't start with `com.apple.` counts as the app's own and goes into a report.
+- V2.6, `LogsScreen.swift`: Share hands over all the lines read, Apple's too, also while a filter or a search shows a few.
+- V2.6, `PartViews.swift`, the composer's: a part whose copy can't be read opens as an empty page, which for a log looks like an empty one.
+- V2.6, `Logs.swift`: in an app that writes only with `NSLog`, or from a framework of its own that names no subsystem, a report says “The app has written nothing to its log since this launch.”, which is untrue.
 
 ## Found while building
 

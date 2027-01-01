@@ -39,7 +39,9 @@ final class LogTaps: XCTestCase {
         // All has the app's lines too: the search finds one of them there, however far down it is.
         levels.buttons["All"].tap()
         search.tap()
-        search.typeText("Opened the store")
+        // In small letters: the search takes them for the line, and "Nothing matches “…”" doesn't hold the words the
+        // test looks for.
+        search.typeText("opened the store")
         XCTAssertTrue(opened.waitForExistence(timeout: 20))
         XCTAssertFalse(failed.exists)
         clear.tap()
