@@ -4,6 +4,10 @@ import SwiftUI
 struct TrailLogApp: App {
     @State private var store = TripStore()
 
+    init() {
+        TrailLogbook.launched(trips: Trip.samples.count)
+    }
+
     var body: some Scene {
         WindowGroup {
             TripsView()

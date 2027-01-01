@@ -1,8 +1,9 @@
-// A second menu, as an app that had one of its own would move it over: twelve sections, opened from a button of the
-// app's or by the launch argument `-openDebugMenu YES`.
+// A second menu, as an app that had one of its own would move it over: twelve sections, then the log and "Report an
+// issue", opened from a button of the app's or by the launch argument `-openDebugMenu YES`.
 #if TRAIL_LOG_MENU
     import Shadowfax
     import ShadowfaxDiagnostics
+    import ShadowfaxReports
     import SwiftUI
 
     @MainActor
@@ -27,6 +28,9 @@
                 NotesSection() // 11
             }
             ResetEverything { TrailSettings.shared.reset() } // 12
+            // Last, so that they push no row above them: the tap tests find some of those by their place.
+            Logs() // what Trail Log writes to Apple's log
+            Reports() // "Report an issue", with the build lines, slow animations and the log
         }
         // Low, with the app live behind, so that what a switch changes is seen at once.
         .sheet(heights: [.medium, .large], liveBehindLowest: true)

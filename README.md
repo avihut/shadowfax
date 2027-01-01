@@ -103,6 +103,8 @@ Other ways to keep the package out: [a second app target](docs/keeping-it-out.md
 **More of it**
 
 - `BuildInfo()` and `SlowAnimations()` are in a second product, `ShadowfaxDiagnostics`: [add it the same way](docs/keeping-it-out.md#2-one-target-linked-per-configuration), then `import ShadowfaxDiagnostics`.
+- `Logs()`, in the same product, reads what your app writes to Apple's log, and only when its screen or a report is opened. It holds the newest 2,000 lines of your app's own and 2,000 of Apple's frameworks; a report takes your app's. Keep lines out, or mask them, with `Logs(trim:)`: it says for each line what stands in its place, or `nil`.
+- A report holds what `BuildInfo()`, `SlowAnimations()` and `Logs()` say, where they are listed.
 - Slow animations slows sheets and pushes, not what `withAnimation` moves. A UI test that switches it on should relaunch the app before it goes on: in the run that flipped the switch, XCTest waits up to a minute at nearly each step.
 - Have a debug menu already? [Move it over](docs/moving-from-your-own-menu.md).
 - The package's words are in English. [Replace or translate them](docs/keeping-it-out.md#words-of-your-own).

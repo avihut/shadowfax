@@ -113,7 +113,11 @@ extension SecondLock.Source {
         #endif
         return Self(
             atOnce: { InstallKind.atOnce(in: .main) },
-            asked: { await InstallKind.asked() },
+            asked: {
+                let kind = await InstallKind.asked()
+                InstallKind.heard = kind ?? InstallKind.heard // for `InstallKind.current`
+                return kind
+            },
             center: .default,
             cameToFront: cameToFront,
             log: .launch,

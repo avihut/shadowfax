@@ -24,6 +24,16 @@ struct WordsTests {
         DiagnosticsWords.slowAnimations, DiagnosticsWords.buildAndDevice, DiagnosticsWords.version,
         DiagnosticsWords.number, DiagnosticsWords.model, DiagnosticsWords.system, DiagnosticsWords.copyBuild,
         DiagnosticsWords.copied, DiagnosticsWords.slowAnimationsDetail,
+        DiagnosticsWords.logs, DiagnosticsWords.sinceLaunch, DiagnosticsWords.logPart, DiagnosticsWords.search,
+        DiagnosticsWords.clearSearch, DiagnosticsWords.allLines, DiagnosticsWords.errors, DiagnosticsWords.debug,
+        DiagnosticsWords.info, DiagnosticsWords.notice, DiagnosticsWords.error, DiagnosticsWords.fault,
+        DiagnosticsWords.reading, DiagnosticsWords.unreadable, DiagnosticsWords.shareLog, DiagnosticsWords.noLines,
+        DiagnosticsWords.noLinesDetail, DiagnosticsWords.noneOfKind, DiagnosticsWords.installedFrom,
+        DiagnosticsWords.installSimulator, DiagnosticsWords.installProvisioned, DiagnosticsWords.installTestFlight,
+        DiagnosticsWords.installAppStore, DiagnosticsWords.installMarketplace, DiagnosticsWords.installWeb,
+        DiagnosticsWords.installOther, DiagnosticsWords.installUnknown, DiagnosticsWords.language,
+        DiagnosticsWords.textSize, DiagnosticsWords.leftToRight, DiagnosticsWords.rightToLeft, DiagnosticsWords.on,
+        DiagnosticsWords.off,
         ReportsWords.reportIssue, ReportsWords.reportIssueDetail, ReportsWords.newReport, ReportsWords.to,
         ReportsWords.share, ReportsWords.prompt, ReportsWords.send, ReportsWords.asCaptured, ReportsWords.details,
         ReportsWords.open, ReportsWords.failed, ReportsWords.nothingYet, ReportsWords.staysHere, ReportsWords.sending,
@@ -35,6 +45,8 @@ struct WordsTests {
     private let filled = [
         ReportsWords.open("x"), ReportsWords.remove("x"), ReportsWords.parts(1, "x"), ReportsWords.parts(2, "x"),
         ReportsWords.goesToo("x", "y"), ReportsWords.unreadable("x"),
+        DiagnosticsWords.nothingMatches("x"), DiagnosticsWords.noMatchDetail(1), DiagnosticsWords.noMatchDetail(2),
+        DiagnosticsWords.noneOfKindDetail(1), DiagnosticsWords.noneOfKindDetail(2), DiagnosticsWords.newest(1, of: 2),
     ]
 
     @Test func `the catalog an app copies holds exactly the words the package asks for`() throws {
