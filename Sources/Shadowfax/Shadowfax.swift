@@ -145,7 +145,7 @@ public final class Shadowfax {
     public func around(_ modify: @escaping @MainActor (AnyView) -> any View) -> Shadowfax {
         // `any View`, not `some View`: with that, a call in a property's first value, where an app writes it, warns
         // that the conformance may be isolated (seen with Swift 6.4).
-        surround = { AnyView(modify($0)) }
+        surround = { modify($0).erased }
         return self
     }
 
@@ -181,6 +181,13 @@ public final class Shadowfax {
         for then in waiting {
             then()
         }
+    }
+}
+
+private extension View {
+    /// As ``DebugExtension/erasedRows`` does it, for an `any View`.
+    var erased: AnyView {
+        AnyView(self)
     }
 }
 
