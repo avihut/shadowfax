@@ -1,3 +1,4 @@
+import notify
 import XCTest
 
 /// The mends of V1.7, and the two rows of Trail Log's for a try on an iPhone.
@@ -45,54 +46,196 @@ extension ParityTaps {
         app.buttons["menu.lose.alert.ok"].firstMatch.tap()
     }
 
-    /// A failure that comes while the menu is up is said over the app when the menu closes, unless its row had it on
-    /// the screen: scrolled just out of sight, under a pushed screen, or in sight all along.
+    /// A failure that comes while the menu is up is said over the app when the menu closes, unless its row had it in
+    /// sight: scrolled away, wholly under the see-through title bar, or under a pushed screen. Scrolled back into
+    /// sight after the ending, it counts as read. The action ends when the test says, so no clock decides.
     func testAnEndingOfARowOutOfSightIsSaidWhenTheMenuCloses() {
-        for way in ["scrolled away", "under a pushed screen", "in sight"] {
-            // The drags take time of their own, and on a slow Mac more than the 8 seconds.
-            let seconds = way == "scrolled away" ? 30 : 8
-            let app = launched("-TrailLogSlow", "YES", "-TrailLogFailAfter", "\(seconds)")
+        let ways = ["under the bar", "under the bar and back", "scrolled away", "under a pushed screen", "in sight"]
+        for way in ways {
+            let app = launched("-TrailLogSlow", "YES", "-TrailLogFailWhenTold", "YES")
             openByShake(app)
-            app.buttons["menu.failLater"].tap()
-            if way == "scrolled away" {
-                let row = element(app, "menu.failLater"), bar = app.navigationBars["Debug"]
-                for _ in 1 ... 12 {
-                    if !row.exists || row.frame.maxY < bar.frame.minY {
-                        break
-                    }
-                    drag(app, from: 0.6, to: 0.5)
+            pressToFail(app, "menu.failLater")
+            putAway(app, way)
+            letItFail()
+            if way == "under the bar and back" {
+                bringBack(app)
+            }
+            picture("ended-\(way)")
+            closeMenu(app, way)
+
+            expectSaid(app, "menu.failLater", way != "in sight" && way != "under the bar and back", way)
+        }
+    }
+
+    /// A row on a screen with its own list is in sight or under that screen's bar as one on the menu's own list is.
+    func testAnEndingOnAPushedScreenIsSaidOnlyFromUnderItsBar() {
+        for isUnder in [false, true] {
+            let app = launched("-TrailLogSlow", "YES", "-TrailLogFailWhenTold", "YES")
+            openByShake(app)
+            app.buttons["menu.moreActions"].tap()
+            XCTAssertTrue(app.navigationBars["More actions"].waitForExistence(timeout: 5))
+            pause()
+            pressToFail(app, "screen.failLater")
+            if isUnder {
+                slideUnderTheBar(app, "screen.failLater", "More actions")
+            }
+            letItFail()
+            picture("ended-pushed-\(isUnder ? "under the bar" : "in sight")")
+            app.navigationBars["More actions"].buttons.firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["Debug"].waitForExistence(timeout: 5))
+            pause()
+            closeMenu(app, "pushed")
+
+            expectSaid(app, "screen.failLater", isUnder, "on a pushed screen")
+        }
+    }
+
+    /// A low menu has the same bar, further down the screen.
+    func testAnEndingOnALowMenuIsSaidOnlyFromUnderItsBar() {
+        for isUnder in [false, true] {
+            let app = launched("-TrailLogSlow", "YES", "-TrailLogFailWhenTold", "YES", "-TrailLogNamesLow", "YES")
+            openByShake(app)
+            pressToFail(app, "menu.failLater")
+            if isUnder {
+                slideUnderTheBar(app, "menu.failLater", "Debug", from: 0.85)
+            }
+            letItFail()
+            picture("ended-low-\(isUnder ? "under the bar" : "in sight")")
+            closeMenu(app, "low")
+
+            expectSaid(app, "menu.failLater", isUnder, "on a low menu")
+        }
+    }
+
+    /// Flicked down and let go high, the sheet goes the rest of the way to its low height by itself, and takes the row
+    /// and the list with it: the row is under the bar all along, so the ending is said. By itself it moves in steps as
+    /// large as it likes, which is when the row's report could come before the list's.
+    func testAnEndingUnderTheBarIsSaidWhenTheSheetIsPulledDown() {
+        let app = launched("-TrailLogSlow", "YES", "-TrailLogFailWhenTold", "YES", "-TrailLogNamesLow", "YES")
+        openByShake(app)
+        pullUp(app, "Debug")
+        pressToFail(app, "menu.failLater")
+        slideUnderTheBar(app, "menu.failLater", "Debug")
+        letItFail()
+
+        let bar = app.navigationBars["Debug"]
+        // Let go past the middle of its two heights, the sheet drops to the low one however slow a busy Mac makes the
+        // finger: let go short of it, it can spring back up. What is left of the way it still goes by itself.
+        let top = bar.frame.minY, pull = 280.0
+        let finger = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+        finger.press(
+            forDuration: 0.05,
+            thenDragTo: finger.withOffset(CGVector(dx: 0, dy: pull)),
+            withVelocity: XCUIGestureVelocity(900),
+            thenHoldForDuration: 0,
+        )
+        pause()
+        let above = bar.frame.minY - top - pull
+        note("let-go", "the sheet was let go \(above) points above its low height")
+        XCTAssertGreaterThan(bar.frame.minY, app.frame.height / 2, "the sheet is not at its low height")
+        XCTAssertGreaterThanOrEqual(above, 100, "the sheet was let go too low to drop far in one step")
+        let row = element(app, "menu.failLater")
+        XCTAssertLessThanOrEqual(row.frame.maxY, bar.frame.maxY, "the row came out from under the bar")
+        picture("pulled-down")
+        closeMenu(app, "low")
+
+        expectSaid(app, "menu.failLater", true, "pulled down under the bar")
+    }
+
+    /// Presses a row whose action waits for the test's word, and waits until the row says that it runs: the action
+    /// listens from then on, so the word isn't lost.
+    private func pressToFail(_ app: XCUIApplication, _ identifier: String) {
+        app.buttons[identifier].tap()
+        XCTAssertTrue(says(element(app, identifier), "Waiting to fail"), "the row does not say that it runs")
+    }
+
+    /// Has the action that waits for the test's word fail, and waits until it has.
+    private func letItFail() {
+        let failed = XCTDarwinNotificationExpectation(notificationName: "TrailLog.failed")
+        notify_post("TrailLog.fail")
+        wait(for: [failed], timeout: 30)
+        pause()
+    }
+
+    /// Takes the row of `menu.failLater` out of sight, as `way` says.
+    private func putAway(_ app: XCUIApplication, _ way: String) {
+        if way == "scrolled away" {
+            let row = element(app, "menu.failLater"), bar = app.navigationBars["Debug"]
+            for _ in 1 ... 12 {
+                if !row.exists || row.frame.maxY < bar.frame.minY {
+                    break
                 }
-                // The row is more than one element and only the first is asked, and the list reaches up under the
-                // see-through bar: two more, until none of the row is in sight.
                 drag(app, from: 0.6, to: 0.5)
-                drag(app, from: 0.6, to: 0.5)
-            } else if way == "under a pushed screen" {
-                app.buttons["menu.tripTotals"].tap()
-                XCTAssertTrue(app.navigationBars["Trip totals"].waitForExistence(timeout: 5))
             }
-            Thread.sleep(forTimeInterval: Double(seconds) + 2) // past what the action takes
+        } else if way.hasPrefix("under the bar") {
+            slideUnderTheBar(app, "menu.failLater", "Debug")
+        } else if way == "under a pushed screen" {
+            app.buttons["menu.tripTotals"].tap()
+            XCTAssertTrue(app.navigationBars["Trip totals"].waitForExistence(timeout: 5))
+        }
+    }
 
-            if way == "under a pushed screen" {
-                // There is no close button on the screen: the sheet is pulled down and away.
-                app.navigationBars["Trip totals"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
-                    .press(
-                        forDuration: 0.1,
-                        thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)),
-                    )
-                XCTAssertTrue(app.navigationBars["Trip totals"].waitForNonExistence(timeout: 10))
-            } else {
-                app.buttons["menu.close"].tap()
-                XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
+    /// Drags the list until the row lies wholly under the see-through bar titled `title`. The drags start `from` that
+    /// far down the screen, inside a low menu too.
+    private func slideUnderTheBar(
+        _ app: XCUIApplication, _ identifier: String, _ title: String, from start: Double = 0.6,
+    ) {
+        let row = element(app, identifier), bar = app.navigationBars[title].frame, height = app.frame.height
+        // Each drag goes by what is left: the bar is not much taller than the row. Its first points move nothing.
+        for _ in 1 ... 8 {
+            let left = row.frame.maxY - bar.maxY
+            if left <= 0 {
+                break
             }
+            drag(app, from: start, to: start - min(left + 24, 100) / height)
+        }
+        XCTAssertTrue(row.exists, "the row went past the bar")
+        XCTAssertLessThanOrEqual(row.frame.maxY, bar.maxY, "the row is not wholly under the bar")
+        XCTAssertGreaterThan(row.frame.maxY, bar.minY, "the row went past the bar")
+        picture("under-\(title)")
+    }
 
-            let ok = app.buttons["menu.failLater.alert.ok"].firstMatch
-            if way == "in sight" {
-                XCTAssertFalse(ok.waitForExistence(timeout: 3), "said though its row had it on the screen")
-            } else {
-                XCTAssertTrue(ok.waitForExistence(timeout: 10), way)
-                picture("said-\(way)")
-                ok.tap()
+    /// Scrolls the row that is under the menu's bar down into sight again.
+    private func bringBack(_ app: XCUIApplication) {
+        let row = element(app, "menu.failLater"), edge = app.navigationBars["Debug"].frame.maxY
+        let height = app.frame.height
+        for _ in 1 ... 8 {
+            let left = edge - row.frame.minY
+            if left <= 0 {
+                break
             }
+            drag(app, from: 0.6, to: 0.6 + min(left + 24, 100) / height)
+        }
+        XCTAssertGreaterThanOrEqual(row.frame.minY, edge, "the row did not come back into sight")
+        pause()
+    }
+
+    private func closeMenu(_ app: XCUIApplication, _ way: String) {
+        switch way {
+        // There is no close button on a pushed screen: the sheet is pulled down and away.
+        case "under a pushed screen": pullAway(app, "Trip totals")
+        // And once with the row under the bar, so that both ends of a closing are tried.
+        case "under the bar": pullAway(app, "Debug")
+        default:
+            app.buttons["menu.close"].tap()
+            XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 10))
+        }
+    }
+
+    private func pullAway(_ app: XCUIApplication, _ title: String) {
+        app.navigationBars[title].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+        XCTAssertTrue(app.navigationBars[title].waitForNonExistence(timeout: 10))
+    }
+
+    private func expectSaid(_ app: XCUIApplication, _ identifier: String, _ isSaid: Bool, _ way: String) {
+        let ok = app.buttons["\(identifier).alert.ok"].firstMatch
+        if isSaid {
+            XCTAssertTrue(ok.waitForExistence(timeout: 10), way)
+            picture("said-\(way)")
+            ok.tap()
+        } else {
+            XCTAssertFalse(ok.waitForExistence(timeout: 3), "said though its row had it in sight: \(way)")
         }
     }
 
