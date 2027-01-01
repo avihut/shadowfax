@@ -38,3 +38,77 @@ extension TrailLogTaps {
         return String(answer.prefix { $0 != "\n" })
     }
 }
+
+/// TRIAL: counts the runs of the question's test, which are all made by one test process.
+@MainActor
+enum TrialQuestion {
+    static var run = 0
+}
+
+@MainActor
+extension XCTestCase {
+    /// Where the menu's window notes its hit tests and touches (Sources/Shadowfax/MenuWindow.swift).
+    var hitsFile: String {
+        NSTemporaryDirectory() + "hits"
+    }
+
+    /// The tap that is to put the question away. Where it doesn't, two more are tried. One row of the job's table is
+    /// written, and every note the window made during each tap. It ends red if the first tap left the question up.
+    func tapBesideTheQuestion(_ app: XCUIApplication, at place: XCUICoordinate, confirm: XCUIElement, bar: CGRect) {
+        let run = TrialQuestion.run
+        var outcomes = ["-", "-", "-"]
+        var views: [String] = []
+        var gone = false
+        // In the menu's title bar, left of the title and clear of the grabber: nothing there can be pressed.
+        let inside = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: bar.minX + 60, dy: bar.midY))
+        for (index, tap) in [("1st", place), ("2nd", place), ("inside", inside)].enumerated() where !gone {
+            let (name, point) = tap
+            try? FileManager.default.removeItem(atPath: hitsFile)
+            let before = Date().timeIntervalSince1970
+            point.tap()
+            let after = Date().timeIntervalSince1970
+            gone = confirm.waitForNonExistence(timeout: 5)
+            let hits = (try? String(contentsOfFile: hitsFile, encoding: .utf8)) ?? ""
+            let trips = app.navigationBars["Trips"].exists
+            outcomes[index] = (gone ? "went" : "stayed") + (trips ? "" : ", TRIP OPENED")
+            views.append("\(name): \(viewsHit(hits))")
+            note("hits-run\(run)-\(name)", "tap from \(before) to \(after)\n\(hits.isEmpty ? "no note" : hits)")
+            if index == 0 {
+                picture("after-the-first-tap")
+            }
+        }
+        let row = ["TRIAL-ROW", String(run)] + outcomes + [views.joined(separator: "; ")]
+        note("row-run\(run)", row.joined(separator: "\t"))
+        XCTAssertEqual(outcomes[0], "went", "the first tap beside the question")
+    }
+
+    /// For the table: what was returned to the asks that came with a touch, and whether a touch reached the window.
+    private func viewsHit(_ hits: String) -> String {
+        func field(_ name: String, _ line: Substring) -> String {
+            line.split(separator: " ").first { $0.hasPrefix(name + "=") }.map { String($0.dropFirst(name.count + 1)) }
+                ?? "?"
+        }
+        let lines = hits.split(separator: "\n")
+        var asks = lines.filter { $0.contains(" ask event=0 ") }
+        var seen: [String] = []
+        if asks.isEmpty {
+            // Better what was returned to any ask than nothing: the notes say which events they came with.
+            asks = lines.filter { $0.contains(" ask ") }
+            seen.append("no ask with a touch's event, of any")
+        }
+        for line in asks {
+            let one = "\(field("returned", line)) (found \(field("found", line)), \(field("is", line)), "
+                + "reachesApp \(field("reachesApp", line)))"
+            if !seen.contains(one) {
+                seen.append(one)
+            }
+        }
+        let sent = lines.filter { $0.contains(" sent ") }
+            .map { "\(field("phase", $0) == "0" ? "began" : field("phase", $0) == "3" ? "ended" : "cancelled") "
+                + "on \(field("view", $0))"
+            }
+        return (asks.isEmpty ? "never asked" : seen.joined(separator: " + "))
+            + ", touch " + (sent.isEmpty ? "never came" : sent.joined(separator: " "))
+    }
+}

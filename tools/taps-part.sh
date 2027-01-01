@@ -21,6 +21,13 @@ if [ "$1" = slider ]; then
     echo 10
     exit 0
 fi
+# And `question`, the same way: the test of a tap beside a question.
+if [ "$1" = question ]; then
+    echo "-only-testing:TrailLogTaps/ParityTaps/testALowMenuScrollsAndItsGrabberMakesItTaller"
+    echo -test-iterations
+    echo 10
+    exit 0
+fi
 part=${1%/*}
 of=${1#*/}
 case "$part$of" in *[!0-9]* | "") die "a part is written as 1/2, not \"$1\"" ;; esac

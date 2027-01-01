@@ -13,11 +13,14 @@ extension ParityTaps {
     /// At the lowest height the app is live behind the sheet, a scroll scrolls the menu, and only the grabber makes it
     /// taller. Above that height and under a question the menu's window says that it alone is to be read.
     func testALowMenuScrollsAndItsGrabberMakesItTaller() {
-        let app = launched(["-openDebugMenu", "YES"], environment: modalEnvironment)
+        TrialQuestion.run += 1 // TRIAL: which of the ten runs this is
+        let environment = modalEnvironment.merging(["TRAIL_LOG_HITS": hitsFile]) { old, _ in old } // TRIAL
+        let app = launched(["-openDebugMenu", "YES"], environment: environment)
         let close = app.buttons["menu.close"], trip = app.buttons["trips.row.1"]
         XCTAssertTrue(close.waitForExistence(timeout: 10), "the launch argument opens it")
         XCTAssertTrue(app.navigationBars["Trail tools"].exists)
         pause()
+        let barFrame = app.navigationBars["Trail tools"].frame // TRIAL: read before a question hides it
         let top = close.frame.minY
         XCTAssertGreaterThan(top, app.frame.height * 0.35)
         XCTAssertEqual(menuIsModal(), "no", "low, with nothing over it")
@@ -37,8 +40,9 @@ extension ParityTaps {
         XCTAssertEqual(menuIsModal(), "yes", "under a question")
         picture("tools-question")
         // A touch where the trip is puts the question away, and does no more.
-        whereTheTripIs.tap()
-        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
+        // TRIAL: the same tap, with what each did written down. Where it leaves the question up, the same place once
+        // more, then inside the menu beside the question. The test stays red, as it would have been.
+        tapBesideTheQuestion(app, at: whereTheTripIs, confirm: confirm, bar: barFrame)
         pause()
         XCTAssertEqual(menuIsModal(), "no", "the question gone")
         XCTAssertTrue(app.navigationBars["Trips"].exists, "a touch under a question opened the trip")

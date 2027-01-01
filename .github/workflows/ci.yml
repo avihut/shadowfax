@@ -1,6 +1,6 @@
-# A TRIAL THAT IS NEVER MERGED: with Xcode 26.6 on macos-26, `mise run absent`, and one tap test ten times on
-# iOS 26.2. No other job of the gate is here, so that no Mac is taken from real work. `ci-gate` fails whatever happens,
-# so that this cannot land by mistake.
+# A TRIAL THAT IS NEVER MERGED: with Xcode 26.6 on macos-26, one tap test ten times on iOS 26.5, and another ten
+# times on iOS 26.2. No other job of the gate is here, so that no Mac is taken from real work. `ci-gate` fails whatever
+# happens, so that this cannot land by mistake.
 name: CI
 
 on:
@@ -18,12 +18,15 @@ concurrency:
 
 # The runners are xcode-27, macos-26 or ubuntu-latest and no other: a larger one is billed, public repo or not.
 jobs:
-  # The gate's `absent` job as it is on master, with an older Xcode. What it printed goes up, red or green.
-  absent:
-    name: absent with Xcode 26.6
+  # `--part question` of tools/taps-part.sh: one test, ten times, all ten, each on a fresh launch.
+  question:
+    name: question ten times on iOS 26.5
     runs-on: macos-26
-    timeout-minutes: 30
+    # Room for a second full ten, if the first stand still. The watch leaves 8 minutes to send results up.
+    timeout-minutes: 120
     steps:
+      - name: Note when the job began
+        run: echo "JOB_STARTED=$(date +%s)" >> "$GITHUB_ENV"
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,25 +40,72 @@ jobs:
         with:
           # shortcut: the same mise on every run, but Dependabot doesn't move it: raise it by hand.
           version: 2026.12.16
-      - name: Which Xcode this is
-        shell: bash # with pipefail, here and below, so that the command's end is the step's
+      # Started, with nothing downloaded: tools/ios26.sh.
+      - name: Start an iPhone 17 on iOS 26.5
+        timeout-minutes: 55
+        env:
+          IOS_VERSIONS: "26.5"
+          SKIP_FETCH: "1"
+          START_MINUTES: "30" # room for all three asks, each with its wait for the load
+        shell: bash # with pipefail, so that the script's end is the step's
         run: |
-          mkdir -p .build/printed
-          { xcodebuild -version && xcrun swift --version; } | tee .build/printed/xcode.txt
-      - name: mise run absent
-        shell: bash
-        run: mise run absent 2>&1 | tee .build/printed/absent.txt
-      # What an app that adds the package would have to declare to Apple: nothing.
-      - name: mise run reasons
-        shell: bash
-        run: mise run reasons 2>&1 | tee .build/printed/reasons.txt
+          mkdir -p .build/ios26
+          bash tools/ios26.sh 2>&1 | tee .build/ios26/start.txt
+      # `mise run taps`, ended and begun once more if what xcodebuild prints stands still: tools/watch-taps.sh.
+      - name: Tap tests, watched
+        env:
+          IOS_VERSION: "26.5"
+          END_AFTER_MINUTES: "112"
+        run: bash tools/watch-taps.sh question
+      # The table is made of the rows the test wrote, and the runs' ends are read from the result.
+      - name: What each tap did
+        if: always()
+        run: |
+          # What was kept of the start goes up with the results.
+          mkdir -p .build/taps
+          [ ! -d .build/ios26 ] || cp -R .build/ios26 .build/taps/
+          # Why a simulator shut itself down would be said there.
+          tail -n 20000 "$HOME/Library/Logs/CoreSimulator/CoreSimulator.log" >.build/taps/CoreSimulator.log || true
+          # What the app and the test noted, every ask of the window among it.
+          cp .build/xcodebuild-taps.log .build/taps/xcodebuild.log || true
+          if [ ! -d .build/taps/result.xcresult ]; then
+            echo "::error::no tap test ran"
+            exit 1
+          fi
+          if ! summary=$(xcrun xcresulttool get test-results summary --path .build/taps/result.xcresult) ||
+            ! tests=$(xcrun xcresulttool get test-results tests --path .build/taps/result.xcresult); then
+            echo "::error::the result can't be read: xcodebuild was ended before it had written it"
+            exit 1
+          fi
+          ios=$(echo "$summary" | jq -r '[.devicesAndConfigurations[].device.osVersion] | unique | join(" and ")')
+          runs='[.. | objects | select(.nodeType? == "Repetition")]'
+          rows=$(grep -h '^TRIAL-ROW' .build/taps/pictures/*.txt | sort -t "$(printf '\t')" -k 2 -n || true)
+          {
+            echo "iOS $ios"
+            [ ! -d .build/taps/first-run ] || echo "a first run stood still and is in first-run/: this is the second"
+            echo
+            echo "| run | first tap | second | inside | view hit |"
+            echo "|---|---|---|---|---|"
+            [ -z "$rows" ] || echo "$rows" | awk -F '\t' '{ print "| " $2 " | " $3 " | " $4 " | " $5 " | " $6 " |" }'
+            echo
+            echo "$tests" | jq -r "$runs"'[] | "\(.name): \(.result), \(.duration // "?")",
+              (.. | objects | select(.nodeType? == "Failure Message") | "    \(.name)")'
+            echo "$tests" | jq -r "$runs"' | (map(select(.result == "Passed")) | length) as $green
+              | "runs \(length): green \($green), red \(length - $green)"'
+          } | tee .build/taps/table.txt
+          cat .build/taps/table.txt >>"$GITHUB_STEP_SUMMARY"
+          echo "::notice::$(tail -n 1 .build/taps/table.txt), on iOS $ios."
+          [ "$ios" = 26.5 ] || { echo "::error::the test did not run on iOS 26.5"; exit 1; }
+          [ "$(echo "$tests" | jq "$runs | length")" -eq 10 ] || { echo "::error::the result has not ten runs"; exit 1; }
+          [ "$(printf '%s\n' "$rows" | grep -c '^TRIAL-ROW')" -eq 10 ] ||
+            echo "::warning::the table has not a row for each run: a run ended before its tap, or a row was not written"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: absent-xcode26.6-${{ github.run_attempt }}
-          path: .build/printed
+          name: question-ios26.5-${{ github.run_attempt }}
+          path: .build/taps
           include-hidden-files: true # or nothing under .build is taken
-          if-no-files-found: error
+          if-no-files-found: error # record.txt is always here: a run with no result fails in the task
           retention-days: 7
 
   # `--part slider` of tools/taps-part.sh: one test, ten times, all ten whatever comes out.

@@ -140,7 +140,29 @@
         /// the app's window.
         override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
             let hit = super.hitTest(point, with: event)
-            return reachesApp && (hit === self || hit === rootViewController?.view) ? nil : hit
+            let reaches = reachesApp // TRIAL: read once, for the answer and for the note
+            let returned = reaches && (hit === self || hit === rootViewController?.view) ? nil : hit
+            // TRIAL: notes the ask, and changes nothing of the answer.
+            let what = hit === self ? "window" : hit != nil && hit === rootViewController?.view ? "root" : "other"
+            TrialHits.write(
+                "ask event=\(event.map { String($0.type.rawValue) } ?? "none") at=\(TrialHits.at(point)) "
+                    + "reachesApp=\(reaches) found=\(TrialHits.name(hit)) returned=\(TrialHits.name(returned)) "
+                    + "is=\(what) chain=\(TrialHits.chain(hit))",
+            )
+            return returned
+        }
+
+        /// TRIAL, on try-ios-26 only: notes whether a touch came to this window, and to which view. It goes on as it
+        /// came.
+        override func sendEvent(_ event: UIEvent) {
+            for touch in event.allTouches ?? [] where touch.window === self {
+                guard touch.phase == .began || touch.phase == .ended || touch.phase == .cancelled else { continue }
+                TrialHits.write(
+                    "sent phase=\(touch.phase.rawValue) at=\(TrialHits.at(touch.location(in: self))) "
+                        + "view=\(TrialHits.name(touch.view))",
+                )
+            }
+            super.sendEvent(event)
         }
 
         /// Takes what the app's tree handed over, when the menu opens and at each change.
@@ -175,6 +197,44 @@
             let leaving = leaving
             self.leaving = nil
             leaving?()
+        }
+    }
+
+    /// TRIAL, on try-ios-26 only, never for master: what the tap test of a question is told of the menu window's hit
+    /// tests and touches, in the file it names. With no name, nothing is written.
+    @MainActor
+    private enum TrialHits {
+        static let path = ProcessInfo.processInfo.environment["TRAIL_LOG_HITS"]
+
+        static func write(_ line: String) {
+            guard let path else { return }
+            let text = Data("\(Date().timeIntervalSince1970) \(line)\n".utf8)
+            guard let file = FileHandle(forWritingAtPath: path) else {
+                FileManager.default.createFile(atPath: path, contents: text)
+                return
+            }
+            defer { try? file.close() }
+            _ = try? file.seekToEnd()
+            try? file.write(contentsOf: text)
+        }
+
+        static func name(_ view: UIView?) -> String {
+            // Without what is between a generic's brackets: it is long, and holds spaces.
+            view.map { String(String(describing: type(of: $0)).prefix { $0 != "<" }) } ?? "nil"
+        }
+
+        static func chain(_ view: UIView?) -> String {
+            var names: [String] = []
+            var next = view?.superview
+            while let above = next {
+                names.append(name(above))
+                next = above.superview
+            }
+            return names.joined(separator: "<")
+        }
+
+        static func at(_ point: CGPoint) -> String {
+            "\(Int(point.x.rounded())),\(Int(point.y.rounded()))"
         }
     }
 
