@@ -251,6 +251,7 @@ Gaps and questions builders met. Each builder adds its own lines, in its pull re
 - V1.7: a row on a pushed screen is asked by the menu's list below it, so on a screen whose bar is taller than the menu's, with a large title or a search field, a row under the extra height counts as read. What a pushed screen's bar is, the package doesn't see.
 - V1.7: that the sheet and the list report their places before the rows do was seen on iOS 27.3 in the simulator. Apple promises it nowhere, and the tap test of the flicked sheet holds it.
 - V1.7: on a real iPhone, VoiceOver read no trip behind a full menu, a low one made tall or the question over the menu, and a low live menu stayed low. What it reads behind a low live menu wasn't noted.
+- V1.7: on iOS 26.2, once, in a tap test, the opacity slider's knob was held and never followed the finger (74 points in 0.15 s), so the value stayed. The row writes only what the system's `Slider` hands it. Three drags just before worked, and the test is green on 26.0, 26.5, 27.2 and 27.3. Not known why.
 
 ## Done
 
