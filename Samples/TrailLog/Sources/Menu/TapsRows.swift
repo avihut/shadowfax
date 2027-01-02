@@ -30,6 +30,9 @@
                 Button("Put up a sheet in the app") { TapsAppSheet.shared.isUp = true }
                     .accessibilityIdentifier("menu.putUpSheet")
             }
+            if TapsShare.isAsked {
+                TapsShareRow(menu: host.menu)
+            }
             if TapsSetup.hasData {
                 TapsDataRow()
             }
@@ -52,9 +55,8 @@
             if TapsSetup.readsPasteboard {
                 TapsPasteRow()
             }
-            // TRIAL: `-TrailLogCloseSteps YES`.
             if UserDefaults.standard.bool(forKey: "TrailLogCloseSteps") {
-                TapsCloseStepsRow(host: { host.menu })
+                TapsCloseRows(host: { host.menu })
             }
             if TapsSetup.canTurnDark {
                 Button("Turn dark") { TapsScheme.shared.isDark = true }
@@ -66,37 +68,6 @@
             if UserDefaults.standard.bool(forKey: "TrailLogHebrew") {
                 TapsHebrewRows()
             }
-        }
-    }
-
-    /// How often the steps that a row hands to `close` have run.
-    @MainActor
-    @Observable
-    private final class TapsSteps {
-        static let shared = TapsSteps()
-        var ran = 0
-    }
-
-    /// A row with a question whose action closes the menu at once and goes on only when its steps have run.
-    private struct TapsCloseStepsRow: View {
-        let host: @MainActor () -> Shadowfax?
-
-        var body: some View {
-            ActionRow(
-                "Close, then the steps", id: "menu.closeSteps",
-                ask: { .init("Close and run the steps?", confirm: "Run") },
-                action: {
-                    await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-                        host()?.close {
-                            TapsSteps.shared.ran += 1
-                            TrialLog.add("the steps ran, \(TapsSteps.shared.ran) times by now")
-                            done.resume()
-                        }
-                    }
-                },
-            )
-            Text(verbatim: "Steps ran \(TapsSteps.shared.ran) times")
-                .accessibilityIdentifier("menu.closeSteps.count")
         }
     }
 

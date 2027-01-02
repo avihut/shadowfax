@@ -73,20 +73,7 @@
                 ActionRow(
                     "Start the screens over", id: "tools.startOver",
                     ask: { .init("Start the screens over?", confirm: "Start over") },
-                    action: {
-                        TrialLog.add("the question's action runs, and closes at once")
-                        Tools.menu.close { TrailScreens.shared.startOver() }
-                    },
-                )
-                // TRIAL: the same, a tenth of a second after the action began.
-                ActionRow(
-                    "Start over a moment later", id: "tools.startOverLater",
-                    ask: { .init("Start the screens over?", confirm: "Start over") },
-                    action: {
-                        TrialLog.add("the question's action runs, and closes in a tenth of a second")
-                        try await Task.sleep(for: .milliseconds(100))
-                        Tools.menu.close { TrailScreens.shared.startOver() }
-                    },
+                    action: { Tools.menu.close { TrailScreens.shared.startOver() } },
                 )
                 Button("Start over from a sheet") { isShowingSheet = true }
                     .accessibilityIdentifier("tools.sheet")
@@ -103,24 +90,11 @@
         @Environment(\.dismiss) private var dismiss
 
         var body: some View {
-            VStack(spacing: 20) {
-                Button("Close and start over") {
-                    TrialLog.add("the sheet's button was pressed, and closes at once")
-                    dismiss()
-                    Tools.menu.close { TrailScreens.shared.startOver() }
-                }
-                .accessibilityIdentifier("sheet.startOver")
-                // TRIAL: the same, a tenth of a second after the press.
-                Button("Close and start over a moment later") {
-                    TrialLog.add("the sheet's button was pressed, and closes in a tenth of a second")
-                    dismiss()
-                    Task {
-                        try? await Task.sleep(for: .milliseconds(100))
-                        Tools.menu.close { TrailScreens.shared.startOver() }
-                    }
-                }
-                .accessibilityIdentifier("sheet.startOverLater")
+            Button("Close and start over") {
+                dismiss()
+                Tools.menu.close { TrailScreens.shared.startOver() }
             }
+            .accessibilityIdentifier("sheet.startOver")
         }
     }
 

@@ -15,14 +15,29 @@ die() {
     echo "taps: $*" >&2
     exit 1
 }
-# TRIAL: `share` is the share sheet after a back-out, three ways, and close and then the steps, ten times.
-if [ "$1" = share ]; then
-    for test in testTheAppTakesATapAfterABackOutFromARowsShareSheet \
-        testTheAppTakesATapAfterABackOutFromAnEndingSaidOverIt \
-        testTrialRowWithTheHandlerSetAgain testTrialEndingWithTheHandlerSetAgain \
-        testTrialRowWithTheHandlerSetLater testTrialEndingWithTheHandlerSetLater \
-        testTrialReallySavingToFiles testCloseThenTheStepsRunOnceTenTimesInARow; do
-        echo "-only-testing:TrailLogTaps/TrailLogTaps/$test"
+# TRIAL: `v115` is the tests of V1.15: typing, the share sheet, close and then the steps, and the close test.
+if [ "$1" = v115 ]; then
+    for test in \
+        TrailLogTaps/testAShakeThatOpensTheMenuWhileTypingAsksToUndoNothing \
+        TrailLogTaps/testAShakeAfterSigningOutAsksToUndoTheTypingAsAlways \
+        TrailLogTaps/testAShakeThatIsHeldOffAsksToUndoTheTypingAsAlways \
+        TrailLogTaps/testTheFieldHasItsKeyboardBackAfterTheMenu \
+        TrailLogTaps/testWhatHearsAShakeByItselfHearsItAgainAfterTheMenu \
+        TrailLogTaps/testTheAppsOwnMoveOfTheFocusStands \
+        TrailLogTaps/testTheTypingGoesOnAfterWhatIsPutOverTheApp \
+        TrailLogTaps/testNoKeyboardComesUpOverWhatTheAppPutUpMeanwhile \
+        TrailLogTaps/testAFieldThatClearsAsEditingBeginsKeepsItsTextOverTheMenu \
+        TrailLogTaps/testTheAppTakesATapAfterABackOutFromARowsShareSheet \
+        TrailLogTaps/testTheAppTakesATapAfterABackOutFromAnEndingSaidOverIt \
+        TrailLogTaps/testAFileThatAnActionSharesIsSavedWholeBeforeOursIsRemoved \
+        TrailLogTaps/testAFileSharedWithTheMenuClosedIsSavedWhole \
+        TrailLogTaps/testAFileSharedAsTheAppComesBackIsSavedWhole \
+        TrailLogTaps/testASecondActionAfterABackOutWorksAndEndsTheShareSheet \
+        TrailLogTaps/testAFileIsRemovedWhenTheShareSheetIsClosedAfterABackOut \
+        TrailLogTaps/testCloseThenTheStepsRunOnceTenTimesInARow \
+        TrailLogTaps/testACloseJustAfterASheetsButtonWaitsForTheSheetAndRunsTheStepsOnce \
+        ParityTaps/testTheMenuClosesAndThenTheAppStartsItsScreensOver; do
+        echo "-only-testing:TrailLogTaps/$test"
     done
     exit 0
 fi

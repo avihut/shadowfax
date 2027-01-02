@@ -1,13 +1,10 @@
 import XCTest
 
-/// A row with a question, whose action closes the menu at once and goes on only when its steps have run.
+/// A close with steps to run after it, asked for while something of a row's is still on its way out.
 @MainActor
 extension TrailLogTaps {
     func testCloseThenTheStepsRunOnceTenTimesInARow() {
-        let log = "/tmp/trial-steps.txt" // TRIAL
-        try? FileManager.default.removeItem(atPath: log) // TRIAL
-        let app = launched(["-TrailLogCloseSteps", "YES"], environment: ["TRIAL_LOG_FILE": log])
-        keepNotes(log) // TRIAL
+        let app = launched("-TrailLogCloseSteps", "YES")
         let close = app.buttons["menu.close"]
         let count = app.staticTexts["menu.closeSteps.count"]
         for round in 1 ... 11 {
@@ -23,5 +20,27 @@ extension TrailLogTaps {
             run.tap()
             XCTAssertTrue(close.waitForNonExistence(timeout: 20), "round \(round): the menu did not close in time")
         }
+    }
+
+    /// The one case where the menu asks UIKit to wait, and UIKit answers no and tells of the end all the same.
+    func testACloseJustAfterASheetsButtonWaitsForTheSheetAndRunsTheStepsOnce() {
+        let app = launched("-TrailLogCloseSteps", "YES")
+        openByShake(app)
+        let row = app.buttons["menu.closeLater"]
+        scroll(app, to: row)
+        row.tap()
+        let go = app.buttons["closeLater.go"]
+        XCTAssertTrue(go.waitForExistence(timeout: 10))
+        pause() // for the sheet to come to rest
+
+        go.tap()
+
+        XCTAssertTrue(app.buttons["menu.close"].waitForNonExistence(timeout: 20), "the menu did not close")
+        pause() // a second run of the steps would have come by now
+        openByShake(app)
+        let count = app.staticTexts["menu.closeSteps.count"]
+        XCTAssertTrue(count.waitForExistence(timeout: 10))
+        XCTAssertEqual(count.label, "Steps ran 1 times")
+        XCTAssertEqual(app.staticTexts["menu.closeSteps.waited"].label, "The menu waited")
     }
 }
