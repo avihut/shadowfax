@@ -15,29 +15,19 @@ die() {
     echo "taps: $*" >&2
     exit 1
 }
-# TRIAL: `v115` is the tests of V1.15: typing, the share sheet, close and then the steps, and the close test.
-if [ "$1" = v115 ]; then
+# TRIAL: `nine` is the share and close tests of V1.15.
+if [ "$1" = nine ]; then
     for test in \
-        TrailLogTaps/testAShakeThatOpensTheMenuWhileTypingAsksToUndoNothing \
-        TrailLogTaps/testAShakeAfterSigningOutAsksToUndoTheTypingAsAlways \
-        TrailLogTaps/testAShakeThatIsHeldOffAsksToUndoTheTypingAsAlways \
-        TrailLogTaps/testTheFieldHasItsKeyboardBackAfterTheMenu \
-        TrailLogTaps/testWhatHearsAShakeByItselfHearsItAgainAfterTheMenu \
-        TrailLogTaps/testTheAppsOwnMoveOfTheFocusStands \
-        TrailLogTaps/testTheTypingGoesOnAfterWhatIsPutOverTheApp \
-        TrailLogTaps/testNoKeyboardComesUpOverWhatTheAppPutUpMeanwhile \
-        TrailLogTaps/testAFieldThatClearsAsEditingBeginsKeepsItsTextOverTheMenu \
-        TrailLogTaps/testTheAppTakesATapAfterABackOutFromARowsShareSheet \
-        TrailLogTaps/testTheAppTakesATapAfterABackOutFromAnEndingSaidOverIt \
-        TrailLogTaps/testAFileThatAnActionSharesIsSavedWholeBeforeOursIsRemoved \
-        TrailLogTaps/testAFileSharedWithTheMenuClosedIsSavedWhole \
-        TrailLogTaps/testAFileSharedAsTheAppComesBackIsSavedWhole \
-        TrailLogTaps/testASecondActionAfterABackOutWorksAndEndsTheShareSheet \
-        TrailLogTaps/testAFileIsRemovedWhenTheShareSheetIsClosedAfterABackOut \
-        TrailLogTaps/testCloseThenTheStepsRunOnceTenTimesInARow \
-        TrailLogTaps/testACloseJustAfterASheetsButtonWaitsForTheSheetAndRunsTheStepsOnce \
-        ParityTaps/testTheMenuClosesAndThenTheAppStartsItsScreensOver; do
-        echo "-only-testing:TrailLogTaps/$test"
+        testTheAppTakesATapAfterABackOutFromARowsShareSheet \
+        testTheAppTakesATapAfterABackOutFromAnEndingSaidOverIt \
+        testAFileThatAnActionSharesIsSavedWholeBeforeOursIsRemoved \
+        testAFileSharedWithTheMenuClosedIsSavedWhole \
+        testAFileSharedAsTheAppComesBackIsSavedWhole \
+        testASecondActionAfterABackOutWorksAndEndsTheShareSheet \
+        testAFileIsRemovedWhenTheShareSheetIsClosedAfterABackOut \
+        testCloseThenTheStepsRunOnceTenTimesInARow \
+        testACloseJustAfterASheetsButtonWaitsForTheSheetAndRunsTheStepsOnce; do
+        echo "-only-testing:TrailLogTaps/ParityTaps/$test"
     done
     exit 0
 fi
