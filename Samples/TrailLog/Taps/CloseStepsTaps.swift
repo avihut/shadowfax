@@ -2,7 +2,7 @@ import XCTest
 
 /// A close with steps to run after it, asked for while something of a row's is still on its way out.
 @MainActor
-extension TrailLogTaps {
+extension ParityTaps {
     func testCloseThenTheStepsRunOnceTenTimesInARow() {
         let app = launched("-TrailLogCloseSteps", "YES")
         let close = app.buttons["menu.close"]

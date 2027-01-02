@@ -4,7 +4,7 @@ import XCTest
 /// A share sheet that the person backs out of an action of: the sheet stays, and closing it later has to leave the
 /// app as it was, with nothing of the package's over it.
 @MainActor
-extension TrailLogTaps {
+extension ParityTaps {
     func testTheAppTakesATapAfterABackOutFromARowsShareSheet() {
         let app = launchedToExport()
         let share = app.buttons["menu.export.share"]
