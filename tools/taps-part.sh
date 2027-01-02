@@ -15,6 +15,22 @@ die() {
     echo "taps: $*" >&2
     exit 1
 }
+# TRIAL: `nine` is the share and close tests of V1.15.
+if [ "$1" = nine ]; then
+    for test in \
+        testTheAppTakesATapAfterABackOutFromARowsShareSheet \
+        testTheAppTakesATapAfterABackOutFromAnEndingSaidOverIt \
+        testAFileThatAnActionSharesIsSavedWholeBeforeOursIsRemoved \
+        testAFileSharedWithTheMenuClosedIsSavedWhole \
+        testAFileSharedAsTheAppComesBackIsSavedWhole \
+        testASecondActionAfterABackOutWorksAndEndsTheShareSheet \
+        testAFileIsRemovedWhenTheShareSheetIsClosedAfterABackOut \
+        testCloseThenTheStepsRunOnceTenTimesInARow \
+        testACloseJustAfterASheetsButtonWaitsForTheSheetAndRunsTheStepsOnce; do
+        echo "-only-testing:TrailLogTaps/ParityTaps/$test"
+    done
+    exit 0
+fi
 part=${1%/*}
 of=${1#*/}
 case "$part$of" in *[!0-9]* | "") die "a part is written as 1/2, not \"$1\"" ;; esac
