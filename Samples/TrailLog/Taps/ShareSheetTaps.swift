@@ -130,8 +130,25 @@ extension TrailLogTaps {
         return button
     }
 
+    /// Backs out of Save to Files. On iOS 18 its first page has no Cancel: the page behind its Browse is tried, and
+    /// then the sheet is swiped down by its bar.
     private func cancelThere(_ app: XCUIApplication) {
-        button(app, saying: "Cancel").tap()
+        let cancel = app.buttons.matching(NSPredicate(format: "label == 'Cancel'")).firstMatch
+        if !cancel.waitForExistence(timeout: 15) {
+            picture("save-to-files-without-cancel")
+            let browse = app.buttons.matching(NSPredicate(format: "label == 'Browse'")).firstMatch
+            if browse.exists {
+                browse.tap()
+            }
+        }
+        if cancel.waitForExistence(timeout: 5) {
+            pause()
+            cancel.tap()
+        } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.11)).press(
+                forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)),
+            )
+        }
         pause()
         picture("after-the-back-out")
     }

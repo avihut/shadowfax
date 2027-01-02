@@ -36,9 +36,6 @@
                 if UserDefaults.standard.bool(forKey: "TrailLogClears") {
                     TapsClearingField().frame(width: 200, height: 44)
                 }
-                if TapsTransition.isAsked {
-                    TapsAnswer()
-                }
                 if TapsShare.isAsked {
                     TapsShareCheck()
                 }
